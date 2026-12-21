@@ -117,9 +117,11 @@ function renderProducts(){
   $("productsTable").innerHTML=list.length?list.map(p=>{
     const variants=Array.isArray(p.variants)?p.variants.join(", "):(p.variants||"");
     const image=p.imageUrl||p.image||"";
+    const isActive=p.active!==false;
     const imageHTML=image?'<img class="product-thumb" src="'+esc(image)+'" alt="" onerror="this.style.display=\'none\'">':'<div class="product-thumb product-placeholder">◫</div>';
-    return '<tr><td><div class="product-cell">'+imageHTML+'<div><strong>'+esc(p.name||"Untitled product")+'</strong><small>Added '+dateText(p.createdAt)+'</small></div></div></td><td>'+esc(p.sku||"—")+'</td><td><strong>'+money(p.price)+'</strong></td><td><div class="variant-text" title="'+esc(variants)+'">'+esc(variants||"No variants")+'</div></td><td><span class="status-pill confirmed">Active</span></td><td><button class="row-actions" data-edit="'+esc(p.id)+'">Edit</button> <button class="row-actions" data-delete="'+esc(p.id)+'">Delete</button></td></tr>';
+    return '<tr><td><div class="product-cell">'+imageHTML+'<div><strong>'+esc(p.name||"Untitled product")+'</strong><small>Added '+dateText(p.createdAt)+'</small></div></div></td><td>'+esc(p.sku||"—")+'</td><td><strong>'+money(p.price)+'</strong></td><td><div class="variant-text" title="'+esc(variants)+'">'+esc(variants||"No variants")+'</div></td><td><span class="status-pill '+(isActive?"confirmed":"cancelled")+'">'+(isActive?"Active":"Inactive")+'</span></td><td><button class="row-actions" data-toggle-product="'+esc(p.id)+'">'+(isActive?"Disable":"Enable")+'</button> <button class="row-actions" data-edit="'+esc(p.id)+'">Edit</button> <button class="row-actions" data-delete="'+esc(p.id)+'">Delete</button></td></tr>';
   }).join(""):'<tr><td colspan="6" class="table-empty">No matching products found.</td></tr>';
+  $("productsTable").querySelectorAll("[data-toggle-product]").forEach(b=>b.addEventListener("click",()=>toggleProduct(b.dataset.toggleProduct)));
   $("productsTable").querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>editProduct(b.dataset.edit)));
   $("productsTable").querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>removeProduct(b.dataset.delete)));
 }
@@ -134,6 +136,7 @@ function openProductModal(p){
   $("productDescription").value=p?.description||""; $("productFormError").textContent="";
   $("productModal").classList.remove("hidden");
 }
+async function toggleProduct(id){const p=products.find(x=>x.id===id);if(!p)return;try{await updateDoc(doc(db,"products",id),{active:p.active===false,updatedAt:serverTimestamp()});p.active=p.active===false?true:false;renderProducts();toast(p.active?"Product enabled.":"Product disabled.");}catch(error){console.error(error);toast("Could not update product status.");}}
 function editProduct(id){const p=products.find(x=>x.id===id);if(p)openProductModal(p);}
 async function removeProduct(id){
   const p=products.find(x=>x.id===id); if(!p||!confirm('Delete "'+p.name+'" from the catalogue?'))return;
@@ -144,7 +147,8 @@ $("productForm").addEventListener("submit",async event=>{
   event.preventDefault();
   const id=$("editProductId").value;
   const variants=$("productVariants").value.split(",").map(v=>v.trim()).filter(Boolean);
-  const payload={name:$("productName").value.trim(),sku:$("productSku").value.trim(),price:Number($("productPrice").value),imageUrl:$("productImage").value.trim(),variants,description:$("productDescription").value.trim(),active:true,updatedAt:serverTimestamp()};
+  const existing=products.find(p=>p.id===id);
+  const payload={name:$("productName").value.trim(),sku:$("productSku").value.trim(),price:Number($("productPrice").value),imageUrl:$("productImage").value.trim(),variants,description:$("productDescription").value.trim(),active:existing?existing.active!==false:true,updatedAt:serverTimestamp()};
   if(!payload.name||!Number.isFinite(payload.price)||payload.price<0){$("productFormError").textContent="Enter a valid product name and price.";return;}
   const btn=$("saveProductBtn");btn.disabled=true;btn.textContent="Saving…";
   try{
@@ -183,8 +187,9 @@ function openOrder(id){
     const subtotal=item.subtotal??(Number(item.price||0)*Number(item.quantity||1));
     return '<div class="detail-item">'+imgHTML+'<div class="detail-item-main"><strong>'+esc(item.name||item.productName||"Product")+'</strong><small>'+esc(item.variant||item.selectedVariant||"No variant")+' · Qty: '+Number(item.quantity||1)+'</small></div><strong>'+money(subtotal)+'</strong></div>';
   }).join(""):'<div class="detail-item">No item breakdown was saved for this order.</div>';
-  $("orderDetails").innerHTML='<div class="detail-grid"><div class="detail-box"><small>CUSTOMER NAME</small><strong>'+esc(name)+'</strong></div><div class="detail-box"><small>PHONE</small><strong>'+esc(phone)+'</strong></div><div class="detail-box"><small>DELIVERY ADDRESS</small><strong>'+esc(address)+'</strong></div><div class="detail-box"><small>MODERATOR</small><strong>'+esc(o.moderatorName||o.staffName||o.moderatorEmail||"—")+'</strong></div></div><h3 style="font:800 13px Manrope;margin:0 0 10px">Ordered products</h3><div class="detail-items">'+itemHTML+'</div><div class="detail-total"><span>Order total</span><span>'+money(o.total||o.totalAmount)+'</span></div>'+(note?'<div class="detail-note"><strong>Customer note</strong><br>'+esc(note)+'</div>':"")+'<div class="detail-note">Order status: <strong>'+esc(o.status||"pending")+'</strong> · Submitted: '+dateText(o.createdAt)+'</div>';
+  $("orderDetails").innerHTML='<div class="detail-grid"><div class="detail-box"><small>CUSTOMER NAME</small><strong>'+esc(name)+'</strong></div><div class="detail-box"><small>PHONE</small><strong>'+esc(phone)+'</strong></div><div class="detail-box"><small>DELIVERY ADDRESS</small><strong>'+esc(address)+'</strong></div><div class="detail-box"><small>MODERATOR</small><strong>'+esc(o.moderatorName||o.staffName||o.moderatorEmail||"—")+'</strong></div></div><h3 style="font:800 13px Manrope;margin:0 0 10px">Ordered products</h3><div class="detail-items">'+itemHTML+'</div><div class="detail-total"><span>Order total</span><span>'+money(o.total||o.totalAmount)+'</span></div>'+(note?'<div class="detail-note"><strong>Customer note</strong><br>'+esc(note)+'</div>':"")+'<div class="order-status-editor"><label for="orderStatusSelect">Update order status</label><div class="order-status-controls"><select id="orderStatusSelect"><option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="processing">Processing</option><option value="shipped">Shipped</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option></select><button class="btn btn-primary" id="saveOrderStatus" data-order-id="'+esc(o.id)+'">Save status</button></div><small>Current status: '+esc(o.status||"pending")+' · Submitted: '+dateText(o.createdAt)+'</small></div>';
   $("orderModal").classList.remove("hidden");
 }
+document.addEventListener("click",async event=>{const button=event.target.closest("#saveOrderStatus");if(!button)return;const id=button.dataset.orderId,status=$("orderStatusSelect").value;button.disabled=true;button.textContent="Saving…";try{await updateDoc(doc(db,"orders",id),{status,updatedAt:serverTimestamp()});const order=orders.find(x=>x.id===id);if(order)order.status=status;renderOrders();updateDashboard();openOrder(id);toast("Order status updated.");}catch(error){console.error(error);toast("Could not update order status. Check Firestore Rules.");}finally{button.disabled=false;button.textContent="Save status";}});
 document.querySelectorAll("[data-close]").forEach(btn=>btn.addEventListener("click",() => $(btn.dataset.close).classList.add("hidden")));
 document.querySelectorAll(".modal-backdrop").forEach(backdrop=>backdrop.addEventListener("click",event=>{if(event.target===backdrop)backdrop.classList.add("hidden");}));

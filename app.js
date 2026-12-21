@@ -34,7 +34,7 @@ function dateText(value) {
 function esc(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
-const adminPageFiles={dashboard:"index.html",products:"products.html",productForm:"add-product.html",orders:"orders.html",orderDetail:"order-details.html",users:"users.html"};
+const adminPageFiles={dashboard:"index.html",products:"products.html",productForm:"add-product.html",orders:"orders.html",orderDetail:"order-details.html",users:"users.html",couriers:"courier-integrations.html"};
 function currentAdminFile(){return location.pathname.split("/").pop()||"index.html";}
 function showPage(page) {
   const target=adminPageFiles[page]||"index.html";
@@ -46,6 +46,7 @@ function showPage(page) {
   if(page==="products") renderProducts();
   if(page==="orders") renderOrders();
   if(page==="users") loadStaff();
+  if(page==="couriers") loadCourierAccounts();
 }
 document.querySelectorAll("[data-page]").forEach(el=>el.addEventListener("click",()=>showPage(el.dataset.page)));
 document.querySelectorAll("[data-goto]").forEach(el=>el.addEventListener("click",()=>showPage(el.dataset.goto)));
@@ -362,3 +363,66 @@ async function removeStaff(uid){
 async function toggleStaff(uid){const member=staffMembers.find(item=>item.id===uid);if(!member)return;const next=member.active!==true;if(!confirm((next?"Enable":"Disable")+" access for "+(member.name||member.email)+"?"))return;try{await updateDoc(doc(db,"users",uid),{active:next,updatedAt:serverTimestamp()});member.active=next;renderStaff();toast(next?"Staff access enabled.":"Staff access disabled.");}catch(error){console.error(error);toast("Could not update staff access. Check Firestore Rules.");}}
 $("refreshStaff").addEventListener("click",loadStaff);
 $("staffForm").addEventListener("submit",async event=>{event.preventDefault();$("staffFormError").textContent="";const uid=$("staffUid").value,name=$("staffName").value.trim(),email=$("staffEmail").value.trim().toLowerCase(),password=$("staffPassword").value,role=$("staffRole").value,permissions=selectedPermissions();if(!name||!email||!role||permissions.length===0){$("staffFormError").textContent="Enter the name, email, role and at least one permission.";return;}if(!uid&&password.length<6){$("staffFormError").textContent="Password must contain at least 6 characters.";return;}const button=$("saveStaffBtn");button.disabled=true;button.textContent=uid?"Saving…":"Creating account…";try{if(uid){await updateDoc(doc(db,"users",uid),{name,role,permissions,updatedAt:serverTimestamp()});toast("Staff permissions updated.");resetStaffForm();await loadStaff();}else{const staffApp=getApps().some(item=>item.name==="hsb-staff-provisioning")?getApp("hsb-staff-provisioning"):initializeApp(firebaseConfig,"hsb-staff-provisioning");const staffAuth=getAuth(staffApp);const credential=await createUserWithEmailAndPassword(staffAuth,email,password);try{await setDoc(doc(db,"users",credential.user.uid),{name,email,role,permissions,active:true,createdAt:serverTimestamp(),createdBy:auth.currentUser?.uid||""});}finally{await signOut(staffAuth);}toast("Staff account created successfully.");resetStaffForm();await loadStaff();}}catch(error){console.error("Staff save:",error);const message=error.code==="auth/email-already-in-use"?"This email already has a Firebase login account.":error.code==="auth/weak-password"?"Password is too weak. Use at least 6 characters.":error.code==="permission-denied"?"Firestore blocked this action. Boss access to create/update users must be allowed in Firestore Rules.":(error.message||"Could not save staff member.");$("staffFormError").textContent=message;}finally{button.disabled=false;if(!$("staffUid").value)button.textContent="Create staff account";else button.textContent="Save changes";}});
+
+
+/* Courier account management: multiple accounts per provider */
+let courierAccounts=[];
+const courierFields=["merchantId","merchantEmail","password","apiKey","appSecret","clientId","clientSecret","accessToken","baseUrl","notes"];
+function resetCourierForm(){
+  $("courierForm").reset();$("courierEditId").value="";$("courierEnabled").checked=true;
+  $("courierFormTitle").textContent="Add courier account";$("saveCourierBtn").textContent="Save courier account";
+  $("cancelCourierEdit").hidden=true;$("courierFormError").textContent="";
+}
+function courierValue(id){return $(id).value.trim();}
+async function loadCourierAccounts(){
+  $("courierAccountsList").innerHTML='<div class="empty-state">Loading courier accounts…</div>';
+  try{
+    const snap=await getDocs(collection(db,"courierIntegrations"));
+    courierAccounts=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.provider||"").localeCompare(b.provider||"")||(a.accountName||"").localeCompare(b.accountName||""));
+    renderCourierAccounts();
+  }catch(error){
+    console.error("Courier accounts:",error);
+    $("courierListSummary").textContent="Unable to load accounts";
+    $("courierAccountsList").innerHTML='<div class="empty-state">Could not load courier accounts. Check that Firestore Rules allow the Boss to read courierIntegrations.</div>';
+  }
+}
+function renderCourierAccounts(){
+  $("courierAccountCount").textContent=courierAccounts.length+" account"+(courierAccounts.length===1?"":"s");
+  $("courierListSummary").textContent=courierAccounts.length+" saved merchant account"+(courierAccounts.length===1?"":"s");
+  if(!courierAccounts.length){$("courierAccountsList").innerHTML='<div class="empty-state">No courier accounts added yet. Add your first account using the form.</div>';return;}
+  $("courierAccountsList").innerHTML=courierAccounts.map(a=>{
+    const fields=courierFields.filter(k=>String(a[k]||"").trim()).length;
+    return '<article class="courier-account-card"><div class="courier-account-top"><div><span class="courier-provider">'+esc(a.provider||"Courier")+'</span><h3>'+esc(a.accountName||"Unnamed account")+'</h3><small>'+esc(a.merchantEmail||a.merchantId||"No merchant ID/email")+'</small></div><span class="status-pill '+(a.enabled?"confirmed":"cancelled")+'">'+(a.enabled?"Enabled":"Disabled")+'</span></div><div class="courier-account-meta"><span>'+fields+' credential field'+(fields===1?"":"s")+' saved</span><span>Account ID: '+esc(a.id.slice(0,8))+'…</span></div><div class="courier-account-actions"><button type="button" class="btn btn-soft" data-edit-courier="'+esc(a.id)+'">Edit account</button><button type="button" class="btn btn-soft" data-toggle-courier="'+esc(a.id)+'">'+(a.enabled?"Disable":"Enable")+'</button><button type="button" class="btn btn-danger-soft" data-delete-courier="'+esc(a.id)+'">Remove</button></div></article>';
+  }).join("");
+}
+function editCourierAccount(id){
+  const a=courierAccounts.find(x=>x.id===id);if(!a)return;
+  $("courierEditId").value=id;$("courierProvider").value=a.provider||"Other";$("courierAccountName").value=a.accountName||"";
+  for(const key of courierFields){const el=$("courier"+key.charAt(0).toUpperCase()+key.slice(1));if(el)el.value=a[key]||"";}
+  $("courierEnabled").checked=a.enabled===true;$("courierFormTitle").textContent="Edit courier account";$("saveCourierBtn").textContent="Update courier account";$("cancelCourierEdit").hidden=false;$("courierFormError").textContent="";
+  window.scrollTo({top:0,behavior:"smooth"});
+}
+$("cancelCourierEdit").addEventListener("click",resetCourierForm);
+$("refreshCouriers").addEventListener("click",loadCourierAccounts);
+$("courierAccountsList").addEventListener("click",async event=>{
+  const edit=event.target.closest("[data-edit-courier]"),toggle=event.target.closest("[data-toggle-courier]"),remove=event.target.closest("[data-delete-courier]");
+  if(edit){editCourierAccount(edit.dataset.editCourier);return;}
+  if(toggle){const a=courierAccounts.find(x=>x.id===toggle.dataset.toggleCourier);if(!a)return;try{await updateDoc(doc(db,"courierIntegrations",a.id),{enabled:a.enabled!==true,updatedAt:serverTimestamp()});await loadCourierAccounts();toast(a.enabled?"Courier account disabled.":"Courier account enabled.");}catch(error){console.error(error);toast("Could not change courier account status. Check Firestore Rules.");}return;}
+  if(remove){const a=courierAccounts.find(x=>x.id===remove.dataset.deleteCourier);if(!a||!confirm("Remove courier account "+(a.accountName||a.provider)+"? This cannot be undone."))return;try{await deleteDoc(doc(db,"courierIntegrations",a.id));courierAccounts=courierAccounts.filter(x=>x.id!==a.id);renderCourierAccounts();toast("Courier account removed.");}catch(error){console.error(error);toast("Could not remove courier account. Check Firestore Rules.");}}
+});
+$("courierForm").addEventListener("submit",async event=>{
+  event.preventDefault();$("courierFormError").textContent="";
+  const provider=courierValue("courierProvider"),accountName=courierValue("courierAccountName");
+  if(!provider||!accountName){$("courierFormError").textContent="Select a courier provider and enter an account name.";return;}
+  const payload={provider,accountName,enabled:$("courierEnabled").checked,updatedAt:serverTimestamp()};
+  for(const key of courierFields)payload[key]=courierValue("courier"+key.charAt(0).toUpperCase()+key.slice(1));
+  const id=$("courierEditId").value,button=$("saveCourierBtn");button.disabled=true;button.textContent=id?"Updating…":"Saving…";
+  try{
+    if(id){await updateDoc(doc(db,"courierIntegrations",id),payload);toast("Courier account updated.");}
+    else{payload.createdAt=serverTimestamp();payload.createdBy=auth.currentUser?.uid||"";await addDoc(collection(db,"courierIntegrations"),payload);toast("Courier account saved.");}
+    resetCourierForm();await loadCourierAccounts();
+  }catch(error){
+    console.error("Courier save:",error);
+    $("courierFormError").textContent=error.code==="permission-denied"?"Firestore blocked this action. Allow the Boss to read and write courierIntegrations.":(error.message||"Could not save courier account.");
+  }finally{button.disabled=false;button.textContent=$("courierEditId").value?"Update courier account":"Save courier account";}
+});

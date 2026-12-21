@@ -1,5 +1,5 @@
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js";
-import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
+import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, collection, addDoc, getDocs, updateDoc, deleteDoc, serverTimestamp, query, orderBy } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
 
 const firebaseConfig = {
@@ -46,36 +46,20 @@ document.querySelectorAll("[data-page]").forEach(el=>el.addEventListener("click"
 document.querySelectorAll("[data-goto]").forEach(el=>el.addEventListener("click",()=>showPage(el.dataset.goto)));
 $("mobileMenu").addEventListener("click",()=>$("sidebar").classList.toggle("open"));
 $("mobileMore").addEventListener("click",()=>$("sidebar").classList.toggle("open"));
-$("togglePassword").addEventListener("click",()=>{
-  const input=$("loginPassword"); input.type=input.type==="password"?"text":"password";
-  $("togglePassword").textContent=input.type==="password"?"Show":"Hide";
-});
 $("logoutBtn").addEventListener("click",()=>signOut(auth));
 $("todayDate").textContent=new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
 
-$("loginForm").addEventListener("submit",async event=>{
-  event.preventDefault(); $("loginError").textContent="";
-  const button=event.currentTarget.querySelector('button[type="submit"]');
-  button.disabled=true; button.querySelector("span:first-child").textContent="Signing in…";
-  try { await signInWithEmailAndPassword(auth,$("loginEmail").value.trim(),$("loginPassword").value); }
-  catch(error) {
-    $("loginError").textContent=error.code==="auth/invalid-credential"?"Email or password is incorrect.":error.message;
-  } finally { button.disabled=false; button.querySelector("span:first-child").textContent="Sign in"; }
-});
-
 onAuthStateChanged(auth,async user=>{
-  if(!user){$("appShell").classList.add("hidden");$("loginScreen").classList.remove("hidden");return;}
+  if(!user){location.replace("login.html");return;}
   try{
     const profile=await getDoc(doc(db,"users",user.uid));
     if(!profile.exists()||profile.data().role!=="boss"||profile.data().active!==true){
-      await signOut(auth); $("loginError").textContent="This account does not have Main Admin access."; return;
+      await signOut(auth);location.replace("login.html?error=no-access");return;
     }
-    $("loginScreen").classList.add("hidden"); $("appShell").classList.remove("hidden");
     $("sidebarEmail").textContent=user.email||"Administrator";
     await loadWorkspace();
   }catch(error){
-    console.error(error); $("loginError").textContent="Could not verify your admin profile. Check internet and Firestore Rules.";
-    await signOut(auth);
+    console.error(error);await signOut(auth);location.replace("login.html?error=profile");
   }
 });
 

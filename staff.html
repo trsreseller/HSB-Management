@@ -37,7 +37,32 @@
 }
 
 </style>
-</head>
+<style>
+/* Staff app-like larger typography and upgraded bottom navigation */
+@media(max-width:700px){
+ html{font-size:17px} body{font-size:16px}
+ .staff-bottom-nav{height:88px!important;padding:8px 7px calc(9px + env(safe-area-inset-bottom))!important;gap:3px!important;border-radius:21px 21px 0 0!important;box-shadow:0 -8px 28px rgba(24,32,55,.10)!important}
+ .staff-bottom-link{font-size:10px!important;font-weight:750!important;gap:5px!important;min-width:0!important}
+ .staff-bottom-link>span{width:35px;height:31px;display:grid;place-items:center;font-size:24px!important;line-height:1;border-radius:12px;transition:transform .18s ease,background .18s ease}
+ .staff-bottom-link.active>span{background:#efedff;color:#6558e8;transform:translateY(-2px)}
+ .staff-bottom-link.staff-home-link{transform:translateY(-12px);font-size:11px!important}
+ .staff-bottom-link.staff-home-link>span{width:57px;height:57px;border-radius:20px;background:linear-gradient(145deg,#8074ff,#5749dc);color:#fff!important;font-size:32px!important;box-shadow:0 8px 18px rgba(91,78,220,.34);border:4px solid #fff}
+ .staff-bottom-link.staff-home-link.active>span{background:linear-gradient(145deg,#8074ff,#5749dc);color:#fff!important}
+ .staff-main{padding-bottom:100px!important}
+ .staff-page h1{font-size:29px!important;line-height:1.2}
+ .staff-page p{font-size:14px!important;line-height:1.55}
+ .staff-card h2,.staff-card h3{font-size:17px!important}
+ .staff-card p,.staff-shortcut small{font-size:12px!important}
+ .staff-shortcut strong{font-size:14px!important}
+ .staff-page input,.staff-page select,.staff-page textarea{font-size:15px!important;min-height:49px}
+ .staff-page label{font-size:14px!important}
+ .staff-page .btn{font-size:14px!important;min-height:48px}
+}
+@media(min-width:701px){
+ .staff-page h1{font-size:32px!important}
+ .staff-page p{font-size:14px!important}
+}
+</style></head>
 <body>
 <div class="staff-app">
 <aside class="staff-sidebar">

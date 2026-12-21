@@ -15,11 +15,12 @@ body.login-page{min-height:100vh;background:#fff}
 </style>
 </head>
 <body class="login-page">
-<div id="loginScreen" class="login-screen"><div class="login-art"><div class="brand-mark">H</div><div class="login-art-copy"><span class="eyebrow">HOMESTYLE BD · MANAGEMENT</span><h1>One workspace.<br><span>Complete control.</span></h1><p>Manage products, monitor every order and keep your team operations organised.</p></div><div class="login-art-footer">HSB MANAGEMENT <span>•</span> MAIN ADMIN</div></div><div class="login-side"><form id="loginForm" class="login-card"><div class="login-mobile-brand"><div class="brand-mark small">H</div><span>HSB Management</span></div><span class="eyebrow accent">WELCOME BACK</span><h2>Sign in to your workspace</h2><p class="muted">Use your Main Admin account to continue.</p><label for="loginEmail">Email address</label><input id="loginEmail" type="email" placeholder="admin@example.com" autocomplete="username" required><label for="loginPassword">Password</label><div class="password-wrap"><input id="loginPassword" type="password" placeholder="Enter your password" autocomplete="current-password" required><button type="button" id="togglePassword" class="password-toggle">Show</button></div><button class="btn btn-primary login-submit" type="submit"><span>Sign in</span><span>→</span></button><div id="loginError" class="form-error" role="alert"></div><div class="secure-note"><span class="secure-dot"></span> Secure access · Authorised administrators only</div></form></div></div>
+<div id="loginScreen" class="login-screen"><div class="login-art"><div class="brand-mark">H</div><div class="login-art-copy"><span class="eyebrow">HOMESTYLE BD · MANAGEMENT</span><h1>One workspace.<br><span>Complete control.</span></h1><p>Manage products, monitor every order and keep your team operations organised.</p></div><div class="login-art-footer">HSB MANAGEMENT <span>•</span> MAIN ADMIN</div></div><div class="login-side"><form id="loginForm" class="login-card"><div class="login-mobile-brand"><div class="brand-mark small">H</div><span>HSB Management</span></div><span class="eyebrow accent">WELCOME BACK</span><h2>Sign in to your workspace</h2><p class="muted">Use your authorised HSB Management account to continue.</p><label for="loginEmail">Email address</label><input id="loginEmail" type="email" placeholder="admin@example.com" autocomplete="username" required><label for="loginPassword">Password</label><div class="password-wrap"><input id="loginPassword" type="password" placeholder="Enter your password" autocomplete="current-password" required><button type="button" id="togglePassword" class="password-toggle">Show</button></div><button class="btn btn-primary login-submit" type="submit"><span>Sign in</span><span>→</span></button><div id="loginError" class="form-error" role="alert"></div><div class="secure-note"><span class="secure-dot"></span> Secure access · Authorised administrators only</div></form></div></div>
 
 <script type="module">
 import { initializeApp } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js";
 import { getAuth, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
+import { getFirestore, doc, getDoc } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
 const firebaseConfig = {
   apiKey: "AIzaSyD0uAKrik-YSl6NJW28f186XIDhNExqB9I",
   authDomain: "hsb-management.firebaseapp.com",
@@ -28,7 +29,7 @@ const firebaseConfig = {
   messagingSenderId: "43962072905",
   appId: "1:43962072905:web:66441eab2e4ddd79afe498"
 };
-const app=initializeApp(firebaseConfig),auth=getAuth(app);
+const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 if(params.get("error")==="no-access")$("loginError").textContent="This account does not have Main Admin access.";
@@ -41,7 +42,7 @@ $("loginForm").addEventListener("submit",async event=>{
  event.preventDefault();$("loginError").textContent="";
  const button=event.currentTarget.querySelector('button[type="submit"]');
  button.disabled=true;button.querySelector("span:first-child").textContent="Signing in…";
- try{await signInWithEmailAndPassword(auth,$("loginEmail").value.trim(),$("loginPassword").value);location.replace("index.html");}
+ try{const credential=await signInWithEmailAndPassword(auth,$("loginEmail").value.trim(),$("loginPassword").value);const profileSnap=await getDoc(doc(db,"users",credential.user.uid));if(!profileSnap.exists()||profileSnap.data().active!==true){await (await import("https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js")).signOut(auth);throw new Error("This account is inactive or has no HSB staff profile.");}const profile=profileSnap.data();if(profile.role==="boss"){location.replace("index.html");}else if(profile.role){location.replace("staff.html");}else{throw new Error("No role is assigned to this account.");}}
  catch(error){$("loginError").textContent=error.code==="auth/invalid-credential"?"Email or password is incorrect.":error.message;}
  finally{button.disabled=false;button.querySelector("span:first-child").textContent="Sign in";}
 });

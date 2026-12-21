@@ -17,7 +17,7 @@ const db = getFirestore(app);
 // HSB Management uses its own Cloudinary account. Add HSB-only values here.
 const CLOUDINARY_CLOUD_NAME = "tjemmmjp";
 const CLOUDINARY_UPLOAD_PRESET = "hsb_product_gallery";
-let selectedGalleryFiles = [], existingGalleryImages = [], variantGroups = [];
+let existingGalleryImages = [], variantGroups = [];
 const $ = id => document.getElementById(id);
 let products = [], orders = [], activeFilter = "all", toastTimer;
 
@@ -138,15 +138,15 @@ function renderGalleryPreview(){
   wrap.querySelectorAll("[data-gallery-remove]").forEach(btn=>btn.addEventListener("click",()=>{existingGalleryImages.splice(Number(btn.dataset.galleryRemove),1);renderGalleryPreview();renderVariantGroups();}));
 }
 function openProductPage(p){
-  $("productForm").reset(); $("editProductId").value=p?.id||"";
+  $("productForm").reset();$("editProductId").value=p?.id||"";
   existingGalleryImages=Array.isArray(p?.imageUrls)?[...p.imageUrls]:(p?.imageUrl||p?.image?[p.imageUrl||p.image]:[]);
-  $("productPageTitle").textContent=p?"Edit product":"Add product";
-  $("productModalTitle").textContent=p?"Edit product":"Add product";
-  $("productName").value=p?.name||""; $("productSku").value=p?.sku||"";
-  $("productMinAmount").value=p?.minimumOrderAmount??p?.minimumAmount??"";
-  variantGroups=Array.isArray(p?.variants)&&p.variants.some(v=>v&&typeof v==="object")?p.variants.map(g=>({name:g.name||"",options:(Array.isArray(g.options)?g.options:[]).map(o=>({value:o.value||"",sku:o.sku||"",price:o.price??"",stock:o.stock??"",imageUrl:o.imageUrl||"",imageFile:null,imageChoice:(o.imageUrl&&existingGalleryImages.includes(o.imageUrl)?"saved:"+existingGalleryImages.indexOf(o.imageUrl):"")}))})):((Array.isArray(p?.variants)?p.variants:(p?.variants||"").split(",")).map(v=>String(v).trim()).filter(Boolean).length?[{name:"Variant",options:(Array.isArray(p?.variants)?p.variants:(p?.variants||"").split(",")).map(v=>String(v).trim()).filter(Boolean).map(value=>({value,sku:"",price:"",stock:"",imageUrl:"",imageFile:null,imageChoice:""}))}]:[]);
-  $("productFormError").textContent=""; $("galleryUploadStatus").textContent="Unlimited images · Add multiple angles";
-  renderGalleryPreview(); renderVariantGroups(); showPage("productForm");
+  const savedGroups=Array.isArray(p?.variants)&&p.variants.some(v=>v&&typeof v==="object")?p.variants.map(g=>({name:g.name||"",options:(Array.isArray(g.options)?g.options:[]).map(o=>({value:o.value||"",sku:o.sku||"",price:o.price??"",stock:o.stock??"",imageUrl:o.imageUrl||o.image||""}))})):((Array.isArray(p?.variants)?p.variants:(p?.variants||"").split(",")).map(v=>String(v).trim()).filter(Boolean).length?[{name:"Variant",options:(Array.isArray(p?.variants)?p.variants:(p?.variants||"").split(",")).map(v=>String(v).trim()).filter(Boolean).map(value=>({value,sku:"",price:"",stock:"",imageUrl:""}))}]:[]);
+  savedGroups.flatMap(group=>group.options).forEach(option=>{if(option.imageUrl&&!existingGalleryImages.includes(option.imageUrl))existingGalleryImages.push(option.imageUrl);});
+  variantGroups=savedGroups.map(group=>({name:group.name,options:group.options.map(option=>({...option,imageChoice:option.imageUrl&&existingGalleryImages.includes(option.imageUrl)?"saved:"+existingGalleryImages.indexOf(option.imageUrl):""}))}));
+  $("productPageTitle").textContent=p?"Edit product":"Add product";$("productModalTitle").textContent=p?"Edit product":"Add product";
+  $("productName").value=p?.name||"";$("productSku").value=p?.sku||"";$("productMinAmount").value=p?.minimumOrderAmount??p?.minimumAmount??"";
+  $("productFormError").textContent="";$("galleryUploadStatus").textContent="Unlimited images · Add multiple angles";
+  renderGalleryPreview();renderVariantGroups();showPage("productForm");
 }
 document.addEventListener("click",event=>{
   if(event.target.closest("[data-back-products]"))showPage("products");
@@ -230,7 +230,7 @@ $("productForm").addEventListener("submit",async event=>{
   try{
     payload.imageUrls=[...existingGalleryImages];
     payload.imageUrl=payload.imageUrls[0]||"";
-    payload.variants=await prepareVariantData([]);
+    payload.variants=prepareVariantData();
     if(id){await updateDoc(doc(db,"products",id),payload);toast("Product updated successfully.");}
     else{payload.createdAt=serverTimestamp();await addDoc(collection(db,"products"),payload);toast("Product added successfully.");}
     showPage("products");await loadProducts();

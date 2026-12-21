@@ -34,10 +34,14 @@ function dateText(value) {
 function esc(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
+const adminPageFiles={dashboard:"index.html",products:"products.html",productForm:"add-product.html",orders:"orders.html",orderDetail:"order-details.html",users:"users.html"};
+function currentAdminFile(){return location.pathname.split("/").pop()||"index.html";}
 function showPage(page) {
+  const target=adminPageFiles[page]||"index.html";
+  if(currentAdminFile()!==target){location.href=target;return;}
   document.querySelectorAll(".page-view").forEach(el => el.classList.toggle("active",el.id === page+"Page"));
   document.querySelectorAll("[data-page]").forEach(el => el.classList.toggle("active",el.dataset.page === page));
-  $("pageCrumb").textContent = page.charAt(0).toUpperCase()+page.slice(1);
+  $("pageCrumb").textContent = page==="productForm"?"Add Product":page==="orderDetail"?"Order Details":page.charAt(0).toUpperCase()+page.slice(1);
   $("sidebar").classList.remove("open");
   if(page==="products") renderProducts();
   if(page==="orders") renderOrders();
@@ -60,6 +64,17 @@ onAuthStateChanged(auth,async user=>{
     $("sidebarEmail").textContent=user.email||"Administrator";
     $("appShell").classList.remove("hidden");
     await loadWorkspace();
+    const current=currentAdminFile();
+    if(current==="add-product.html"){
+      const editId=new URLSearchParams(location.search).get("edit");
+      openProductPage(editId?products.find(p=>p.id===editId):null);
+    }else if(current==="order-details.html"){
+      const orderId=new URLSearchParams(location.search).get("order");
+      if(orderId)openOrder(orderId);else showPage("orders");
+    }else{
+      const page=document.body.dataset.adminPage||"dashboard";
+      showPage(page==="productForm"?"products":page==="orderDetail"?"orders":page);
+    }
   }catch(error){
     console.error(error);await signOut(auth);location.replace("login.html?error=profile");
   }
@@ -178,6 +193,7 @@ function renderGalleryPreview(){
   wrap.querySelectorAll("[data-gallery-remove]").forEach(btn=>btn.addEventListener("click",()=>{existingGalleryImages.splice(Number(btn.dataset.galleryRemove),1);renderGalleryPreview();renderVariantGroups();}));
 }
 function openProductPage(p){
+  if(currentAdminFile()!=="add-product.html"){location.href="add-product.html"+(p?.id?"?edit="+encodeURIComponent(p.id):"");return;}
   $("productForm").reset();$("editProductId").value=p?.id||"";
   existingGalleryImages=Array.isArray(p?.imageUrls)?[...p.imageUrls]:(p?.imageUrl||p?.image?[p.imageUrl||p.image]:[]);
   const savedGroups=Array.isArray(p?.variants)&&p.variants.some(v=>v&&typeof v==="object")?p.variants.map(g=>({name:g.name||"",options:(Array.isArray(g.options)?g.options:[]).map(o=>({value:o.value||"",sku:o.sku||"",price:o.price??"",stock:o.stock??"",imageUrl:o.imageUrl||o.image||""}))})):((Array.isArray(p?.variants)?p.variants:(p?.variants||"").split(",")).map(v=>String(v).trim()).filter(Boolean).length?[{name:"Variant",options:(Array.isArray(p?.variants)?p.variants:(p?.variants||"").split(",")).map(v=>String(v).trim()).filter(Boolean).map(value=>({value,sku:"",price:"",stock:"",imageUrl:""}))}]:[]);
@@ -299,6 +315,7 @@ document.querySelectorAll("[data-filter]").forEach(btn=>btn.addEventListener("cl
 $("refreshOrders").addEventListener("click",loadOrders);
 
 function openOrder(id){
+  if(currentAdminFile()!=="order-details.html"){location.href="order-details.html?order="+encodeURIComponent(id);return;}
   const o=orders.find(x=>x.id===id);if(!o)return;
   const c=o.customer||{},name=o.customerName||c.name||o.name||"Customer",phone=o.customerPhone||c.phone||o.phone||"—",address=o.customerAddress||c.address||o.address||"—",note=o.customerNote||c.note||o.note||"",items=Array.isArray(o.items)?o.items:[];
   $("orderModalTitle").textContent="Order #"+(o.orderNumber||o.id.slice(0,8));

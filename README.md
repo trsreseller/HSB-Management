@@ -6,8 +6,8 @@ A responsive Firebase-powered management workspace. The current milestone is the
 - Firebase Email/Password authentication.
 - Boss-only entry using the users/{uid} profile with role: "boss" and active: true.
 - Responsive desktop dashboard and mobile app-style navigation.
-- Product catalogue: add, edit, delete, search, image URL, SKU, price, variants and description.
-- Orders workspace: list, search, filter and view customer/order details.
+- Product catalogue: add, edit, delete, search, enable/disable products, image URL, SKU, price, variants and description.
+- Orders workspace: list, search, filter, view customer/order details with product images, and update order status (pending, confirmed, processing, shipped, delivered, cancelled).
 - Dashboard overview: order count, product count, submitted order value and pending count.
 
 ## Firebase collections

@@ -133,47 +133,48 @@ function renderProducts(){
 $("productSearch").addEventListener("input",renderProducts);
 $("addProductBtn").addEventListener("click",()=>openProductPage());
 function renderGalleryPreview(){
-  const wrap=$("productGalleryPreview");
-  if(!wrap)return;
-  const items=[...existingGalleryImages.map((url,index)=>({url,existing:true,index})),...selectedGalleryFiles.map((file,index)=>({url:URL.createObjectURL(file),existing:false,index,file}))];
-  wrap.innerHTML=items.map((item,index)=>'<div class="gallery-preview-item"><img src="'+esc(item.url)+'" alt="Product image '+(index+1)+'"><button type="button" class="gallery-remove" data-gallery-remove="'+(item.existing?'saved-':'new-')+item.index+'" aria-label="Remove image">×</button><span>'+(index===0?'Primary':'Image '+(index+1))+'</span></div>').join('');
-  wrap.querySelectorAll("[data-gallery-remove]").forEach(btn=>btn.addEventListener("click",()=>{
-    const key=btn.dataset.galleryRemove;
-    if(key.startsWith("saved-")) existingGalleryImages.splice(Number(key.slice(6)),1);
-    else selectedGalleryFiles.splice(Number(key.slice(4)),1);
-    renderGalleryPreview();
-    renderVariantGroups();
-  }));
+  const wrap=$("productGalleryPreview");if(!wrap)return;
+  wrap.innerHTML=existingGalleryImages.length?existingGalleryImages.map((url,index)=>'<div class="gallery-preview-item"><img src="'+esc(url)+'" alt="Product image '+(index+1)+'"><button type="button" class="gallery-remove" data-gallery-remove="'+index+'" aria-label="Remove image">×</button><span>'+(index===0?'Primary':'Image '+(index+1))+'</span></div>').join(''):'<div class="empty-state compact">Your product photos will appear here.</div>';
+  wrap.querySelectorAll("[data-gallery-remove]").forEach(btn=>btn.addEventListener("click",()=>{existingGalleryImages.splice(Number(btn.dataset.galleryRemove),1);renderGalleryPreview();renderVariantGroups();}));
 }
 function openProductPage(p){
   $("productForm").reset(); $("editProductId").value=p?.id||"";
-  selectedGalleryFiles=[];
   existingGalleryImages=Array.isArray(p?.imageUrls)?[...p.imageUrls]:(p?.imageUrl||p?.image?[p.imageUrl||p.image]:[]);
   $("productPageTitle").textContent=p?"Edit product":"Add product";
   $("productModalTitle").textContent=p?"Edit product":"Add product";
   $("productName").value=p?.name||""; $("productSku").value=p?.sku||"";
   $("productMinAmount").value=p?.minimumOrderAmount??p?.minimumAmount??"";
   variantGroups=Array.isArray(p?.variants)&&p.variants.some(v=>v&&typeof v==="object")?p.variants.map(g=>({name:g.name||"",options:(Array.isArray(g.options)?g.options:[]).map(o=>({value:o.value||"",sku:o.sku||"",price:o.price??"",stock:o.stock??"",imageUrl:o.imageUrl||"",imageFile:null,imageChoice:(o.imageUrl&&existingGalleryImages.includes(o.imageUrl)?"saved:"+existingGalleryImages.indexOf(o.imageUrl):"")}))})):((Array.isArray(p?.variants)?p.variants:(p?.variants||"").split(",")).map(v=>String(v).trim()).filter(Boolean).length?[{name:"Variant",options:(Array.isArray(p?.variants)?p.variants:(p?.variants||"").split(",")).map(v=>String(v).trim()).filter(Boolean).map(value=>({value,sku:"",price:"",stock:"",imageUrl:"",imageFile:null,imageChoice:""}))}]:[]);
-  $("productDescription").value=p?.description||""; $("productFormError").textContent=""; $("galleryUploadStatus").textContent="";
+  $("productFormError").textContent=""; $("galleryUploadStatus").textContent="Unlimited images · Add multiple angles";
   renderGalleryPreview(); renderVariantGroups(); showPage("productForm");
 }
 document.addEventListener("click",event=>{
   if(event.target.closest("[data-back-products]"))showPage("products");
   if(event.target.closest("[data-back-orders]"))showPage("orders");
 });
-$("productGallery").addEventListener("change",event=>{
-  const incoming=[...event.target.files];
-  const valid=incoming.filter(file=>file.type.startsWith("image/")&&file.size<=10*1024*1024);
-  if(valid.length!==incoming.length) $("productFormError").textContent="Only image files up to 10 MB each are allowed.";
-  selectedGalleryFiles.push(...valid);
-  event.target.value="";
-  renderGalleryPreview();
-  renderVariantGroups();
+$("productGallery").addEventListener("change",async event=>{
+  const files=[...event.target.files||[]];event.target.value="";
+  const valid=files.filter(file=>file.type.startsWith("image/")&&file.size<=10*1024*1024);
+  if(valid.length!==files.length)$("productFormError").textContent="Only JPG, PNG or WEBP images up to 10 MB are allowed.";
+  let uploaded=0,failed=0;
+  for(let i=0;i<valid.length;i++){
+    const file=valid[i],preview=URL.createObjectURL(file);existingGalleryImages.push(preview);renderGalleryPreview();renderVariantGroups();
+    $("galleryUploadStatus").textContent="Uploading "+(i+1)+" of "+valid.length+"…";
+    try{
+      const url=await uploadCloudinaryFile(file,"hsb-management/products",percent=>$("galleryUploadStatus").textContent="Uploading "+(i+1)+" of "+valid.length+" · "+percent+"%");
+      const index=existingGalleryImages.indexOf(preview);if(index!==-1)existingGalleryImages[index]=url;
+      uploaded++;URL.revokeObjectURL(preview);renderGalleryPreview();renderVariantGroups();
+    }catch(error){
+      console.error("Product image upload failed:",error);const index=existingGalleryImages.indexOf(preview);if(index!==-1)existingGalleryImages.splice(index,1);
+      failed++;URL.revokeObjectURL(preview);renderGalleryPreview();renderVariantGroups();$("productFormError").textContent="Image upload failed: "+error.message;
+    }
+  }
+  $("galleryUploadStatus").textContent=uploaded+" image(s) uploaded"+(failed?", "+failed+" failed":"")+". × চাপলে ছবি মুছে যাবে।";
 });
 
 function renderVariantGroups(){
   const wrap=$("variantGroups"); if(!wrap)return;
-  const gallery=[...existingGalleryImages.map((url,i)=>({value:"saved:"+i,url})),...selectedGalleryFiles.map((file,i)=>({value:"new:"+i,url:URL.createObjectURL(file)}))];
+  const gallery=[...existingGalleryImages.map((url,i)=>({value:"saved:"+i,url})),];
   wrap.innerHTML=variantGroups.map((group,gi)=>'<section class="variant-group-card"><div class="variant-group-top"><div class="variant-group-title"><label>Variant group '+(gi+1)+'</label><input data-vg-field="name" data-gi="'+gi+'" value="'+esc(group.name)+'" placeholder="e.g. Color, Size, Fabric"></div><button type="button" class="variant-remove-btn" data-remove-group="'+gi+'">Remove group</button></div><div class="variant-options">'+group.options.map((option,oi)=>'<div class="variant-option-card"><div class="variant-option-top"><strong>Option '+(oi+1)+'</strong><button type="button" class="variant-remove-btn" data-remove-option="'+gi+':'+oi+'">Remove</button></div><div class="variant-option-fields"><div><label>Option name *</label><input data-vo-field="value" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.value)+'" placeholder="e.g. Black / XL"></div><div><label>Option SKU</label><input data-vo-field="sku" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.sku)+'" placeholder="Optional SKU"></div><div><label>Sales price (৳)</label><input type="number" min="0" step="0.01" data-vo-field="price" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.price)+'" placeholder="Optional"></div><div><label>Stock</label><input type="number" min="0" step="1" data-vo-field="stock" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.stock)+'" placeholder="Optional"></div></div><div class="variant-image-row"><div class="variant-image-preview">'+(option.imageFile?'<img src="'+URL.createObjectURL(option.imageFile)+'" alt="Variant image">':option.imageUrl?'<img src="'+esc(option.imageUrl)+'" alt="Variant image">':'<span>No image</span>')+'</div><div class="variant-image-controls"><label>Choose from product gallery</label><select data-vo-field="imageChoice" data-gi="'+gi+'" data-oi="'+oi+'"><option value="">No gallery image selected</option>'+gallery.map(item=>'<option value="'+item.value+'" '+(option.imageChoice===item.value?'selected':'')+'>Gallery image '+(gallery.indexOf(item)+1)+'</option>').join('')+'</select><label class="variant-file-label">Or upload a separate image<input type="file" accept="image/jpeg,image/png,image/webp" data-variant-file="'+gi+':'+oi+'"></label></div></div></div>').join('')+'</div><button type="button" class="btn btn-outline btn-small" data-add-option="'+gi+'">＋ Add option</button></section>').join('');
 }
 $("addVariantGroupBtn").addEventListener("click",()=>{variantGroups.push({name:"",options:[]});renderVariantGroups();});
@@ -260,19 +261,18 @@ $("productForm").addEventListener("submit",async event=>{
   const id=$("editProductId").value;
   
   const existing=products.find(p=>p.id===id);
-  const payload={name:$("productName").value.trim(),sku:$("productSku").value.trim(),minimumOrderAmount:Number($("productMinAmount").value),description:$("productDescription").value.trim(),active:existing?existing.active!==false:true,updatedAt:serverTimestamp()};
+  const payload={name:$("productName").value.trim(),sku:$("productSku").value.trim(),minimumOrderAmount:Number($("productMinAmount").value),active:existing?existing.active!==false:true,updatedAt:serverTimestamp()};
   if(!payload.name||!Number.isFinite(payload.minimumOrderAmount)||payload.minimumOrderAmount<0){$("productFormError").textContent="Enter a valid product name and minimum order amount.";return;}
   const btn=$("saveProductBtn");btn.disabled=true;btn.textContent="Saving…";
   try{
-    const uploaded=await uploadGalleryImages();
-    payload.imageUrls=[...existingGalleryImages,...uploaded];
+    payload.imageUrls=[...existingGalleryImages];
     payload.imageUrl=payload.imageUrls[0]||"";
-    payload.variants=await prepareVariantData(uploaded);
+    payload.variants=await prepareVariantData([]);
     if(id){await updateDoc(doc(db,"products",id),payload);toast("Product updated successfully.");}
     else{payload.createdAt=serverTimestamp();await addDoc(collection(db,"products"),payload);toast("Product added successfully.");}
     showPage("products");await loadProducts();
   }catch(error){console.error(error);$("productFormError").textContent=error.message||"Could not save product. Check your connection and Firestore Rules.";}
-  finally{btn.disabled=false;btn.textContent="Save product";$("galleryUploadStatus").textContent="";}
+  finally{btn.disabled=false;btn.textContent="Save product";}
 });
 
 function renderOrders(){

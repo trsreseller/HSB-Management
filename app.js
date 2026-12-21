@@ -375,7 +375,6 @@ function resetCourierForm(){
 }
 function courierValue(id){return $(id).value.trim();}
 function syncCourierProvider(){const custom=$("courierProvider").value==="Other";$("courierCustomProviderWrap").hidden=!custom;$("courierCustomProvider").required=custom;if(!custom)$("courierCustomProvider").value="";}
-$("courierProvider").addEventListener("change",syncCourierProvider);
 async function loadCourierAccounts(){
   $("courierAccountsList").innerHTML='<div class="empty-state">Loading courier accounts…</div>';
   try{
@@ -405,6 +404,7 @@ function editCourierAccount(id){
   window.scrollTo({top:0,behavior:"smooth"});
 }
 if($("courierForm")){
+$("courierProvider").addEventListener("change",syncCourierProvider);
 $("cancelCourierEdit").addEventListener("click",resetCourierForm);
 $("refreshCouriers").addEventListener("click",loadCourierAccounts);
 $("courierAccountsList").addEventListener("click",async event=>{

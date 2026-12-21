@@ -369,11 +369,13 @@ $("staffForm").addEventListener("submit",async event=>{event.preventDefault();$(
 let courierAccounts=[];
 const courierFields=["merchantId","merchantEmail","password","apiKey","appSecret","clientId","clientSecret","accessToken","baseUrl","notes"];
 function resetCourierForm(){
-  $("courierForm").reset();$("courierEditId").value="";$("courierEnabled").checked=true;
+  $("courierForm").reset();$("courierEditId").value="";$("courierEnabled").checked=true;$("courierCustomProviderWrap").hidden=true;$("courierCustomProvider").required=false;
   $("courierFormTitle").textContent="Add courier account";$("saveCourierBtn").textContent="Save courier account";
   $("cancelCourierEdit").hidden=true;$("courierFormError").textContent="";
 }
 function courierValue(id){return $(id).value.trim();}
+function syncCourierProvider(){const custom=$("courierProvider").value==="Other";$("courierCustomProviderWrap").hidden=!custom;$("courierCustomProvider").required=custom;if(!custom)$("courierCustomProvider").value="";}
+$("courierProvider").addEventListener("change",syncCourierProvider);
 async function loadCourierAccounts(){
   $("courierAccountsList").innerHTML='<div class="empty-state">Loading courier accounts…</div>';
   try{
@@ -397,7 +399,7 @@ function renderCourierAccounts(){
 }
 function editCourierAccount(id){
   const a=courierAccounts.find(x=>x.id===id);if(!a)return;
-  $("courierEditId").value=id;$("courierProvider").value=a.provider||"Other";$("courierAccountName").value=a.accountName||"";
+  $("courierEditId").value=id;const known=[...$("courierProvider").options].some(o=>o.value===a.provider);$("courierProvider").value=known?a.provider:"Other";syncCourierProvider();if(!known)$("courierCustomProvider").value=a.provider||"";$("courierAccountName").value=a.accountName||"";
   for(const key of courierFields){const el=$("courier"+key.charAt(0).toUpperCase()+key.slice(1));if(el)el.value=a[key]||"";}
   $("courierEnabled").checked=a.enabled===true;$("courierFormTitle").textContent="Edit courier account";$("saveCourierBtn").textContent="Update courier account";$("cancelCourierEdit").hidden=false;$("courierFormError").textContent="";
   window.scrollTo({top:0,behavior:"smooth"});
@@ -413,7 +415,7 @@ $("courierAccountsList").addEventListener("click",async event=>{
 });
 $("courierForm").addEventListener("submit",async event=>{
   event.preventDefault();$("courierFormError").textContent="";
-  const provider=courierValue("courierProvider"),accountName=courierValue("courierAccountName");
+  const providerSelect=courierValue("courierProvider"),provider=providerSelect==="Other"?courierValue("courierCustomProvider"):providerSelect,accountName=courierValue("courierAccountName");
   if(!provider||!accountName){$("courierFormError").textContent="Select a courier provider and enter an account name.";return;}
   const payload={provider,accountName,enabled:$("courierEnabled").checked,updatedAt:serverTimestamp()};
   for(const key of courierFields)payload[key]=courierValue("courier"+key.charAt(0).toUpperCase()+key.slice(1));

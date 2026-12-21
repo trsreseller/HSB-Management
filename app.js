@@ -19,7 +19,7 @@ const CLOUDINARY_CLOUD_NAME = "tjemmmjp";
 const CLOUDINARY_UPLOAD_PRESET = "hsb_product_gallery";
 let existingGalleryImages = [], variantGroups = [];
 const $ = id => document.getElementById(id);
-let products = [], orders = [], staffMembers = [], activeFilter = "all", toastTimer;
+let products = [], orders = [], staffMembers = [], categories = [], activeFilter = "all", toastTimer;
 
 function toast(message) {
   const el = $("toast"); el.textContent = message; el.classList.add("show");
@@ -65,7 +65,7 @@ onAuthStateChanged(auth,async user=>{
   }
 });
 
-async function loadWorkspace(){await Promise.all([loadProducts(),loadOrders()]);updateDashboard();}
+async function loadWorkspace(){await Promise.all([loadProducts(),loadOrders(),loadCategories()]);updateDashboard();}
 async function loadProducts(){
   try{
     const snap=await getDocs(collection(db,"products"));
@@ -102,16 +102,68 @@ function renderRecentOrders(){
   }).join("");
   target.querySelectorAll("[data-order-id]").forEach(btn=>btn.addEventListener("click",()=>openOrder(btn.dataset.orderId)));
 }
-function renderProducts(){
+
+async function loadCategories(){
+ try{const snap=await getDocs(collection(db,"categories"));categories=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.name||"").localeCompare(b.name||""));renderCategoryList();renderProductCategoryOptions($("productCategory")?.value||"");}
+ catch(error){console.error("Categories:",error);toast("Could not load categories. Check Firestore Rules.");}
+}
+function renderProductCategoryOptions(selected=""){
+ const select=$("productCategory");if(!select)return;
+ select.innerHTML='<option value="">No category</option>'+categories.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name||"Unnamed category")+'</option>').join("");
+ select.value=categories.some(c=>c.id===selected)?selected:"";
+}
+function renderCategoryList(){
+ const list=$("categoryList");if(!list)return;
+ $("categoryCount").textContent=categories.length+" categor"+(categories.length===1?"y":"ies");
+ list.innerHTML=categories.length?categories.map(c=>'<div class="category-row"><div class="category-row-icon">▦</div><div class="category-row-name"><strong>'+esc(c.name||"Unnamed category")+'</strong><small>'+products.filter(p=>p.categoryId===c.id).length+' product(s)</small></div><button type="button" class="row-actions" data-edit-category="'+esc(c.id)+'">Edit</button><button type="button" class="row-actions category-delete" data-delete-category="'+esc(c.id)+'">Delete</button></div>').join(""):'<div class="empty-state compact">No categories created yet.</div>';
+ list.querySelectorAll("[data-edit-category]").forEach(b=>b.addEventListener("click",()=>{const c=categories.find(x=>x.id===b.dataset.editCategory);if(!c)return;$("editCategoryId").value=c.id;$("categoryName").value=c.name||"";$("categoryModalTitle").textContent="Edit category";$("saveCategoryBtn").textContent="Save changes";$("cancelCategoryEdit").hidden=false;$("categoryFormError").textContent="";$("categoryName").focus();}));
+ list.querySelectorAll("[data-delete-category]").forEach(b=>b.addEventListener("click",()=>deleteCategory(b.dataset.deleteCategory)));
+}
+function resetCategoryForm(){
+ $("categoryForm").reset();$("editCategoryId").value="";$("categoryModalTitle").textContent="Manage categories";$("saveCategoryBtn").textContent="Add category";$("cancelCategoryEdit").hidden=true;$("categoryFormError").textContent="";
+}
+$("manageCategoriesBtn").addEventListener("click",()=>{$("categoryModal").hidden=false;resetCategoryForm();renderCategoryList();});
+$("closeCategoryModal").addEventListener("click",()=>$("categoryModal").hidden=true);
+$("categoryModal").addEventListener("click",e=>{if(e.target===$("categoryModal"))$("categoryModal").hidden=true;});
+$("cancelCategoryEdit").addEventListener("click",resetCategoryForm);
+$("categoryForm").addEventListener("submit",async e=>{
+ e.preventDefault();const name=$("categoryName").value.trim(),id=$("editCategoryId").value;
+ if(!name){$("categoryFormError").textContent="Enter a category name.";return;}
+ if(categories.some(c=>(c.name||"").trim().toLowerCase()===name.toLowerCase()&&c.id!==id)){$("categoryFormError").textContent="This category already exists.";return;}
+ const btn=$("saveCategoryBtn");btn.disabled=true;btn.textContent="Saving…";
+ try{
+  if(id){
+   await updateDoc(doc(db,"categories",id),{name,updatedAt:serverTimestamp()});
+   const linked=products.filter(p=>p.categoryId===id);
+   await Promise.all(linked.map(p=>updateDoc(doc(db,"products",p.id),{categoryName:name,updatedAt:serverTimestamp()})));
+   linked.forEach(p=>p.categoryName=name);
+   toast("Category updated.");
+  }else{
+   const ref=await addDoc(collection(db,"categories"),{name,createdAt:serverTimestamp(),updatedAt:serverTimestamp()});
+   categories.push({id:ref.id,name});toast("Category added.");
+  }
+  categories.sort((a,b)=>(a.name||"").localeCompare(b.name||""));resetCategoryForm();renderCategoryList();renderProductCategoryOptions($("productCategory").value);renderProducts();
+ }catch(error){console.error("Save category:",error);$("categoryFormError").textContent=error.message||"Could not save category. Check Firestore Rules.";}
+ finally{btn.disabled=false;btn.textContent=$("editCategoryId").value?"Save changes":"Add category";}
+});
+async function deleteCategory(id){
+ const category=categories.find(c=>c.id===id);if(!category)return;
+ const linked=products.filter(p=>p.categoryId===id);
+ if(linked.length){toast("Move or remove this category from its "+linked.length+" linked product(s) first.");return;}
+ if(!confirm('Delete category "'+category.name+'"?'))return;
+ try{await deleteDoc(doc(db,"categories",id));categories=categories.filter(c=>c.id!==id);renderCategoryList();renderProductCategoryOptions($("productCategory").value);toast("Category deleted.");}
+ catch(error){console.error("Delete category:",error);toast("Could not delete category. Check Firestore Rules.");}
+}
+\nfunction renderProducts(){
   const term=($("productSearch").value||"").trim().toLowerCase();
-  const list=products.filter(p=>(p.name||"").toLowerCase().includes(term)||(p.sku||"").toLowerCase().includes(term));
+  const list=products.filter(p=>(p.name||"").toLowerCase().includes(term)||(p.sku||"").toLowerCase().includes(term)||(p.categoryName||"").toLowerCase().includes(term));
   $("productsTable").innerHTML=list.length?list.map(p=>{
     const variants=Array.isArray(p.variants)?p.variants.map(g=>g&&typeof g==="object"?(g.name+": "+(g.options||[]).map(o=>o.value||"").join(", ")):"").filter(Boolean).join(" · "):(p.variants||"");
     const image=p.imageUrl||p.image||"";
     const isActive=p.active!==false;
     const imageHTML=image?'<img class="product-thumb" src="'+esc(image)+'" alt="" onerror="this.style.display=\'none\'">':'<div class="product-thumb product-placeholder">◫</div>';
-    return '<tr><td><div class="product-cell">'+imageHTML+'<div><strong>'+esc(p.name||"Untitled product")+'</strong><small>Added '+dateText(p.createdAt)+'</small></div></div></td><td>'+esc(p.sku||"—")+'</td><td><strong>'+money(p.minimumOrderAmount??p.minimumAmount??0)+'</strong></td><td><div class="variant-text" title="'+esc(variants)+'">'+esc(variants||"No variants")+'</div></td><td><span class="status-pill '+(isActive?"confirmed":"cancelled")+'">'+(isActive?"Active":"Inactive")+'</span></td><td><button class="row-actions" data-toggle-product="'+esc(p.id)+'">'+(isActive?"Disable":"Enable")+'</button> <button class="row-actions" data-edit="'+esc(p.id)+'">Edit</button> <button class="row-actions" data-delete="'+esc(p.id)+'">Delete</button></td></tr>';
-  }).join(""):'<tr><td colspan="6" class="table-empty">No matching products found.</td></tr>';
+    return '<tr><td><div class="product-cell">'+imageHTML+'<div><strong>'+esc(p.name||"Untitled product")+'</strong><small>Added '+dateText(p.createdAt)+'</small></div></div></td><td>'+esc(p.sku||"—")+'</td><td>'+esc(p.categoryName||"—")+'</td><td><strong>'+money(p.minimumOrderAmount??p.minimumAmount??0)+'</strong></td><td><div class="variant-text" title="'+esc(variants)+'">'+esc(variants||"No variants")+'</div></td><td><span class="status-pill '+(isActive?"confirmed":"cancelled")+'">'+(isActive?"Active":"Inactive")+'</span></td><td><button class="row-actions" data-toggle-product="'+esc(p.id)+'">'+(isActive?"Disable":"Enable")+'</button> <button class="row-actions" data-edit="'+esc(p.id)+'">Edit</button> <button class="row-actions" data-delete="'+esc(p.id)+'">Delete</button></td></tr>';
+  }).join(""):'<tr><td colspan="7" class="table-empty">No matching products found.</td></tr>';
   $("productsTable").querySelectorAll("[data-toggle-product]").forEach(b=>b.addEventListener("click",()=>toggleProduct(b.dataset.toggleProduct)));
   $("productsTable").querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>editProduct(b.dataset.edit)));
   $("productsTable").querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>removeProduct(b.dataset.delete)));
@@ -130,7 +182,7 @@ function openProductPage(p){
   savedGroups.flatMap(group=>group.options).forEach(option=>{if(option.imageUrl&&!existingGalleryImages.includes(option.imageUrl))existingGalleryImages.push(option.imageUrl);});
   variantGroups=savedGroups.map(group=>({name:group.name,options:group.options.map(option=>({...option,imageChoice:option.imageUrl&&existingGalleryImages.includes(option.imageUrl)?"saved:"+existingGalleryImages.indexOf(option.imageUrl):""}))}));
   $("productPageTitle").textContent=p?"Edit product":"Add product";$("productModalTitle").textContent=p?"Edit product":"Add product";
-  $("productName").value=p?.name||"";$("productSku").value=p?.sku||"";$("productMinAmount").value=p?.minimumOrderAmount??p?.minimumAmount??"";
+  $("productName").value=p?.name||"";$("productSku").value=p?.sku||"";renderProductCategoryOptions(p?.categoryId||"");$("productMinAmount").value=p?.minimumOrderAmount??p?.minimumAmount??"";
   $("productFormError").textContent="";$("galleryUploadStatus").textContent="Unlimited images · Add multiple angles";
   renderGalleryPreview();renderVariantGroups();showPage("productForm");
 }
@@ -210,7 +262,7 @@ $("productForm").addEventListener("submit",async event=>{
   const id=$("editProductId").value;
   
   const existing=products.find(p=>p.id===id);
-  const payload={name:$("productName").value.trim(),sku:$("productSku").value.trim(),minimumOrderAmount:Number($("productMinAmount").value),active:existing?existing.active!==false:true,updatedAt:serverTimestamp()};
+  const selectedCategory=categories.find(c=>c.id===$("productCategory").value);\n  const payload={name:$("productName").value.trim(),sku:$("productSku").value.trim(),categoryId:selectedCategory?.id||"",categoryName:selectedCategory?.name||"",minimumOrderAmount:Number($("productMinAmount").value),active:existing?existing.active!==false:true,updatedAt:serverTimestamp()};
   if(!payload.name||!Number.isFinite(payload.minimumOrderAmount)||payload.minimumOrderAmount<0){$("productFormError").textContent="Enter a valid product name and minimum order amount.";return;}
   const btn=$("saveProductBtn");btn.disabled=true;btn.textContent="Saving…";
   try{

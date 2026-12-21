@@ -119,7 +119,7 @@ function renderProducts(){
     const image=p.imageUrl||p.image||"";
     const isActive=p.active!==false;
     const imageHTML=image?'<img class="product-thumb" src="'+esc(image)+'" alt="" onerror="this.style.display=\'none\'">':'<div class="product-thumb product-placeholder">◫</div>';
-    return '<tr><td><div class="product-cell">'+imageHTML+'<div><strong>'+esc(p.name||"Untitled product")+'</strong><small>Added '+dateText(p.createdAt)+'</small></div></div></td><td>'+esc(p.sku||"—")+'</td><td><strong>'+money(p.price)+'</strong></td><td><div class="variant-text" title="'+esc(variants)+'">'+esc(variants||"No variants")+'</div></td><td><span class="status-pill '+(isActive?"confirmed":"cancelled")+'">'+(isActive?"Active":"Inactive")+'</span></td><td><button class="row-actions" data-toggle-product="'+esc(p.id)+'">'+(isActive?"Disable":"Enable")+'</button> <button class="row-actions" data-edit="'+esc(p.id)+'">Edit</button> <button class="row-actions" data-delete="'+esc(p.id)+'">Delete</button></td></tr>';
+    return '<tr><td><div class="product-cell">'+imageHTML+'<div><strong>'+esc(p.name||"Untitled product")+'</strong><small>Added '+dateText(p.createdAt)+'</small></div></div></td><td>'+esc(p.sku||"—")+'</td><td><strong>'+money(p.minimumOrderAmount??p.minimumAmount??0)+'</strong></td><td><div class="variant-text" title="'+esc(variants)+'">'+esc(variants||"No variants")+'</div></td><td><span class="status-pill '+(isActive?"confirmed":"cancelled")+'">'+(isActive?"Active":"Inactive")+'</span></td><td><button class="row-actions" data-toggle-product="'+esc(p.id)+'">'+(isActive?"Disable":"Enable")+'</button> <button class="row-actions" data-edit="'+esc(p.id)+'">Edit</button> <button class="row-actions" data-delete="'+esc(p.id)+'">Delete</button></td></tr>';
   }).join(""):'<tr><td colspan="6" class="table-empty">No matching products found.</td></tr>';
   $("productsTable").querySelectorAll("[data-toggle-product]").forEach(b=>b.addEventListener("click",()=>toggleProduct(b.dataset.toggleProduct)));
   $("productsTable").querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>editProduct(b.dataset.edit)));
@@ -131,7 +131,7 @@ function openProductModal(p){
   $("productForm").reset(); $("editProductId").value=p?.id||"";
   $("productModalTitle").textContent=p?"Edit product":"Add product";
   $("productName").value=p?.name||""; $("productSku").value=p?.sku||"";
-  $("productPrice").value=p?.price??""; $("productImage").value=p?.imageUrl||p?.image||"";
+  $("productMinAmount").value=p?.minimumOrderAmount??p?.minimumAmount??""; $("productImage").value=p?.imageUrl||p?.image||"";
   $("productVariants").value=Array.isArray(p?.variants)?p.variants.join(", "):(p?.variants||"");
   $("productDescription").value=p?.description||""; $("productFormError").textContent="";
   $("productModal").classList.remove("hidden");
@@ -148,8 +148,8 @@ $("productForm").addEventListener("submit",async event=>{
   const id=$("editProductId").value;
   const variants=$("productVariants").value.split(",").map(v=>v.trim()).filter(Boolean);
   const existing=products.find(p=>p.id===id);
-  const payload={name:$("productName").value.trim(),sku:$("productSku").value.trim(),price:Number($("productPrice").value),imageUrl:$("productImage").value.trim(),variants,description:$("productDescription").value.trim(),active:existing?existing.active!==false:true,updatedAt:serverTimestamp()};
-  if(!payload.name||!Number.isFinite(payload.price)||payload.price<0){$("productFormError").textContent="Enter a valid product name and price.";return;}
+  const payload={name:$("productName").value.trim(),sku:$("productSku").value.trim(),minimumOrderAmount:Number($("productMinAmount").value),imageUrl:$("productImage").value.trim(),variants,description:$("productDescription").value.trim(),active:existing?existing.active!==false:true,updatedAt:serverTimestamp()};
+  if(!payload.name||!Number.isFinite(payload.minimumOrderAmount)||payload.minimumOrderAmount<0){$("productFormError").textContent="Enter a valid product name and minimum order amount.";return;}
   const btn=$("saveProductBtn");btn.disabled=true;btn.textContent="Saving…";
   try{
     if(id){await updateDoc(doc(db,"products",id),payload);toast("Product updated successfully.");}

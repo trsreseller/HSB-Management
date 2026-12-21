@@ -57,6 +57,7 @@ onAuthStateChanged(auth,async user=>{
       await signOut(auth);location.replace("login.html?error=no-access");return;
     }
     $("sidebarEmail").textContent=user.email||"Administrator";
+    $("appShell").classList.remove("hidden");
     await loadWorkspace();
   }catch(error){
     console.error(error);await signOut(auth);location.replace("login.html?error=profile");

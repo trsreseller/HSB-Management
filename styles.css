@@ -75,3 +75,63 @@ table th{font-size:11px}table td{font-size:13px;padding:15px 13px}
  .btn{min-height:48px;font-size:14px}
  .permission-grid label{font-size:12px;min-height:48px}
 }
+
+
+/* Mobile app typography + navigation upgrade */
+@media(max-width:700px){
+  html{font-size:17px}
+  body{font-size:16px}
+  .topbar{height:66px;padding:0 17px}
+  .breadcrumb{font-size:12px}
+  .mobile-menu{width:42px;height:42px;border-radius:13px;font-size:21px}
+  .page-content{padding:27px 16px 38px}
+  .page-heading h1{font-size:29px;line-height:1.2}
+  .page-heading p{font-size:14px;line-height:1.55}
+  .eyebrow{font-size:11px}
+  .stat-top{font-size:12px}
+  .stat-card>strong{font-size:27px}
+  .stat-card>small{font-size:11px}
+  .panel-heading h3,.table-toolbar h3{font-size:16px}
+  .panel-heading p,.table-toolbar p{font-size:12px}
+  .quick-action strong{font-size:14px}
+  .quick-action small{font-size:11px}
+  .field label,.login-card label{font-size:14px}
+  .field input,.field textarea,.login-card input,.search-input{font-size:15px;padding:15px}
+  .btn{font-size:14px;min-height:48px;padding:13px 17px}
+  th{font-size:10px} td{font-size:12px}
+  .mobile-bottom-nav{
+    height:88px;
+    padding:8px 7px calc(9px + env(safe-area-inset-bottom));
+    grid-template-columns:repeat(5,minmax(0,1fr));
+    gap:3px;
+    border-radius:21px 21px 0 0;
+    box-shadow:0 -8px 28px rgba(24,32,55,.10);
+  }
+  .bottom-link{font-size:11px;font-weight:750;gap:5px;letter-spacing:.1px}
+  .bottom-link span{
+    width:35px;height:31px;display:grid;place-items:center;
+    font-size:24px;line-height:1;border-radius:12px;
+    transition:transform .18s ease,background .18s ease;
+  }
+  .bottom-link.active span{background:#efedff;color:#6558e8;transform:translateY(-2px)}
+  .bottom-link.home-bottom-link{position:relative;transform:translateY(-12px);font-size:11px}
+  .bottom-link.home-bottom-link span{
+    width:57px;height:57px;border-radius:20px;
+    background:linear-gradient(145deg,#8074ff,#5749dc);
+    color:#fff;font-size:32px;
+    box-shadow:0 8px 18px rgba(91,78,220,.34);
+    border:4px solid #fff;
+  }
+  .bottom-link.home-bottom-link.active span{background:linear-gradient(145deg,#8074ff,#5749dc);color:#fff}
+  .main-area{padding-bottom:100px}
+  .toast{bottom:102px}
+}
+@media(min-width:701px){
+  body{font-size:15px}
+  .nav-link{height:50px;font-size:13px}
+  .nav-icon{font-size:20px}
+  .page-heading h1{font-size:32px}
+  .page-heading p{font-size:14px}
+  .field label{font-size:13px}
+  .field input,.field textarea{font-size:14px}
+}

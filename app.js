@@ -142,6 +142,7 @@ function renderGalleryPreview(){
     if(key.startsWith("saved-")) existingGalleryImages.splice(Number(key.slice(6)),1);
     else selectedGalleryFiles.splice(Number(key.slice(4)),1);
     renderGalleryPreview();
+    renderVariantGroups();
   }));
 }
 function openProductModal(p){
@@ -151,7 +152,7 @@ function openProductModal(p){
   $("productModalTitle").textContent=p?"Edit product":"Add product";
   $("productName").value=p?.name||""; $("productSku").value=p?.sku||"";
   $("productMinAmount").value=p?.minimumOrderAmount??p?.minimumAmount??"";
-  variantGroups=Array.isArray(p?.variants)&&p.variants.some(v=>v&&typeof v==="object")?p.variants.map(g=>({name:g.name||"",options:(Array.isArray(g.options)?g.options:[]).map(o=>({value:o.value||"",sku:o.sku||"",price:o.price??"",stock:o.stock??"",imageUrl:o.imageUrl||"",imageFile:null,imageChoice:o.imageUrl||""}))})):((Array.isArray(p?.variants)?p.variants:(p?.variants||"").split(",")).map(v=>String(v).trim()).filter(Boolean).length?[{name:"Variant",options:(Array.isArray(p?.variants)?p.variants:(p?.variants||"").split(",")).map(v=>String(v).trim()).filter(Boolean).map(value=>({value,sku:"",price:"",stock:"",imageUrl:"",imageFile:null,imageChoice:""}))}]:[]);
+  variantGroups=Array.isArray(p?.variants)&&p.variants.some(v=>v&&typeof v==="object")?p.variants.map(g=>({name:g.name||"",options:(Array.isArray(g.options)?g.options:[]).map(o=>({value:o.value||"",sku:o.sku||"",price:o.price??"",stock:o.stock??"",imageUrl:o.imageUrl||"",imageFile:null,imageChoice:(o.imageUrl&&existingGalleryImages.includes(o.imageUrl)?"saved:"+existingGalleryImages.indexOf(o.imageUrl):"")}))})):((Array.isArray(p?.variants)?p.variants:(p?.variants||"").split(",")).map(v=>String(v).trim()).filter(Boolean).length?[{name:"Variant",options:(Array.isArray(p?.variants)?p.variants:(p?.variants||"").split(",")).map(v=>String(v).trim()).filter(Boolean).map(value=>({value,sku:"",price:"",stock:"",imageUrl:"",imageFile:null,imageChoice:""}))}]:[]);
   $("productDescription").value=p?.description||""; $("productFormError").textContent="";
   $("galleryUploadStatus").textContent="";
   renderGalleryPreview();
@@ -165,6 +166,7 @@ $("productGallery").addEventListener("change",event=>{
   selectedGalleryFiles.push(...valid);
   event.target.value="";
   renderGalleryPreview();
+  renderVariantGroups();
 });
 
 function renderVariantGroups(){

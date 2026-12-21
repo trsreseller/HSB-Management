@@ -1,0 +1,175 @@
+const PROJECT = "hsb-management";
+const ALLOWED_ORIGINS = new Set([
+  "https://trsreseller.xyz",
+  "https://www.trsreseller.xyz",
+  "https://trsreseller.github.io"
+]);
+const API = "https://firestore.googleapis.com/v1/projects/" + PROJECT + "/databases/(default)/documents";
+let certCache = null, certExpiry = 0;
+
+function json(data, status = 200, origin = "") {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: {
+      "content-type": "application/json; charset=utf-8",
+      "cache-control": "no-store",
+      "access-control-allow-origin": origin,
+      "access-control-allow-methods": "GET, POST, OPTIONS",
+      "access-control-allow-headers": "Authorization, Content-Type",
+      "vary": "Origin"
+    }
+  });
+}
+function b64url(input) {
+  const bytes = typeof input === "string" ? new TextEncoder().encode(input) : new Uint8Array(input);
+  let s = ""; for (const b of bytes) s += String.fromCharCode(b);
+  return btoa(s).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+}
+function fromB64(s) {
+  const normalized = s.replace(/-/g, "+").replace(/_/g, "/");
+  return Uint8Array.from(atob(normalized + "=".repeat((4 - normalized.length % 4) % 4)), c => c.charCodeAt(0));
+}
+function decodeValue(v) {
+  if (!v) return null;
+  if ("stringValue" in v) return v.stringValue;
+  if ("integerValue" in v) return Number(v.integerValue);
+  if ("doubleValue" in v) return Number(v.doubleValue);
+  if ("booleanValue" in v) return v.booleanValue;
+  if ("nullValue" in v) return null;
+  if ("arrayValue" in v) return (v.arrayValue.values || []).map(decodeValue);
+  if ("mapValue" in v) return Object.fromEntries(Object.entries(v.mapValue.fields || {}).map(([k,x]) => [k,decodeValue(x)]));
+  if ("timestampValue" in v) return v.timestampValue;
+  return null;
+}
+function decodeDoc(doc) {
+  return Object.fromEntries(Object.entries(doc.fields || {}).map(([k,v]) => [k,decodeValue(v)]));
+}
+function fsString(v) { return {stringValue:String(v ?? "")}; }
+function fsNum(v) { return {doubleValue:Number(v || 0)}; }
+function fsMap(obj) { return {mapValue:{fields:Object.fromEntries(Object.entries(obj).map(([k,v]) => [k,typeof v === "number" ? fsNum(v) : typeof v === "boolean" ? {booleanValue:v} : fsString(v)]))}}; }
+
+async function getServiceToken(env) {
+  const sa = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
+  const now = Math.floor(Date.now()/1000);
+  const header = b64url(JSON.stringify({alg:"RS256",typ:"JWT"}));
+  const claim = b64url(JSON.stringify({iss:sa.client_email,scope:"https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/cloud-platform",aud:"https://oauth2.googleapis.com/token",iat:now,exp:now+3600}));
+  const unsigned = header + "." + claim;
+  const pem = sa.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\\s/g,"");
+  const key = await crypto.subtle.importKey("pkcs8",fromB64(pem),{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["sign"]);
+  const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key,new TextEncoder().encode(unsigned));
+  const assertion = unsigned + "." + b64url(sig);
+  const res = await fetch("https://oauth2.googleapis.com/token",{method:"POST",headers:{"content-type":"application/x-www-form-urlencoded"},body:new URLSearchParams({grant_type:"urn:ietf:params:oauth:grant-type:jwt-bearer",assertion})});
+  const data = await res.json();
+  if (!res.ok || !data.access_token) throw new Error("Firebase service authentication failed");
+  return data.access_token;
+}
+async function verifyFirebaseToken(token) {
+  const parts = token.split(".");
+  if (parts.length !== 3) throw new Error("Invalid login token");
+  const head = JSON.parse(new TextDecoder().decode(fromB64(parts[0])));
+  const claims = JSON.parse(new TextDecoder().decode(fromB64(parts[1])));
+  if (!head.kid || head.alg !== "RS256") throw new Error("Invalid login token");
+  if (!certCache || Date.now() > certExpiry) {
+    const r = await fetch("https://www.googleapis.com/service_accounts/v1/metadata/x509/securetoken@system.gserviceaccount.com");
+    if (!r.ok) throw new Error("Could not verify login token");
+    certCache = await r.json(); certExpiry = Date.now() + 45*60*1000;
+  }
+  const cert = certCache[head.kid];
+  if (!cert) { certCache = null; throw new Error("Login key expired; sign in again"); }
+  const pem = cert.replace(/-----BEGIN CERTIFICATE-----|-----END CERTIFICATE-----|\\s/g,"");
+  const der = fromB64(pem);
+  const x509 = await crypto.subtle.importKey("spki", await extractSpki(der), {name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"}, false, ["verify"]);
+  const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5",x509,fromB64(parts[2]),new TextEncoder().encode(parts[0]+"."+parts[1]));
+  const now = Math.floor(Date.now()/1000);
+  if (!valid || claims.aud !== PROJECT || claims.iss !== "https://securetoken.google.com/"+PROJECT || !claims.sub || claims.exp < now || claims.iat > now+60 || claims.auth_time > now+60) throw new Error("Login session is invalid or expired");
+  return claims;
+}
+async function extractSpki(certDer) {
+  // X.509 certificate: extract SubjectPublicKeyInfo DER sequence.
+  let i=0;
+  function len() { let n=certDer[i++]; if(n<128)return n; const count=n&127; n=0; for(let j=0;j<count;j++)n=(n<<8)|certDer[i++]; return n; }
+  if(certDer[i++]!==0x30) throw new Error("Invalid certificate");
+  len(); if(certDer[i++]!==0x30) throw new Error("Invalid certificate"); len();
+  while(i<certDer.length && certDer[i]!==0x30) { const tag=certDer[i++]; const l=len(); i+=l; }
+  if(certDer[i++]!==0x30) throw new Error("Invalid certificate");
+  const start=i-1; const l=len(); return certDer.slice(start,i+l);
+}
+async function firestoreGet(path, token) {
+  const r = await fetch(API + "/" + path,{headers:{authorization:"Bearer "+token}});
+  if (r.status===404) return null;
+  const d = await r.json(); if(!r.ok) throw new Error("Database read failed");
+  return d;
+}
+async function firestorePatch(path, fields, token, precondition) {
+  const url = new URL(API + "/" + path);
+  url.searchParams.set("updateMask.fieldPaths","courierBooking");
+  if(precondition) url.searchParams.set("currentDocument.updateTime",precondition);
+  const r = await fetch(url,{method:"PATCH",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({fields:{courierBooking:fsMap(fields)}})});
+  const d = await r.json(); if(!r.ok) throw new Error(r.status===409||r.status===400?"Order is being processed by another request":"Could not save courier booking details");
+  return d;
+}
+async function listCourierAccounts(token, ids) {
+  const url = API + "/courierIntegrations?pageSize=1000";
+  const r=await fetch(url,{headers:{authorization:"Bearer "+token}});
+  const d=await r.json(); if(!r.ok) throw new Error("Could not load assigned courier accounts");
+  return (d.documents||[]).map(doc=>({id:doc.name.split("/").pop(),...decodeDoc(doc)}))
+    .filter(a=>ids.includes(a.id)&&a.enabled===true&&String(a.provider||"").toLowerCase().includes("steadfast"))
+    .map(a=>({id:a.id,accountName:a.accountName,provider:a.provider,merchantId:a.merchantId||""}));
+}
+async function handle(request, env) {
+  const origin=request.headers.get("Origin")||"";
+  if(request.method==="OPTIONS") return json({ok:true},204,ALLOWED_ORIGINS.has(origin)?origin:"");
+  if(origin && !ALLOWED_ORIGINS.has(origin)) return json({error:"Origin not allowed"},403,"");
+  const cors=ALLOWED_ORIGINS.has(origin)?origin:"";
+  const url=new URL(request.url);
+  if(url.pathname==="/health" && request.method==="GET") return json({ok:true,service:"hsb-steadfast-api"},200,cors);
+  if(!["/accounts","/book"].includes(url.pathname)) return json({error:"Not found"},404,cors);
+  const auth=request.headers.get("Authorization")||"";
+  if(!auth.startsWith("Bearer ")) return json({error:"Please sign in again"},401,cors);
+  let claims;
+  try { claims=await verifyFirebaseToken(auth.slice(7)); } catch(e) { return json({error:e.message||"Authentication failed"},401,cors); }
+  try {
+    const token=await getServiceToken(env);
+    const userDoc=await firestoreGet("users/"+claims.sub,token);
+    if(!userDoc) return json({error:"Staff profile not found"},403,cors);
+    const user=decodeDoc(userDoc);
+    if(user.active!==true || user.role==="boss" || !Array.isArray(user.permissions) || !user.permissions.includes("orders.create")) return json({error:"Order Entry permission required"},403,cors);
+    const assigned=Array.isArray(user.courierAccountIds)?user.courierAccountIds:[];
+    if(url.pathname==="/accounts" && request.method==="GET") return json({accounts:await listCourierAccounts(token,assigned)},200,cors);
+    if(request.method!=="POST") return json({error:"Method not allowed"},405,cors);
+    const body=await request.json();
+    const orderId=String(body.orderId||"").trim(),accountId=String(body.accountId||"").trim();
+    if(!orderId||!accountId||!assigned.includes(accountId)) return json({error:"This courier account is not assigned to your staff profile"},403,cors);
+    const accountDoc=await firestoreGet("courierIntegrations/"+accountId,token);
+    if(!accountDoc) return json({error:"Courier account not found"},404,cors);
+    const account=decodeDoc(accountDoc);
+    if(account.enabled!==true || !String(account.provider||"").toLowerCase().includes("steadfast") || !account.apiKey || !account.appSecret) return json({error:"Steadfast account is disabled or its API credentials are incomplete"},400,cors);
+    const orderDoc=await firestoreGet("orders/"+orderId,token);
+    if(!orderDoc) return json({error:"Order not found"},404,cors);
+    const order=decodeDoc(orderDoc);
+    if(order.staffUid!==claims.sub && order.moderatorUid!==claims.sub) return json({error:"You can only book your own orders"},403,cors);
+    if(order.courierBooking?.consignmentId) return json({error:"This order has already been booked",booking:order.courierBooking},409,cors);
+    if(!order.customerName || !order.customerPhone || !order.customerAddress || !Array.isArray(order.items)) return json({error:"Order is missing required delivery details"},400,cors);
+    const booking={status:"processing",provider:"Steadfast",accountId,accountName:account.accountName||"",requestedAt:new Date().toISOString()};
+    await firestorePatch("orders/"+orderId,booking,token,orderDoc.updateTime);
+    const description=order.items.map(it=>[it.name||it.productName,it.variant,it.quantity?"Qty "+it.quantity:""].filter(Boolean).join(" - ")).join(", ").slice(0,240);
+    const payload={invoice:String(order.orderNumber||orderId).slice(0,50),recipient_name:String(order.customerName).slice(0,100),recipient_phone:String(order.customerPhone).replace(/\\s/g,""),recipient_address:String(order.customerAddress).slice(0,250),cod_amount:Number(order.total??order.totalAmount??0),item_description:description,note:String(order.customer?.note||"").slice(0,200)};
+    let courierResponse;
+    try {
+      const r=await fetch("https://portal.packzy.com/api/v1/create_order",{method:"POST",headers:{"api-key":account.apiKey,"secret-key":account.appSecret,"content-type":"application/json","accept":"application/json"},body:JSON.stringify(payload)});
+      courierResponse=await r.json();
+      if(!r.ok || courierResponse.status===400 || courierResponse.status===401 || courierResponse.status===422 || !courierResponse.consignment?.consignment_id) throw new Error(courierResponse.message||"Steadfast rejected the booking");
+    } catch(e) {
+      await firestorePatch("orders/"+orderId,{...booking,status:"failed",error:String(e.message||"Courier request failed").slice(0,180),failedAt:new Date().toISOString()},token);
+      return json({error:String(e.message||"Steadfast booking failed")},502,cors);
+    }
+    const c=courierResponse.consignment;
+    const saved={...booking,status:"booked",consignmentId:String(c.consignment_id),trackingCode:String(c.tracking_code||""),invoice:String(c.invoice||payload.invoice),courierStatus:String(c.status||"in_review"),bookedAt:new Date().toISOString()};
+    await firestorePatch("orders/"+orderId,saved,token);
+    return json({success:true,booking:saved},200,cors);
+  } catch(e) {
+    console.error("Courier API error",e);
+    return json({error:e.message||"Request failed"},500,cors);
+  }
+}
+export default { async fetch(request,env) { return handle(request,env); } };

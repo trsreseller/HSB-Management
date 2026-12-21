@@ -262,7 +262,8 @@ $("productForm").addEventListener("submit",async event=>{
   const id=$("editProductId").value;
   
   const existing=products.find(p=>p.id===id);
-  const selectedCategory=categories.find(c=>c.id===$("productCategory").value);\n  const payload={name:$("productName").value.trim(),sku:$("productSku").value.trim(),categoryId:selectedCategory?.id||"",categoryName:selectedCategory?.name||"",minimumOrderAmount:Number($("productMinAmount").value),active:existing?existing.active!==false:true,updatedAt:serverTimestamp()};
+  const selectedCategory=categories.find(c=>c.id===$("productCategory").value);
+  const payload={name:$("productName").value.trim(),sku:$("productSku").value.trim(),categoryId:selectedCategory?.id||"",categoryName:selectedCategory?.name||"",minimumOrderAmount:Number($("productMinAmount").value),active:existing?existing.active!==false:true,updatedAt:serverTimestamp()};
   if(!payload.name||!Number.isFinite(payload.minimumOrderAmount)||payload.minimumOrderAmount<0){$("productFormError").textContent="Enter a valid product name and minimum order amount.";return;}
   const btn=$("saveProductBtn");btn.disabled=true;btn.textContent="Saving…";
   try{

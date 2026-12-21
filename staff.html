@@ -56,6 +56,7 @@
 <section class="staff-page" id="staffProducts"><div class="staff-heading"><div><span class="eyebrow accent">CATALOGUE</span><h1>Products</h1><p>Product tools available to your account.</p></div></div><div class="staff-no-access">Your account has product access. Product catalogue and management tools will be connected in the next development step.</div></section>
 <section class="staff-page" id="staffTeam"><div class="staff-heading"><div><span class="eyebrow accent">TEAM</span><h1>Team members</h1><p>Team directory access assigned by the Boss.</p></div></div><div class="staff-no-access">Your account has permission to view team members. The team directory will be connected in the next development step.</div></section>
 </main></div></div>
+<nav class="staff-bottom-nav" id="staffBottomNav" aria-label="Staff navigation"></nav>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js";
 import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
@@ -72,7 +73,7 @@ const modules=[
 ];
 const roleNames={moderator:"Moderator",order_manager:"Order Manager",product_manager:"Product Manager",support_staff:"Support Staff",custom_staff:"Custom Staff"};
 function allowed(m,permissions){return m.always||m.perms?.some(p=>permissions.includes(p));}
-function showPage(id){const m=modules.find(x=>x.id===id)||modules[0];document.querySelectorAll(".staff-page").forEach(x=>x.classList.remove("active"));$(m.page).classList.add("active");$("staffCrumb").textContent=m.label;document.querySelectorAll("[data-staff-page]").forEach(x=>x.classList.toggle("active",x.dataset.staffPage===id));}
+function showPage(id){const m=modules.find(x=>x.id===id)||modules[0];document.querySelectorAll(".staff-page").forEach(x=>x.classList.remove("active"));$(m.page).classList.add("active");$("staffCrumb").textContent=m.label;document.querySelectorAll("[data-staff-page]").forEach(x=>x.classList.toggle("active",x.dataset.staffPage===id));window.scrollTo({top:0,behavior:"smooth"});}
 function render(p,user){
  currentProfile=p;currentUser=user;
  const permissions=Array.isArray(p.permissions)?p.permissions:[],available=modules.filter(m=>allowed(m,permissions));
@@ -80,6 +81,10 @@ function render(p,user){
  $("staffWelcome").textContent=name;$("staffSideName").textContent=name;$("staffSideRole").textContent=role;$("staffAvatar").textContent=initial;$("staffTopAvatar").textContent=initial;
  $("staffRoleStat").textContent=role;$("staffPermissionCount").textContent=permissions.length;$("staffModuleCount").textContent=available.length-1;$("staffDate").textContent=new Date().toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"});
  $("staffNav").innerHTML=available.map(m=>'<button type="button" data-staff-page="'+m.id+'" class="'+(m.id==="dashboard"?"active":"")+'"><span class="nav-icon">'+m.icon+'</span><span class="nav-text">'+m.label+'</span></button>').join("");
+ const bottomModules=available.filter(m=>m.id!=="dashboard").slice(0,4);
+ const before=bottomModules.slice(0,2),after=bottomModules.slice(2,4);
+ $("staffBottomNav").innerHTML=[...before.map(m=>'<button class="staff-bottom-link" type="button" data-staff-page="'+m.id+'"><span>'+m.icon+'</span>'+m.label+'</button>'),'<button class="staff-bottom-link staff-home-link active" type="button" data-staff-page="dashboard"><span>⌂</span>Home</button>',...after.map(m=>'<button class="staff-bottom-link" type="button" data-staff-page="'+m.id+'"><span>'+m.icon+'</span>'+m.label+'</button>')].join("");
+
  $("staffShortcuts").innerHTML=available.filter(m=>!["dashboard","modules"].includes(m.id)).map(m=>'<button class="staff-shortcut" type="button" data-open-staff="'+m.id+'"><span class="staff-shortcut-icon">'+m.icon+'</span><span><strong>'+m.label+'</strong><small>'+m.desc+'</small></span><b>→</b></button>').join("")||'<div class="staff-activity-empty">No additional modules assigned.</div>';
  $("staffModuleCards").innerHTML=available.filter(m=>m.id!=="dashboard").map(m=>'<article class="staff-access-card"><span class="staff-stat-icon">'+m.icon+'</span><h3>'+m.title+'</h3><p>'+m.desc+'</p><button type="button" class="btn btn-soft" style="margin-top:14px" data-open-staff="'+m.id+'">Open section →</button></article>').join("");
  document.addEventListener("click",e=>{const b=e.target.closest("[data-staff-page],[data-open-staff]");if(!b)return;const id=b.dataset.staffPage||b.dataset.openStaff;if(available.some(m=>m.id===id))showPage(id);});

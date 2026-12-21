@@ -261,7 +261,7 @@ document.addEventListener("click",async event=>{const button=event.target.closes
 
 
 /* User roles and permissions */
-const permissionLabels={"orders.create":"Create orders","orders.view":"View all orders","orders.update":"Update order status","products.view":"View products","products.manage":"Manage products","users.view":"View team members"};
+const permissionLabels={"orders.create":"Order Entry","orders.view":"View all orders","orders.update":"Update order status","products.view":"View products","products.manage":"Manage products","users.view":"View team members"};
 const rolePermissions={moderator:["orders.create","products.view"],order_manager:["orders.create","orders.view","orders.update","products.view"],product_manager:["products.view","products.manage"],support_staff:["orders.view","products.view"],custom_staff:["orders.create"]};
 const roleNames={moderator:"Moderator",order_manager:"Order Manager",product_manager:"Product Manager",support_staff:"Support Staff",custom_staff:"Custom Staff"};
 function setPermissionChecks(values){document.querySelectorAll("#staffPermissions input[type=checkbox]").forEach(input=>input.checked=values.includes(input.value));}

@@ -17,7 +17,7 @@ const db = getFirestore(app);
 // HSB Management uses its own Cloudinary account. Add HSB-only values here.
 const CLOUDINARY_CLOUD_NAME = "tjemmmjp";
 const CLOUDINARY_UPLOAD_PRESET = "hsb_product_gallery";
-let selectedGalleryFiles = [], existingGalleryImages = [];
+let selectedGalleryFiles = [], existingGalleryImages = [], variantGroups = [];
 const $ = id => document.getElementById(id);
 let products = [], orders = [], activeFilter = "all", toastTimer;
 
@@ -120,7 +120,7 @@ function renderProducts(){
   const term=($("productSearch").value||"").trim().toLowerCase();
   const list=products.filter(p=>(p.name||"").toLowerCase().includes(term)||(p.sku||"").toLowerCase().includes(term));
   $("productsTable").innerHTML=list.length?list.map(p=>{
-    const variants=Array.isArray(p.variants)?p.variants.join(", "):(p.variants||"");
+    const variants=Array.isArray(p.variants)?p.variants.map(g=>g&&typeof g==="object"?(g.name+": "+(g.options||[]).map(o=>o.value||"").join(", ")):"").filter(Boolean).join(" · "):(p.variants||"");
     const image=p.imageUrl||p.image||"";
     const isActive=p.active!==false;
     const imageHTML=image?'<img class="product-thumb" src="'+esc(image)+'" alt="" onerror="this.style.display=\'none\'">':'<div class="product-thumb product-placeholder">◫</div>';
@@ -151,7 +151,7 @@ function openProductModal(p){
   $("productModalTitle").textContent=p?"Edit product":"Add product";
   $("productName").value=p?.name||""; $("productSku").value=p?.sku||"";
   $("productMinAmount").value=p?.minimumOrderAmount??p?.minimumAmount??"";
-  $("productVariants").value=Array.isArray(p?.variants)?p.variants.join(", "):(p?.variants||"");
+  variantGroups=Array.isArray(p?.variants)&&p.variants.some(v=>v&&typeof v==="object")?p.variants.map(g=>({name:g.name||"",options:(Array.isArray(g.options)?g.options:[]).map(o=>({value:o.value||"",sku:o.sku||"",price:o.price??"",stock:o.stock??"",imageUrl:o.imageUrl||"",imageFile:null,imageChoice:o.imageUrl||""}))})):((Array.isArray(p?.variants)?p.variants:(p?.variants||"").split(",")).map(v=>String(v).trim()).filter(Boolean).length?[{name:"Variant",options:(Array.isArray(p?.variants)?p.variants:(p?.variants||"").split(",")).map(v=>String(v).trim()).filter(Boolean).map(value=>({value,sku:"",price:"",stock:"",imageUrl:"",imageFile:null,imageChoice:""}))}]:[]);
   $("productDescription").value=p?.description||""; $("productFormError").textContent="";
   $("galleryUploadStatus").textContent="";
   renderGalleryPreview();
@@ -165,6 +165,67 @@ $("productGallery").addEventListener("change",event=>{
   event.target.value="";
   renderGalleryPreview();
 });
+
+function renderVariantGroups(){
+  const wrap=$("variantGroups"); if(!wrap)return;
+  const gallery=[...existingGalleryImages.map((url,i)=>({value:"saved:"+i,url})),...selectedGalleryFiles.map((file,i)=>({value:"new:"+i,url:URL.createObjectURL(file)}))];
+  wrap.innerHTML=variantGroups.map((group,gi)=>'<section class="variant-group-card"><div class="variant-group-top"><div class="variant-group-title"><label>Variant group '+(gi+1)+'</label><input data-vg-field="name" data-gi="'+gi+'" value="'+esc(group.name)+'" placeholder="e.g. Color, Size, Fabric"></div><button type="button" class="variant-remove-btn" data-remove-group="'+gi+'">Remove group</button></div><div class="variant-options">'+group.options.map((option,oi)=>'<div class="variant-option-card"><div class="variant-option-top"><strong>Option '+(oi+1)+'</strong><button type="button" class="variant-remove-btn" data-remove-option="'+gi+':'+oi+'">Remove</button></div><div class="variant-option-fields"><div><label>Option name *</label><input data-vo-field="value" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.value)+'" placeholder="e.g. Black / XL"></div><div><label>Option SKU</label><input data-vo-field="sku" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.sku)+'" placeholder="Optional SKU"></div><div><label>Sales price (৳)</label><input type="number" min="0" step="0.01" data-vo-field="price" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.price)+'" placeholder="Optional"></div><div><label>Stock</label><input type="number" min="0" step="1" data-vo-field="stock" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.stock)+'" placeholder="Optional"></div></div><div class="variant-image-row"><div class="variant-image-preview">'+(option.imageFile?'<img src="'+URL.createObjectURL(option.imageFile)+'" alt="Variant image">':option.imageUrl?'<img src="'+esc(option.imageUrl)+'" alt="Variant image">':'<span>No image</span>')+'</div><div class="variant-image-controls"><label>Choose from product gallery</label><select data-vo-field="imageChoice" data-gi="'+gi+'" data-oi="'+oi+'"><option value="">No gallery image selected</option>'+gallery.map(item=>'<option value="'+item.value+'" '+(option.imageChoice===item.value?'selected':'')+'>Gallery image '+(gallery.indexOf(item)+1)+'</option>').join('')+'</select><label class="variant-file-label">Or upload a separate image<input type="file" accept="image/jpeg,image/png,image/webp" data-variant-file="'+gi+':'+oi+'"></label></div></div></div>').join('')+'</div><button type="button" class="btn btn-outline btn-small" data-add-option="'+gi+'">＋ Add option</button></section>').join('');
+}
+$("addVariantGroupBtn").addEventListener("click",()=>{variantGroups.push({name:"",options:[]});renderVariantGroups();});
+$("variantGroups").addEventListener("click",event=>{
+  const group=event.target.closest("[data-remove-group]"); if(group){variantGroups.splice(Number(group.dataset.removeGroup),1);renderVariantGroups();return;}
+  const add=event.target.closest("[data-add-option]"); if(add){variantGroups[Number(add.dataset.addOption)].options.push({value:"",sku:"",price:"",stock:"",imageUrl:"",imageFile:null,imageChoice:""});renderVariantGroups();return;}
+  const remove=event.target.closest("[data-remove-option]"); if(remove){const [gi,oi]=remove.dataset.removeOption.split(":").map(Number);variantGroups[gi].options.splice(oi,1);renderVariantGroups();}
+});
+$("variantGroups").addEventListener("input",event=>{
+  const el=event.target,gi=Number(el.dataset.gi),oi=Number(el.dataset.oi);
+  if(el.dataset.vgField&&variantGroups[gi])variantGroups[gi][el.dataset.vgField]=el.value;
+  if(el.dataset.voField&&variantGroups[gi]?.options[oi])variantGroups[gi].options[oi][el.dataset.voField]=el.value;
+});
+$("variantGroups").addEventListener("change",event=>{
+  const el=event.target;
+  if(el.dataset.variantFile){
+    const [gi,oi]=el.dataset.variantFile.split(":").map(Number),file=el.files?.[0];
+    if(!file)return;
+    if(!file.type.startsWith("image/")||file.size>10*1024*1024){$("productFormError").textContent="Variant images must be image files up to 10 MB.";el.value="";return;}
+    const option=variantGroups[gi]?.options[oi];if(!option)return;
+    option.imageFile=file;option.imageUrl="";option.imageChoice="";renderVariantGroups();return;
+  }
+  if(el.dataset.voField==="imageChoice"){
+    const [gi,oi]=[Number(el.dataset.gi),Number(el.dataset.oi)],option=variantGroups[gi]?.options[oi];if(!option)return;
+    option.imageChoice=el.value;option.imageFile=null;
+    if(el.value.startsWith("saved:"))option.imageUrl=existingGalleryImages[Number(el.value.slice(6))]||"";
+    else if(el.value.startsWith("new:"))option.imageUrl="__NEW_GALLERY_"+Number(el.value.slice(4));
+    else option.imageUrl="";
+    renderVariantGroups();
+  }
+});
+async function uploadCloudinaryFile(file,folder){
+  const form=new FormData();form.append("file",file);form.append("upload_preset",CLOUDINARY_UPLOAD_PRESET);form.append("folder",folder);
+  const response=await fetch("https://api.cloudinary.com/v1_1/"+encodeURIComponent(CLOUDINARY_CLOUD_NAME)+"/image/upload",{method:"POST",body:form});
+  const result=await response.json();
+  if(!response.ok||!result.secure_url)throw new Error(result.error?.message||"Cloudinary image upload failed.");
+  return result.secure_url;
+}
+async function prepareVariantData(uploadedGallery){
+  const output=[];
+  let total=0,done=0;
+  variantGroups.forEach(g=>g.options.forEach(o=>{if(o.imageFile)total++;}));
+  for(const group of variantGroups){
+    const options=[];
+    for(const option of group.options){
+      const value=option.value.trim();
+      if(!value)throw new Error("Every variant option must have a name.");
+      let imageUrl=option.imageUrl||"";
+      if(imageUrl.startsWith("__NEW_GALLERY_"))imageUrl=uploadedGallery[Number(imageUrl.split("_").pop())]||"";
+      if(option.imageFile){done++;$("galleryUploadStatus").textContent="Uploading variant image "+done+" of "+total+"…";imageUrl=await uploadCloudinaryFile(option.imageFile,"hsb-management/variants");}
+      options.push({value,sku:option.sku.trim(),price:option.price===""?null:Number(option.price),stock:option.stock===""?null:Number(option.stock),imageUrl});
+    }
+    if(group.name.trim()||options.length)output.push({name:group.name.trim()||"Variant",options});
+  }
+  return output;
+}
+
 async function uploadGalleryImages(){
   if(!selectedGalleryFiles.length)return [];
   if(!CLOUDINARY_CLOUD_NAME||!CLOUDINARY_UPLOAD_PRESET)throw new Error("HSB Cloudinary is not configured yet. Add the HSB Cloud Name and Unsigned Upload Preset in app.js.");
@@ -192,9 +253,9 @@ async function removeProduct(id){
 $("productForm").addEventListener("submit",async event=>{
   event.preventDefault();
   const id=$("editProductId").value;
-  const variants=$("productVariants").value.split(",").map(v=>v.trim()).filter(Boolean);
+  
   const existing=products.find(p=>p.id===id);
-  const payload={name:$("productName").value.trim(),sku:$("productSku").value.trim(),minimumOrderAmount:Number($("productMinAmount").value),variants,description:$("productDescription").value.trim(),active:existing?existing.active!==false:true,updatedAt:serverTimestamp()};
+  const payload={name:$("productName").value.trim(),sku:$("productSku").value.trim(),minimumOrderAmount:Number($("productMinAmount").value),description:$("productDescription").value.trim(),active:existing?existing.active!==false:true,updatedAt:serverTimestamp()};
   if(!payload.name||!Number.isFinite(payload.minimumOrderAmount)||payload.minimumOrderAmount<0){$("productFormError").textContent="Enter a valid product name and minimum order amount.";return;}
   const btn=$("saveProductBtn");btn.disabled=true;btn.textContent="Saving…";
   try{

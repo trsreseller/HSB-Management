@@ -155,6 +155,7 @@ function openProductModal(p){
   $("productDescription").value=p?.description||""; $("productFormError").textContent="";
   $("galleryUploadStatus").textContent="";
   renderGalleryPreview();
+  renderVariantGroups();
   $("productModal").classList.remove("hidden");
 }
 $("productGallery").addEventListener("change",event=>{
@@ -262,6 +263,7 @@ $("productForm").addEventListener("submit",async event=>{
     const uploaded=await uploadGalleryImages();
     payload.imageUrls=[...existingGalleryImages,...uploaded];
     payload.imageUrl=payload.imageUrls[0]||"";
+    payload.variants=await prepareVariantData(uploaded);
     if(id){await updateDoc(doc(db,"products",id),payload);toast("Product updated successfully.");}
     else{payload.createdAt=serverTimestamp();await addDoc(collection(db,"products"),payload);toast("Product added successfully.");}
     $("productModal").classList.add("hidden");await loadProducts();

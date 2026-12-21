@@ -173,9 +173,9 @@ $("productGallery").addEventListener("change",async event=>{
 });
 
 function renderVariantGroups(){
-  const wrap=$("variantGroups"); if(!wrap)return;
-  const gallery=[...existingGalleryImages.map((url,i)=>({value:"saved:"+i,url})),];
-  wrap.innerHTML=variantGroups.map((group,gi)=>'<section class="variant-group-card"><div class="variant-group-top"><div class="variant-group-title"><label>Variant group '+(gi+1)+'</label><input data-vg-field="name" data-gi="'+gi+'" value="'+esc(group.name)+'" placeholder="e.g. Color, Size, Fabric"></div><button type="button" class="variant-remove-btn" data-remove-group="'+gi+'">Remove group</button></div><div class="variant-options">'+group.options.map((option,oi)=>'<div class="variant-option-card"><div class="variant-option-top"><strong>Option '+(oi+1)+'</strong><button type="button" class="variant-remove-btn" data-remove-option="'+gi+':'+oi+'">Remove</button></div><div class="variant-option-fields"><div><label>Option name *</label><input data-vo-field="value" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.value)+'" placeholder="e.g. Black / XL"></div><div><label>Option SKU</label><input data-vo-field="sku" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.sku)+'" placeholder="Optional SKU"></div><div><label>Sales price (৳)</label><input type="number" min="0" step="0.01" data-vo-field="price" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.price)+'" placeholder="Optional"></div><div><label>Stock</label><input type="number" min="0" step="1" data-vo-field="stock" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.stock)+'" placeholder="Optional"></div></div><div class="variant-image-row"><div class="variant-image-preview">'+(option.imageFile?'<img src="'+URL.createObjectURL(option.imageFile)+'" alt="Variant image">':option.imageUrl?'<img src="'+esc(option.imageUrl)+'" alt="Variant image">':'<span>No image</span>')+'</div><div class="variant-image-controls"><label>Choose from product gallery</label><select data-vo-field="imageChoice" data-gi="'+gi+'" data-oi="'+oi+'"><option value="">No gallery image selected</option>'+gallery.map(item=>'<option value="'+item.value+'" '+(option.imageChoice===item.value?'selected':'')+'>Gallery image '+(gallery.indexOf(item)+1)+'</option>').join('')+'</select><label class="variant-file-label">Or upload a separate image<input type="file" accept="image/jpeg,image/png,image/webp" data-variant-file="'+gi+':'+oi+'"></label></div></div></div>').join('')+'</div><button type="button" class="btn btn-outline btn-small" data-add-option="'+gi+'">＋ Add option</button></section>').join('');
+  const wrap=$("variantGroups");if(!wrap)return;
+  const gallery=existingGalleryImages;
+  wrap.innerHTML=variantGroups.map((group,gi)=>'<section class="variant-group-card"><div class="variant-group-top"><div class="variant-group-title"><label>Variant group '+(gi+1)+'</label><input data-vg-field="name" data-gi="'+gi+'" value="'+esc(group.name)+'" placeholder="e.g. Color, Size, Fabric"></div><button type="button" class="variant-remove-btn" data-remove-group="'+gi+'">Remove group</button></div><div class="variant-options">'+group.options.map((option,oi)=>'<div class="variant-option-card"><div class="variant-option-top"><strong>Option '+(oi+1)+'</strong><button type="button" class="variant-remove-btn" data-remove-option="'+gi+':'+oi+'">Remove</button></div><div class="variant-option-fields"><div><label>Option name *</label><input data-vo-field="value" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.value)+'" placeholder="e.g. Black / XL"></div><div><label>Option SKU</label><input data-vo-field="sku" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.sku)+'" placeholder="Optional SKU"></div><div><label>Sales price (৳)</label><input type="number" min="0" step="0.01" data-vo-field="price" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.price)+'" placeholder="Optional"></div><div><label>Stock</label><input type="number" min="0" step="1" data-vo-field="stock" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.stock)+'" placeholder="Optional"></div></div><div class="variant-image-row"><div class="variant-image-preview">'+(option.imageUrl?'<img src="'+esc(option.imageUrl)+'" alt="Variant image">':'<span>No image</span>')+'</div><div class="variant-image-controls"><label>Select image from Product Gallery</label><select data-vo-field="imageChoice" data-gi="'+gi+'" data-oi="'+oi+'"><option value="">No specific image</option>'+gallery.map((url,index)=>'<option value="saved:'+index+'" '+(option.imageChoice==='saved:'+index?'selected':'')+'>Photo '+(index+1)+(index===0?' · Main':'')+'</option>').join('')+'</select><small class="field-hint">Product Gallery-তে আপলোড করা ছবিগুলো থেকেই নির্বাচন করুন।</small></div></div></div>').join('')+'</div><button type="button" class="btn btn-outline btn-small" data-add-option="'+gi+'">＋ Add option</button></section>').join('');
 }
 $("addVariantGroupBtn").addEventListener("click",()=>{variantGroups.push({name:"",options:[]});renderVariantGroups();});
 $("variantGroups").addEventListener("click",event=>{
@@ -189,65 +189,28 @@ $("variantGroups").addEventListener("input",event=>{
   if(el.dataset.voField&&variantGroups[gi]?.options[oi])variantGroups[gi].options[oi][el.dataset.voField]=el.value;
 });
 $("variantGroups").addEventListener("change",event=>{
-  const el=event.target;
-  if(el.dataset.variantFile){
-    const [gi,oi]=el.dataset.variantFile.split(":").map(Number),file=el.files?.[0];
-    if(!file)return;
-    if(!file.type.startsWith("image/")||file.size>10*1024*1024){$("productFormError").textContent="Variant images must be image files up to 10 MB.";el.value="";return;}
-    const option=variantGroups[gi]?.options[oi];if(!option)return;
-    option.imageFile=file;option.imageUrl="";option.imageChoice="";renderVariantGroups();return;
-  }
-  if(el.dataset.voField==="imageChoice"){
-    const [gi,oi]=[Number(el.dataset.gi),Number(el.dataset.oi)],option=variantGroups[gi]?.options[oi];if(!option)return;
-    option.imageChoice=el.value;option.imageFile=null;
-    if(el.value.startsWith("saved:"))option.imageUrl=existingGalleryImages[Number(el.value.slice(6))]||"";
-    else if(el.value.startsWith("new:"))option.imageUrl="__NEW_GALLERY_"+Number(el.value.slice(4));
-    else option.imageUrl="";
-    renderVariantGroups();
-  }
+  const el=event.target;if(el.dataset.voField!=="imageChoice")return;
+  const gi=Number(el.dataset.gi),oi=Number(el.dataset.oi),option=variantGroups[gi]?.options[oi];if(!option)return;
+  option.imageChoice=el.value;option.imageUrl=el.value.startsWith("saved:")?existingGalleryImages[Number(el.value.slice(6))]||"":"";
+  renderVariantGroups();
 });
-async function uploadCloudinaryFile(file,folder){
+async function uploadCloudinaryFile(file,folder,onProgress){
+  if(!file||!file.type.startsWith("image/"))throw new Error("Please select a valid image file.");
+  if(file.size>10*1024*1024)throw new Error("Image size must be 10 MB or less.");
+  if(!CLOUDINARY_CLOUD_NAME||!CLOUDINARY_UPLOAD_PRESET)throw new Error("HSB Cloudinary is not configured.");
   const form=new FormData();form.append("file",file);form.append("upload_preset",CLOUDINARY_UPLOAD_PRESET);form.append("folder",folder);
-  const response=await fetch("https://api.cloudinary.com/v1_1/"+encodeURIComponent(CLOUDINARY_CLOUD_NAME)+"/image/upload",{method:"POST",body:form});
-  const result=await response.json();
-  if(!response.ok||!result.secure_url)throw new Error(result.error?.message||"Cloudinary image upload failed.");
-  return result.secure_url;
+  return await new Promise((resolve,reject)=>{
+    const xhr=new XMLHttpRequest();xhr.open("POST","https://api.cloudinary.com/v1_1/"+encodeURIComponent(CLOUDINARY_CLOUD_NAME)+"/image/upload");xhr.timeout=120000;
+    xhr.upload.onprogress=event=>{if(event.lengthComputable&&onProgress)onProgress(Math.round(event.loaded/event.total*100));};
+    xhr.onload=()=>{let result={};try{result=JSON.parse(xhr.responseText);}catch{}if(xhr.status>=200&&xhr.status<300&&result.secure_url){resolve(result.secure_url);return;}reject(new Error(result.error?.message||"Cloudinary upload failed (HTTP "+xhr.status+")."));};
+    xhr.onerror=()=>reject(new Error("Network/CORS error while uploading to Cloudinary."));xhr.ontimeout=()=>reject(new Error("Image upload timed out. Please try again."));xhr.send(form);
+  });
 }
-async function prepareVariantData(uploadedGallery){
-  const output=[];
-  let total=0,done=0;
-  variantGroups.forEach(g=>g.options.forEach(o=>{if(o.imageFile)total++;}));
-  for(const group of variantGroups){
-    const options=[];
-    for(const option of group.options){
-      const value=option.value.trim();
-      if(!value)throw new Error("Every variant option must have a name.");
-      let imageUrl=option.imageUrl||"";
-      if(imageUrl.startsWith("__NEW_GALLERY_"))imageUrl=uploadedGallery[Number(imageUrl.split("_").pop())]||"";
-      if(option.imageFile){done++;$("galleryUploadStatus").textContent="Uploading variant image "+done+" of "+total+"…";imageUrl=await uploadCloudinaryFile(option.imageFile,"hsb-management/variants");}
-      options.push({value,sku:option.sku.trim(),price:option.price===""?null:Number(option.price),stock:option.stock===""?null:Number(option.stock),imageUrl});
-    }
-    if(group.name.trim()||options.length)output.push({name:group.name.trim()||"Variant",options});
-  }
-  return output;
-}
-
-async function uploadGalleryImages(){
-  if(!selectedGalleryFiles.length)return [];
-  if(!CLOUDINARY_CLOUD_NAME||!CLOUDINARY_UPLOAD_PRESET)throw new Error("HSB Cloudinary is not configured yet. Add the HSB Cloud Name and Unsigned Upload Preset in app.js.");
-  const uploaded=[];
-  for(let i=0;i<selectedGalleryFiles.length;i++){
-    $("galleryUploadStatus").textContent="Uploading image "+(i+1)+" of "+selectedGalleryFiles.length+"…";
-    const form=new FormData();
-    form.append("file",selectedGalleryFiles[i]);
-    form.append("upload_preset",CLOUDINARY_UPLOAD_PRESET);
-    form.append("folder","hsb-management/products");
-    const response=await fetch("https://api.cloudinary.com/v1_1/"+encodeURIComponent(CLOUDINARY_CLOUD_NAME)+"/image/upload",{method:"POST",body:form});
-    const result=await response.json();
-    if(!response.ok||!result.secure_url)throw new Error(result.error?.message||"Cloudinary image upload failed.");
-    uploaded.push(result.secure_url);
-  }
-  return uploaded;
+function prepareVariantData(){
+  return variantGroups.map(group=>({name:group.name.trim()||"Variant",options:group.options.map(option=>{
+    const value=option.value.trim();if(!value)throw new Error("Every variant option must have a name.");
+    return {value,sku:option.sku.trim(),price:option.price===""?null:Number(option.price),stock:option.stock===""?null:Number(option.stock),imageUrl:option.imageUrl||""};
+  })})).filter(group=>group.options.length);
 }
 async function toggleProduct(id){const p=products.find(x=>x.id===id);if(!p)return;try{await updateDoc(doc(db,"products",id),{active:p.active===false,updatedAt:serverTimestamp()});p.active=p.active===false?true:false;renderProducts();toast(p.active?"Product enabled.":"Product disabled.");}catch(error){console.error(error);toast("Could not update product status.");}}
 function editProduct(id){const p=products.find(x=>x.id===id);if(p)openProductPage(p);}

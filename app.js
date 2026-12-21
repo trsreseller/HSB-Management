@@ -1,0 +1,190 @@
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js";
+import { getAuth, signInWithEmailAndPassword, onAuthStateChanged, signOut } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
+import { getFirestore, doc, getDoc, collection, addDoc, getDocs, updateDoc, deleteDoc, serverTimestamp, query, orderBy } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBnLLfNnOQKty8QRPHG1B0aTGhUARuaBQM",
+  authDomain: "hsb-management.firebaseapp.com",
+  projectId: "hsb-management",
+  storageBucket: "hsb-management.firebasestorage.app",
+  messagingSenderId: "43962072905",
+  appId: "1:43962072905:web:66441eab2e4ddd79afe498"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getFirestore(app);
+const $ = id => document.getElementById(id);
+let products = [], orders = [], activeFilter = "all", toastTimer;
+
+function toast(message) {
+  const el = $("toast"); el.textContent = message; el.classList.add("show");
+  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove("show"), 2800);
+}
+function money(value) { return "৳" + Number(value || 0).toLocaleString("en-BD", {maximumFractionDigits:2}); }
+function dateText(value) {
+  if (!value) return "—";
+  const d = value.toDate ? value.toDate() : new Date(value);
+  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"});
+}
+function esc(value) {
+  return String(value == null ? "" : value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+}
+function showPage(page) {
+  document.querySelectorAll(".page-view").forEach(el => el.classList.toggle("active",el.id === page+"Page"));
+  document.querySelectorAll("[data-page]").forEach(el => el.classList.toggle("active",el.dataset.page === page));
+  $("pageCrumb").textContent = page.charAt(0).toUpperCase()+page.slice(1);
+  $("sidebar").classList.remove("open");
+  if(page==="products") renderProducts();
+  if(page==="orders") renderOrders();
+}
+document.querySelectorAll("[data-page]").forEach(el=>el.addEventListener("click",()=>showPage(el.dataset.page)));
+document.querySelectorAll("[data-goto]").forEach(el=>el.addEventListener("click",()=>showPage(el.dataset.goto)));
+$("mobileMenu").addEventListener("click",()=>$("sidebar").classList.toggle("open"));
+$("mobileMore").addEventListener("click",()=>$("sidebar").classList.toggle("open"));
+$("togglePassword").addEventListener("click",()=>{
+  const input=$("loginPassword"); input.type=input.type==="password"?"text":"password";
+  $("togglePassword").textContent=input.type==="password"?"Show":"Hide";
+});
+$("logoutBtn").addEventListener("click",()=>signOut(auth));
+$("todayDate").textContent=new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+
+$("loginForm").addEventListener("submit",async event=>{
+  event.preventDefault(); $("loginError").textContent="";
+  const button=event.currentTarget.querySelector('button[type="submit"]');
+  button.disabled=true; button.querySelector("span:first-child").textContent="Signing in…";
+  try { await signInWithEmailAndPassword(auth,$("loginEmail").value.trim(),$("loginPassword").value); }
+  catch(error) {
+    $("loginError").textContent=error.code==="auth/invalid-credential"?"Email or password is incorrect.":error.message;
+  } finally { button.disabled=false; button.querySelector("span:first-child").textContent="Sign in"; }
+});
+
+onAuthStateChanged(auth,async user=>{
+  if(!user){$("appShell").classList.add("hidden");$("loginScreen").classList.remove("hidden");return;}
+  try{
+    const profile=await getDoc(doc(db,"users",user.uid));
+    if(!profile.exists()||profile.data().role!=="boss"||profile.data().active!==true){
+      await signOut(auth); $("loginError").textContent="This account does not have Main Admin access."; return;
+    }
+    $("loginScreen").classList.add("hidden"); $("appShell").classList.remove("hidden");
+    $("sidebarEmail").textContent=user.email||"Administrator";
+    await loadWorkspace();
+  }catch(error){
+    console.error(error); $("loginError").textContent="Could not verify your admin profile. Check internet and Firestore Rules.";
+    await signOut(auth);
+  }
+});
+
+async function loadWorkspace(){await Promise.all([loadProducts(),loadOrders()]);updateDashboard();}
+async function loadProducts(){
+  try{
+    const snap=await getDocs(collection(db,"products"));
+    products=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
+    renderProducts();updateDashboard();
+  }catch(error){console.error("Products:",error);toast("Could not load products. Check Firestore Rules.");}
+}
+async function loadOrders(){
+  try{
+    let snap;
+    try{snap=await getDocs(query(collection(db,"orders"),orderBy("createdAt","desc")));}
+    catch{snap=await getDocs(collection(db,"orders"));}
+    orders=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
+    renderOrders();updateDashboard();
+  }catch(error){console.error("Orders:",error);toast("Could not load orders. Check Firestore Rules.");}
+}
+function updateDashboard(){
+  $("statOrders").textContent=orders.length; $("statProducts").textContent=products.length;
+  const total=orders.reduce((sum,o)=>sum+Number(o.total||o.totalAmount||0),0);
+  $("statValue").textContent=money(total);
+  $("statPending").textContent=orders.filter(o=>(o.status||"pending").toLowerCase()==="pending").length;
+  $("orderNavCount").textContent=orders.length;
+  $("productCountText").textContent=products.length+" product"+(products.length===1?"":"s");
+  $("orderCountText").textContent=orders.length+" order"+(orders.length===1?"":"s");
+  renderRecentOrders();
+}
+function renderRecentOrders(){
+  const target=$("recentOrders");
+  if(!orders.length){target.innerHTML='<div class="empty-state compact">No orders have been submitted yet.</div>';return;}
+  target.innerHTML=orders.slice(0,5).map(o=>{
+    const c=o.customer||{},name=o.customerName||c.name||o.name||"Customer";
+    const count=Array.isArray(o.items)?o.items.length:1;
+    return '<button class="quick-action recent-order" data-order-id="'+esc(o.id)+'"><span class="quick-icon mint">▤</span><span><strong>'+esc(name)+'</strong><small>'+esc(o.orderNumber||o.id.slice(0,8))+' · '+count+' item(s)</small></span><b>'+money(o.total||o.totalAmount)+'</b></button>';
+  }).join("");
+  target.querySelectorAll("[data-order-id]").forEach(btn=>btn.addEventListener("click",()=>openOrder(btn.dataset.orderId)));
+}
+function renderProducts(){
+  const term=($("productSearch").value||"").trim().toLowerCase();
+  const list=products.filter(p=>(p.name||"").toLowerCase().includes(term)||(p.sku||"").toLowerCase().includes(term));
+  $("productsTable").innerHTML=list.length?list.map(p=>{
+    const variants=Array.isArray(p.variants)?p.variants.join(", "):(p.variants||"");
+    const image=p.imageUrl||p.image||"";
+    const imageHTML=image?'<img class="product-thumb" src="'+esc(image)+'" alt="" onerror="this.style.display=\'none\'">':'<div class="product-thumb product-placeholder">◫</div>';
+    return '<tr><td><div class="product-cell">'+imageHTML+'<div><strong>'+esc(p.name||"Untitled product")+'</strong><small>Added '+dateText(p.createdAt)+'</small></div></div></td><td>'+esc(p.sku||"—")+'</td><td><strong>'+money(p.price)+'</strong></td><td><div class="variant-text" title="'+esc(variants)+'">'+esc(variants||"No variants")+'</div></td><td><span class="status-pill confirmed">Active</span></td><td><button class="row-actions" data-edit="'+esc(p.id)+'">Edit</button> <button class="row-actions" data-delete="'+esc(p.id)+'">Delete</button></td></tr>';
+  }).join(""):'<tr><td colspan="6" class="table-empty">No matching products found.</td></tr>';
+  $("productsTable").querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>editProduct(b.dataset.edit)));
+  $("productsTable").querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>removeProduct(b.dataset.delete)));
+}
+$("productSearch").addEventListener("input",renderProducts);
+$("addProductBtn").addEventListener("click",()=>openProductModal());
+function openProductModal(p){
+  $("productForm").reset(); $("editProductId").value=p?.id||"";
+  $("productModalTitle").textContent=p?"Edit product":"Add product";
+  $("productName").value=p?.name||""; $("productSku").value=p?.sku||"";
+  $("productPrice").value=p?.price??""; $("productImage").value=p?.imageUrl||p?.image||"";
+  $("productVariants").value=Array.isArray(p?.variants)?p.variants.join(", "):(p?.variants||"");
+  $("productDescription").value=p?.description||""; $("productFormError").textContent="";
+  $("productModal").classList.remove("hidden");
+}
+function editProduct(id){const p=products.find(x=>x.id===id);if(p)openProductModal(p);}
+async function removeProduct(id){
+  const p=products.find(x=>x.id===id); if(!p||!confirm('Delete "'+p.name+'" from the catalogue?'))return;
+  try{await deleteDoc(doc(db,"products",id));products=products.filter(x=>x.id!==id);renderProducts();updateDashboard();toast("Product deleted.");}
+  catch(error){console.error(error);toast("Could not delete product.");}
+}
+$("productForm").addEventListener("submit",async event=>{
+  event.preventDefault();
+  const id=$("editProductId").value;
+  const variants=$("productVariants").value.split(",").map(v=>v.trim()).filter(Boolean);
+  const payload={name:$("productName").value.trim(),sku:$("productSku").value.trim(),price:Number($("productPrice").value),imageUrl:$("productImage").value.trim(),variants,description:$("productDescription").value.trim(),active:true,updatedAt:serverTimestamp()};
+  if(!payload.name||!Number.isFinite(payload.price)||payload.price<0){$("productFormError").textContent="Enter a valid product name and price.";return;}
+  const btn=$("saveProductBtn");btn.disabled=true;btn.textContent="Saving…";
+  try{
+    if(id){await updateDoc(doc(db,"products",id),payload);toast("Product updated successfully.");}
+    else{payload.createdAt=serverTimestamp();await addDoc(collection(db,"products"),payload);toast("Product added successfully.");}
+    $("productModal").classList.add("hidden");await loadProducts();
+  }catch(error){console.error(error);$("productFormError").textContent="Could not save product. Check your connection and Firestore Rules.";}
+  finally{btn.disabled=false;btn.textContent="Save product";}
+});
+
+function renderOrders(){
+  const term=($("orderSearch").value||"").trim().toLowerCase();
+  const filtered=orders.filter(o=>{
+    const c=o.customer||{},name=o.customerName||c.name||o.name||"",phone=o.customerPhone||c.phone||o.phone||"",number=o.orderNumber||o.id,status=(o.status||"pending").toLowerCase();
+    const match=[name,phone,number,o.moderatorName,o.moderatorEmail].join(" ").toLowerCase().includes(term);
+    return match&&(activeFilter==="all"||status===activeFilter);
+  });
+  $("ordersTable").innerHTML=filtered.length?filtered.map(o=>{
+    const c=o.customer||{},name=o.customerName||c.name||o.name||"Customer",phone=o.customerPhone||c.phone||o.phone||"—",status=(o.status||"pending").toLowerCase(),count=Array.isArray(o.items)?o.items.length:0;
+    return '<tr><td><strong>#'+esc(o.orderNumber||o.id.slice(0,8))+'</strong><small style="display:block;color:#9aa4b2;margin-top:4px">'+dateText(o.createdAt)+'</small></td><td><strong>'+esc(name)+'</strong><small style="display:block;color:#9aa4b2;margin-top:4px">'+esc(phone)+'</small></td><td>'+esc(o.moderatorName||o.staffName||o.moderatorEmail||"—")+'</td><td>'+count+' item(s)</td><td><strong>'+money(o.total||o.totalAmount)+'</strong></td><td><span class="status-pill '+(status==="confirmed"?"confirmed":status==="cancelled"?"cancelled":"")+'">'+esc(status)+'</span></td><td><button class="row-actions" data-view-order="'+esc(o.id)+'">View</button></td></tr>';
+  }).join(""):'<tr><td colspan="7" class="table-empty">No orders match this filter.</td></tr>';
+  $("ordersTable").querySelectorAll("[data-view-order]").forEach(b=>b.addEventListener("click",()=>openOrder(b.dataset.viewOrder)));
+}
+$("orderSearch").addEventListener("input",renderOrders);
+document.querySelectorAll("[data-filter]").forEach(btn=>btn.addEventListener("click",()=>{
+  activeFilter=btn.dataset.filter;document.querySelectorAll("[data-filter]").forEach(b=>b.classList.toggle("active",b===btn));renderOrders();
+}));
+$("refreshOrders").addEventListener("click",loadOrders);
+
+function openOrder(id){
+  const o=orders.find(x=>x.id===id);if(!o)return;
+  const c=o.customer||{},name=o.customerName||c.name||o.name||"Customer",phone=o.customerPhone||c.phone||o.phone||"—",address=o.customerAddress||c.address||o.address||"—",note=o.customerNote||c.note||o.note||"",items=Array.isArray(o.items)?o.items:[];
+  $("orderModalTitle").textContent="Order #"+(o.orderNumber||o.id.slice(0,8));
+  const itemHTML=items.length?items.map(item=>{
+    const img=item.imageUrl||item.image||"",imgHTML=img?'<img src="'+esc(img)+'" alt="">':'<div class="product-thumb product-placeholder">◫</div>';
+    const subtotal=item.subtotal??(Number(item.price||0)*Number(item.quantity||1));
+    return '<div class="detail-item">'+imgHTML+'<div class="detail-item-main"><strong>'+esc(item.name||item.productName||"Product")+'</strong><small>'+esc(item.variant||item.selectedVariant||"No variant")+' · Qty: '+Number(item.quantity||1)+'</small></div><strong>'+money(subtotal)+'</strong></div>';
+  }).join(""):'<div class="detail-item">No item breakdown was saved for this order.</div>';
+  $("orderDetails").innerHTML='<div class="detail-grid"><div class="detail-box"><small>CUSTOMER NAME</small><strong>'+esc(name)+'</strong></div><div class="detail-box"><small>PHONE</small><strong>'+esc(phone)+'</strong></div><div class="detail-box"><small>DELIVERY ADDRESS</small><strong>'+esc(address)+'</strong></div><div class="detail-box"><small>MODERATOR</small><strong>'+esc(o.moderatorName||o.staffName||o.moderatorEmail||"—")+'</strong></div></div><h3 style="font:800 13px Manrope;margin:0 0 10px">Ordered products</h3><div class="detail-items">'+itemHTML+'</div><div class="detail-total"><span>Order total</span><span>'+money(o.total||o.totalAmount)+'</span></div>'+(note?'<div class="detail-note"><strong>Customer note</strong><br>'+esc(note)+'</div>':"")+'<div class="detail-note">Order status: <strong>'+esc(o.status||"pending")+'</strong> · Submitted: '+dateText(o.createdAt)+'</div>';
+  $("orderModal").classList.remove("hidden");
+}
+document.querySelectorAll("[data-close]").forEach(btn=>btn.addEventListener("click",() => $(btn.dataset.close).classList.add("hidden")));
+document.querySelectorAll(".modal-backdrop").forEach(backdrop=>backdrop.addEventListener("click",event=>{if(event.target===backdrop)backdrop.classList.add("hidden");}));

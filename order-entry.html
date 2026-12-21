@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101827"><title>Order Entry | HSB Management</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css?v=20261221-7">
+<style>
+.staff-app{min-height:100vh}.staff-sidebar{position:fixed;inset:0 auto 0 0;width:250px;background:#101827;color:#fff;padding:25px 17px;display:flex;flex-direction:column;z-index:20}.staff-brand{display:flex;align-items:center;gap:11px;padding:0 8px 28px;color:#fff;text-decoration:none}.staff-brand .brand-mark{flex:none}.staff-brand strong{font:800 19px Manrope;display:block}.staff-brand strong span{color:#a9a1ff}.staff-brand small{display:block;color:#8995aa;font-size:9px;letter-spacing:2px;margin-top:2px}.staff-work-label{font-size:9px;letter-spacing:2px;color:#78859b;font-weight:800;padding:0 12px 11px}.staff-nav{display:grid;gap:5px}.staff-nav button{border:0;background:transparent;color:#aeb8c9;text-align:left;padding:12px;border-radius:10px;font-size:12px;font-weight:700;display:flex;align-items:center;gap:12px}.staff-nav button:hover,.staff-nav button.active{background:#292b50;color:#fff}.staff-nav .nav-icon{width:20px;text-align:center;font-size:16px}.staff-sidebar-bottom{margin-top:auto}.staff-user-chip{border-top:1px solid #ffffff17;padding:17px 5px 2px;display:flex;align-items:center;gap:10px}.staff-user-avatar,.staff-top-avatar{width:36px;height:36px;border-radius:12px;background:linear-gradient(145deg,#9186ff,#5b50df);display:grid;place-items:center;color:white;font-weight:800}.staff-user-meta{min-width:0;flex:1}.staff-user-meta strong,.staff-user-meta small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.staff-user-meta strong{font-size:11px}.staff-user-meta small{font-size:10px;color:#8f9bb0;margin-top:3px}.staff-main{margin-left:250px;min-height:100vh}.staff-topbar{height:70px;background:#fff;border-bottom:1px solid #e9edf3;display:flex;align-items:center;justify-content:space-between;padding:0 30px;position:sticky;top:0;z-index:10}.staff-breadcrumb{font-size:12px;color:#8b95a5}.staff-breadcrumb b{padding:0 10px;color:#c1c8d3}.staff-breadcrumb strong{color:#273349}.staff-top-actions{display:flex;align-items:center;gap:13px}.staff-online{font-size:10px;color:#6e7b8f}.staff-online i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#25b982;margin-right:6px}.staff-logout{border:1px solid #e5e9f0;background:#fff;border-radius:9px;padding:9px 13px;font-size:11px;font-weight:700;color:#526075}.staff-content{padding:30px;max-width:1500px;margin:auto}.staff-page{display:none}.staff-page.active{display:block}.staff-heading{display:flex;justify-content:space-between;align-items:flex-end;gap:15px;margin-bottom:23px}.staff-heading h1{font:800 27px Manrope;margin:7px 0 6px;letter-spacing:-.8px}.staff-heading p{font-size:12px;color:#8490a1;margin:0}.staff-date{background:#fff;border:1px solid #e9edf3;border-radius:10px;padding:10px 13px;color:#687589;font-size:11px}.staff-stats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:15px;margin-bottom:20px}.staff-stat{background:#fff;border:1px solid #e9edf3;border-radius:15px;padding:18px}.staff-stat-top{display:flex;justify-content:space-between;align-items:center;color:#778397;font-size:11px}.staff-stat-icon{width:32px;height:32px;border-radius:10px;display:grid;place-items:center;background:#f0efff;color:#6558e8;font-weight:800}.staff-stat strong{display:block;font:800 25px Manrope;margin:13px 0 4px}.staff-stat small{font-size:10px;color:#9aa4b2}.staff-panels{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(250px,.8fr);gap:17px}.staff-panel{background:#fff;border:1px solid #e9edf3;border-radius:15px;padding:20px;min-width:0}.staff-panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:15px}.staff-panel h3{font:800 13px Manrope;margin:0}.staff-panel-head p{font-size:10px;color:#929cac;margin:5px 0 0}.staff-activity-empty{padding:35px 12px;text-align:center;color:#929cac;font-size:11px;background:#fafbfe;border-radius:10px}.staff-shortcut{width:100%;display:flex;align-items:center;gap:12px;border:1px solid #edf0f5;background:#fff;border-radius:11px;padding:13px;text-align:left;margin-top:9px}.staff-shortcut-icon{width:34px;height:34px;border-radius:10px;background:#f0efff;color:#6558e8;display:grid;place-items:center}.staff-shortcut strong,.staff-shortcut small{display:block}.staff-shortcut strong{font-size:11px}.staff-shortcut small{font-size:10px;color:#929cac;margin-top:3px}.staff-shortcut b{margin-left:auto;color:#929cac}.staff-access-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}.staff-access-card{background:#fff;border:1px solid #e9edf3;border-radius:14px;padding:18px}.staff-access-card h3{font:800 13px Manrope;margin:10px 0 6px}.staff-access-card p{font-size:11px;color:#8792a3;line-height:1.6;margin:0}.staff-access-card .staff-stat-icon{width:36px;height:36px}.staff-table-wrap{overflow:auto;background:#fff;border:1px solid #e9edf3;border-radius:14px}.staff-table{width:100%;border-collapse:collapse;min-width:600px}.staff-table th,.staff-table td{padding:14px 16px;text-align:left;border-bottom:1px solid #eef1f5;font-size:11px}.staff-table th{font-size:9px;letter-spacing:1px;color:#8994a5;background:#fafbfc}.staff-table td{color:#536075}.staff-table td strong{color:#273349}.staff-mobile-menu{display:none}.staff-no-access{background:#fff;border:1px solid #e9edf3;border-radius:14px;padding:24px;color:#778397;font-size:12px}
+.staff-order-form{max-width:100%;}.staff-order-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}.staff-field{display:flex;flex-direction:column;gap:7px;min-width:0}.staff-field-full{grid-column:1/-1}.staff-field label{font-size:11px;font-weight:700;color:#46536a}.staff-field input,.staff-field select,.staff-field textarea{width:100%;border:1px solid #e2e7ef;border-radius:9px;padding:11px 12px;font:inherit;font-size:12px;color:#273349;background:#fff;outline:none}.staff-field input:focus,.staff-field select:focus,.staff-field textarea:focus{border-color:#8075eb;box-shadow:0 0 0 3px #8075eb18}.staff-field small{font-size:10px;color:#d97706}.staff-order-items{margin-top:24px}.staff-order-items h3{margin:0 0 12px;font:800 13px Manrope}.entry-item-row{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px;border:1px solid #edf0f5;border-radius:10px;margin:8px 0;font-size:11px}.entry-item-row strong,.entry-item-row small{display:block}.entry-item-row small{color:#8792a3;margin-top:4px}.entry-remove{border:0;background:#fff0f0;color:#c43e49;border-radius:7px;padding:7px 10px;font-weight:700}.staff-order-bottom{margin-top:20px}.staff-order-total{display:flex;justify-content:space-between;align-items:center;margin-top:20px;padding:17px;background:#f7f6ff;border-radius:11px;color:#5c55a8;font-size:12px}.staff-order-total strong{font:800 21px Manrope}.staff-form-error{color:#c43e49;font-size:11px;margin-top:12px}.staff-order-actions{display:flex;justify-content:flex-end;margin-top:16px}.staff-order-actions .btn{border:0;border-radius:9px;padding:12px 20px;background:#6659df;color:#fff;font-weight:800;cursor:pointer}
+@media(max-width:1050px){.staff-stats{grid-template-columns:repeat(2,minmax(0,1fr))}.staff-panels{grid-template-columns:1fr}}
+@media(max-width:700px){.staff-sidebar{width:78px;padding:18px 9px}.staff-brand{justify-content:center;padding:0 0 25px}.staff-brand>div:last-child,.staff-work-label,.staff-nav button .nav-text,.staff-user-meta{display:none}.staff-nav button{justify-content:center;padding:13px 5px}.staff-nav .nav-icon{font-size:18px}.staff-user-chip{justify-content:center;padding:15px 0 0}.staff-main{margin-left:78px}.staff-topbar{height:60px;padding:0 14px}.staff-content{padding:20px 13px 85px}.staff-heading{align-items:flex-start;flex-direction:column}.staff-heading h1{font-size:23px}.staff-date{display:none}.staff-stats{gap:9px}.staff-stat{padding:13px}.staff-stat strong{font-size:21px}.staff-access-grid{grid-template-columns:1fr}.staff-online{display:none}.staff-top-avatar{display:none}}
+@media(max-width:520px){.staff-order-grid{grid-template-columns:1fr}.staff-field-full{grid-column:auto}.staff-order-actions .btn{width:100%}.entry-item-row{align-items:flex-start}}
+@media(max-width:390px){.staff-stats{grid-template-columns:1fr 1fr}.staff-stat-top{font-size:10px}}
+
+.staff-bottom-nav{display:none}
+@media(max-width:700px){
+ .staff-main{padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+ .staff-content{padding:23px 14px calc(112px + env(safe-area-inset-bottom))}
+ .staff-topbar{height:64px;padding:0 14px}
+ .staff-heading h1{font-size:27px;line-height:1.2}
+ .staff-heading p{font-size:13px;line-height:1.55}
+ .staff-stat{padding:16px 14px;border-radius:15px}
+ .staff-stat-top{font-size:11px}
+ .staff-stat strong{font-size:23px}
+ .staff-stat small{font-size:11px}
+ .staff-panel{padding:16px;border-radius:16px}
+ .staff-field label{font-size:13px}
+ .staff-field input,.staff-field select,.staff-field textarea{font-size:16px;min-height:50px;padding:13px}
+ .staff-order-actions .btn{min-height:50px;font-size:14px}
+ .staff-bottom-nav{position:fixed;left:0;right:0;bottom:0;z-index:30;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);height:calc(76px + env(safe-area-inset-bottom));padding:7px 6px calc(8px + env(safe-area-inset-bottom));background:#fffffff2;backdrop-filter:blur(15px);border-top:1px solid #e9edf3;box-shadow:0 -8px 28px #18243a0d}
+ .staff-bottom-link{min-width:0;border:0;background:transparent;color:#929bad;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:9px;font-weight:700;padding:3px 1px}
+ .staff-bottom-link span{font-size:20px;line-height:1}
+ .staff-bottom-link.active{color:#6558e8}
+ .staff-bottom-link.staff-home-link span{width:48px;height:42px;display:grid;place-items:center;border-radius:16px;background:linear-gradient(145deg,#8175f4,#5b4fd5);color:#fff;font-size:25px;box-shadow:0 5px 13px #6558e833}
+}
+
+</style>
+<style>
+/* Staff app-like larger typography and upgraded bottom navigation */
+@media(max-width:700px){
+ html{font-size:17px} body{font-size:16px}
+ .staff-bottom-nav{height:88px!important;padding:8px 7px calc(9px + env(safe-area-inset-bottom))!important;gap:3px!important;border-radius:21px 21px 0 0!important;box-shadow:0 -8px 28px rgba(24,32,55,.10)!important}
+ .staff-bottom-link{font-size:10px!important;font-weight:750!important;gap:5px!important;min-width:0!important}
+ .staff-bottom-link>span{width:35px;height:31px;display:grid;place-items:center;font-size:24px!important;line-height:1;border-radius:12px;transition:transform .18s ease,background .18s ease}
+ .staff-bottom-link.active>span{background:#efedff;color:#6558e8;transform:translateY(-2px)}
+ .staff-bottom-link.staff-home-link{transform:translateY(-12px);font-size:11px!important}
+ .staff-bottom-link.staff-home-link>span{width:57px;height:57px;border-radius:20px;background:linear-gradient(145deg,#8074ff,#5749dc);color:#fff!important;font-size:32px!important;box-shadow:0 8px 18px rgba(91,78,220,.34);border:4px solid #fff}
+ .staff-bottom-link.staff-home-link.active>span{background:linear-gradient(145deg,#8074ff,#5749dc);color:#fff!important}
+ .staff-main{padding-bottom:100px!important}
+ .staff-page h1{font-size:29px!important;line-height:1.2}
+ .staff-page p{font-size:14px!important;line-height:1.55}
+ .staff-card h2,.staff-card h3{font-size:17px!important}
+ .staff-card p,.staff-shortcut small{font-size:12px!important}
+ .staff-shortcut strong{font-size:14px!important}
+ .staff-page input,.staff-page select,.staff-page textarea{font-size:15px!important;min-height:49px}
+ .staff-page label{font-size:14px!important}
+ .staff-page .btn{font-size:14px!important;min-height:48px}
+}
+@media(min-width:701px){
+ .staff-page h1{font-size:32px!important}
+ .staff-page p{font-size:14px!important}
+}
+</style>
+<style>
+/* Responsive staff panel layout refinement */
+*,*::before,*::after{box-sizing:border-box}
+html{width:100%;overflow-x:hidden;-webkit-text-size-adjust:100%}
+body{margin:0;width:100%;overflow-x:hidden;background:#f5f7fb;color:#172235}
+.staff-app,.staff-main,.staff-content,.staff-page{min-width:0;max-width:100%}
+.staff-panel,.staff-stat,.staff-access-card{min-width:0}
+.staff-heading{align-items:flex-start}
+.staff-heading h1{line-height:1.2;overflow-wrap:anywhere}
+.staff-heading p{line-height:1.6}
+.staff-field input,.staff-field select,.staff-field textarea{min-width:0;max-width:100%;min-height:48px}
+.staff-order-grid{align-items:start}
+.staff-order-total{gap:12px;flex-wrap:wrap}
+.staff-order-total strong{white-space:nowrap}
+.entry-item-row>div{min-width:0;flex:1;overflow-wrap:anywhere}
+.entry-remove{flex:none;min-height:40px}
+.staff-shortcut{min-width:0}
+.staff-shortcut>span:nth-child(2){min-width:0;flex:1}
+.staff-access-card .btn{min-height:44px}
+.staff-table-wrap{max-width:100%;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
+.staff-bottom-nav{isolation:isolate}
+.staff-bottom-link{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media(max-width:700px){
+  .staff-sidebar{display:none!important}
+  .staff-main{margin-left:0!important;width:100%;padding:0 0 calc(105px + env(safe-area-inset-bottom))!important}
+  .staff-topbar{height:62px;padding:0 15px;gap:10px}
+  .staff-breadcrumb{font-size:12px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  .staff-breadcrumb b{padding:0 6px}
+  .staff-top-actions{gap:8px;flex:none}
+  .staff-logout{min-height:40px;padding:9px 12px;font-size:12px;border-radius:11px}
+  .staff-content{width:100%;max-width:100%;padding:22px 14px calc(120px + env(safe-area-inset-bottom));margin:0}
+  .staff-heading{display:block;margin-bottom:19px}
+  .staff-heading h1{font-size:28px!important;margin:8px 0 7px;letter-spacing:-.7px}
+  .staff-heading p{font-size:14px!important;line-height:1.55;max-width:100%}
+  .staff-date{display:inline-flex;margin-top:12px;font-size:12px}
+  .staff-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin-bottom:14px}
+  .staff-stat{padding:15px 13px;border-radius:16px;min-height:118px}
+  .staff-stat-top{font-size:11px;gap:6px;align-items:flex-start}
+  .staff-stat-icon{width:30px;height:30px;flex:none}
+  .staff-stat strong{font-size:22px;line-height:1.25;margin:12px 0 4px;overflow-wrap:anywhere}
+  .staff-stat small{font-size:11px;line-height:1.4}
+  .staff-panels{grid-template-columns:minmax(0,1fr);gap:12px}
+  .staff-panel{padding:16px;border-radius:16px}
+  .staff-panel h3{font-size:16px}
+  .staff-panel-head p{font-size:12px;line-height:1.5}
+  .staff-activity-empty{font-size:13px;line-height:1.6;padding:24px 12px}
+  .staff-shortcut{padding:13px;gap:10px;border-radius:13px}
+  .staff-shortcut-icon{width:40px;height:40px;flex:none;font-size:20px}
+  .staff-shortcut strong{font-size:14px}
+  .staff-shortcut small{font-size:11px;line-height:1.4;white-space:normal}
+  .staff-access-grid{grid-template-columns:minmax(0,1fr);gap:11px}
+  .staff-access-card{padding:17px;border-radius:15px}
+  .staff-access-card h3{font-size:16px}
+  .staff-access-card p{font-size:13px;line-height:1.55}
+  .staff-order-grid{grid-template-columns:minmax(0,1fr);gap:14px}
+  .staff-field-full{grid-column:auto}
+  .staff-field{gap:7px}
+  .staff-field label{font-size:14px}
+  .staff-field input,.staff-field select,.staff-field textarea{width:100%;font-size:16px;min-height:52px;padding:14px;border-radius:12px}
+  .staff-field textarea{min-height:105px}
+  .staff-order-items{margin-top:21px}
+  .staff-order-items h3{font-size:16px}
+  .entry-item-row{padding:13px;gap:9px;font-size:13px;align-items:center;border-radius:12px}
+  .entry-item-row strong{font-size:13px;line-height:1.4}
+  .entry-item-row small{font-size:11px;line-height:1.5}
+  .entry-remove{font-size:12px;padding:9px 11px}
+  .staff-order-total{padding:16px;border-radius:13px;font-size:13px}
+  .staff-order-total strong{font-size:22px}
+  .staff-order-actions{display:block}
+  .staff-order-actions .btn{width:100%;min-height:54px;font-size:15px;border-radius:13px}
+  .staff-form-error{font-size:13px;line-height:1.5}
+  .staff-bottom-nav{
+    left:0;right:0;bottom:0;width:100%;
+    height:calc(88px + env(safe-area-inset-bottom));
+    padding:7px 5px calc(9px + env(safe-area-inset-bottom));
+    display:grid;grid-template-columns:repeat(5,minmax(0,1fr));
+    grid-auto-flow:row;grid-auto-columns:auto;gap:2px;
+    background:rgba(255,255,255,.96);
+    border-top:1px solid #e8ebf2;
+    border-radius:20px 20px 0 0;
+    box-shadow:0 -8px 30px rgba(24,32,55,.12);
+    backdrop-filter:blur(18px);
+  }
+  .staff-bottom-link{width:100%;min-width:0;padding:3px 0;gap:4px;font-size:10px!important;font-weight:750;white-space:nowrap}
+  .staff-bottom-link>span{width:36px;height:32px;display:grid;place-items:center;font-size:23px!important;border-radius:12px}
+  .staff-bottom-link.active>span{background:#efedff;color:#6558e8}
+  .staff-bottom-link.staff-home-link{transform:translateY(-10px);font-size:11px!important}
+  .staff-bottom-link.staff-home-link>span{width:56px;height:56px;border-radius:19px;background:linear-gradient(145deg,#8175f4,#5749dc);color:#fff!important;font-size:31px!important;border:4px solid #fff;box-shadow:0 7px 18px rgba(91,78,220,.3)}
+  .staff-bottom-link.staff-home-link.active>span{background:linear-gradient(145deg,#8175f4,#5749dc);color:#fff!important}
+}
+@media(max-width:380px){
+  .staff-content{padding-left:11px;padding-right:11px}
+  .staff-stat{padding:13px 10px}
+  .staff-stat-top{font-size:10px}
+  .staff-bottom-link{font-size:9px!important}
+  .staff-bottom-link.staff-home-link>span{width:51px;height:51px}
+  .staff-logout{padding:8px 9px;font-size:11px}
+}
+@media(min-width:701px) and (max-width:1050px){
+  .staff-sidebar{width:220px}
+  .staff-main{margin-left:220px}
+  .staff-content{padding:25px 20px}
+  .staff-panels{grid-template-columns:minmax(0,1fr)}
+}
+</style>
+
+</head>
+<body>
+<div class="staff-app">
+<div class="staff-main" style="margin-left:0">
+<header class="staff-topbar"><div class="staff-breadcrumb"><a href="staff.html" style="color:inherit;text-decoration:none">Staff Workspace</a><b>/</b><strong>Order Entry</strong></div><div class="staff-top-actions"><span class="staff-online"><i></i> System online</span><button class="staff-logout" id="staffLogout">Back to Staff Panel</button></div></header>
+<main class="staff-content"><section class="staff-page active" id="staffOrderEntry"><div class="staff-heading"><div><span class="eyebrow accent">ORDER ENTRY</span><h1>Create customer order</h1><p>Add products, enter your selling price and delivery charge, then submit the order.</p></div></div>
+<div class="staff-panel staff-order-form">
+<form id="staffOrderForm">
+<div class="staff-order-grid">
+<div class="staff-field"><label for="orderCustomerName">Customer name *</label><input id="orderCustomerName" required maxlength="120" placeholder="Customer full name"></div>
+<div class="staff-field"><label for="orderCustomerPhone">Phone number *</label><input id="orderCustomerPhone" required inputmode="tel" maxlength="25" placeholder="01XXXXXXXXX"></div>
+<div class="staff-field staff-field-full"><label for="orderCustomerAddress">Delivery address *</label><textarea id="orderCustomerAddress" required rows="2" maxlength="500" placeholder="Full delivery address"></textarea></div>
+<div class="staff-field"><label for="entryProductSearch">Search product by name or SKU</label><input id="entryProductSearch" type="search" autocomplete="off" placeholder="Type product name or SKU…"><small id="entryProductSearchHint">Search the catalogue, then select a product below.</small></div><div class="staff-field"><label for="entryProduct">Select product *</label><select id="entryProduct" required><option value="">Loading products…</option></select></div>
+<div class="staff-field"><label for="entryQuantity">Quantity *</label><input id="entryQuantity" type="number" min="1" step="1" value="1" required></div>
+<div class="staff-field"><label for="entrySellingPrice">Selling price per item (৳) *</label><input id="entrySellingPrice" type="number" min="0" step="0.01" required placeholder="Enter your selling price"><small id="entryMinimumHint">Select a product to see its minimum amount.</small></div>
+<div class="staff-field staff-field-full"><label>Choose product variant</label><div id="entryVariantFields" class="staff-order-grid"><div class="staff-no-access">Select a product to view its available variants.</div></div><small id="entryVariantHint">If the product has no variants, this section will show that.</small></div>
+<div class="staff-field staff-field-full"><button type="button" class="btn btn-soft" id="addOrderItem">＋ Add product to order</button></div>
+</div>
+<div class="staff-order-items"><h3>Order items</h3><div id="entryItemsList" class="staff-activity-empty">No products added yet.</div></div>
+<div class="staff-order-grid staff-order-bottom">
+<div class="staff-field"><label for="entryDeliveryCharge">Delivery charge (৳) *</label><input id="entryDeliveryCharge" type="number" min="0" step="0.01" value="0" required></div>
+<div class="staff-field"><label for="entryCustomerNote">Customer note</label><input id="entryCustomerNote" maxlength="500" placeholder="Optional note"></div>
+</div>
+<div class="staff-order-total"><span>Grand total</span><strong id="entryGrandTotal">৳0</strong></div>
+<div id="entryOrderError" class="staff-form-error" role="alert"></div>
+<div class="staff-order-actions"><button type="submit" class="btn btn-primary" id="submitStaffOrder">Submit order</button></div>
+</form></div></section>
+</main>
+</div></div>
+<script type="module">
+
+import {initializeApp} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js";
+import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
+import {getFirestore,doc,getDoc,collection,getDocs,addDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
+
+const config={apiKey:"AIzaSyD0uAKrik-YSl6NJW28f186XIDhNExqB9I",authDomain:"hsb-management.firebaseapp.com",projectId:"hsb-management",storageBucket:"hsb-management.firebasestorage.app",messagingSenderId:"43962072905",appId:"1:43962072905:web:66441eab2e4ddd79afe498"};
+const app=initializeApp(config),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);let currentProfile=null,currentUser=null,entryProducts=[],entryItems=[];
+function entryMoney(v){return "৳"+Number(v||0).toLocaleString("en-BD",{maximumFractionDigits:2});}
+function selectedEntryProduct(){return entryProducts.find(p=>p.id===$("entryProduct").value);}
+function renderEntryVariantFields(){
+ const p=selectedEntryProduct(),wrap=$("entryVariantFields");
+ if(!p){wrap.innerHTML='<div class="staff-no-access">Select a product to view its available variants.</div>';return;}
+ const groups=Array.isArray(p.variants)?p.variants.filter(g=>g&&typeof g==="object"&&Array.isArray(g.options)&&g.options.length):[];
+ if(!groups.length){wrap.innerHTML='<div class="staff-no-access">This product has no selectable variants.</div>';return;}
+ wrap.innerHTML=groups.map((g,i)=>'<div class="staff-field"><label for="entryVariant_'+i+'">'+escapeEntryText(g.name||("Variant "+(i+1)))+'</label><select class="entry-variant-select" id="entryVariant_'+i+'" data-variant-group="'+i+'"><option value="">Choose '+escapeEntryText(g.name||"option")+'</option>'+g.options.map((o,j)=>'<option value="'+j+'">'+escapeEntryText(o.value||("Option "+(j+1)))+(o.sku?" · SKU "+escapeEntryText(o.sku):"")+'</option>').join("")+'</select></div>').join("");
+}
+function getSelectedEntryVariant(){
+ const p=selectedEntryProduct(),groups=Array.isArray(p?.variants)?p.variants.filter(g=>g&&typeof g==="object"&&Array.isArray(g.options)&&g.options.length):[];
+ if(!groups.length)return {label:"",sku:"",imageUrl:""};
+ const parts=[],skus=[],images=[];
+ for(let i=0;i<groups.length;i++){
+  const select=$("entryVariant_"+i),index=select?select.value:"";
+  if(index==="")return {error:"Select "+(groups[i].name||"each variant")+" before adding this product."};
+  const option=groups[i].options[Number(index)];if(!option)return {error:"Choose a valid product variant."};
+  parts.push((groups[i].name||"Variant")+": "+(option.value||""));if(option.sku)skus.push(option.sku);if(option.imageUrl)images.push(option.imageUrl);
+ }
+ return {label:parts.join(" / "),sku:skus.join(" / "),imageUrl:images[0]||""};
+}
+function updateEntryMinimum(){const p=selectedEntryProduct();renderEntryVariantFields();$("entryMinimumHint").textContent=p?"Boss-set minimum selling price: "+entryMoney(p.minimumOrderAmount??p.minimumAmount??0)+" per item.":"Select a product to see its minimum amount.";}
+function escapeEntryText(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function renderEntryProductOptions(query=""){
+ const select=$("entryProduct"),q=String(query||"").trim().toLowerCase();
+ const matches=entryProducts.filter(p=>!q||String(p.name||"").toLowerCase().includes(q)||String(p.sku||"").toLowerCase().includes(q));
+ const selected=select.value;
+ select.innerHTML='<option value="">'+(matches.length?"Choose a product ("+matches.length+")":"No matching product found")+'</option>'+matches.map(p=>'<option value="'+escapeEntryText(p.id)+'">'+escapeEntryText(p.name||"Unnamed product")+(p.sku?" — SKU: "+escapeEntryText(p.sku):"")+'</option>').join("");
+ if(matches.some(p=>p.id===selected))select.value=selected;
+ $("entryProductSearchHint").textContent=q?matches.length+" product(s) found by name or SKU.":"Showing all "+matches.length+" active product(s).";
+ updateEntryMinimum();
+}
+async function loadEntryProducts(){
+ const select=$("entryProduct");select.innerHTML='<option value="">Loading products…</option>';
+ try{const snap=await getDocs(collection(db,"products"));entryProducts=snap.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.active!==false);renderEntryProductOptions($("entryProductSearch").value);if(!entryProducts.length)select.innerHTML='<option value="">No active products available</option>';}
+ catch(e){console.error(e);select.innerHTML='<option value="">Could not load products</option>';$("entryOrderError").textContent="Products could not be loaded. Check Firestore read permissions.";}
+}
+function renderEntryItems(){
+ const target=$("entryItemsList");if(!entryItems.length){target.className="staff-activity-empty";target.textContent="No products added yet.";}else{target.className="";target.innerHTML=entryItems.map((it,i)=>'<div class="entry-item-row"><div><strong>'+it.name.replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))+'</strong><small>'+(it.variant||"No variant")+' · '+it.quantity+' × '+entryMoney(it.price)+' = '+entryMoney(it.subtotal)+'</small></div><button type="button" class="entry-remove" data-remove-entry="'+i+'">Remove</button></div>').join("");target.querySelectorAll("[data-remove-entry]").forEach(b=>b.addEventListener("click",()=>{entryItems.splice(Number(b.dataset.removeEntry),1);renderEntryItems();}));}
+ const subtotal=entryItems.reduce((s,it)=>s+it.subtotal,0),delivery=Number($("entryDeliveryCharge").value||0);$("entryGrandTotal").textContent=entryMoney(subtotal+delivery);
+}
+$("entryProductSearch").addEventListener("input",e=>renderEntryProductOptions(e.target.value));
+$("entryProduct").addEventListener("change",updateEntryMinimum);
+$("entryDeliveryCharge").addEventListener("input",renderEntryItems);
+$("addOrderItem").addEventListener("click",()=>{
+ const p=selectedEntryProduct(),qty=Number($("entryQuantity").value),price=Number($("entrySellingPrice").value),minimum=Number(p?.minimumOrderAmount??p?.minimumAmount??0),variant=getSelectedEntryVariant();
+ if(!p){$("entryOrderError").textContent="Select a product first.";return;}
+ if(!Number.isInteger(qty)||qty<1){$("entryOrderError").textContent="Enter a valid whole-number quantity (minimum 1).";return;}
+ if(variant.error){$("entryOrderError").textContent=variant.error;return;}
+ if(!Number.isFinite(price)||price<minimum){$("entryOrderError").textContent="Selling price cannot be below the Boss-set minimum of "+entryMoney(minimum)+".";return;}
+ entryItems.push({productId:p.id,name:p.name||"Product",sku:variant.sku||p.sku||"",imageUrl:variant.imageUrl||p.imageUrl||p.image||"",variant:variant.label,quantity:qty,price,minimumOrderAmount:minimum,subtotal:qty*price});
+ $("entryOrderError").textContent="";$("entryQuantity").value="1";$("entrySellingPrice").value="";renderEntryItems();
+});
+$("staffOrderForm").addEventListener("submit",async e=>{
+ e.preventDefault();$("entryOrderError").textContent="";
+ if(!currentProfile||!Array.isArray(currentProfile.permissions)||!currentProfile.permissions.includes("orders.create")){$("entryOrderError").textContent="Your account does not have Order Entry permission.";return;}
+ if(!entryItems.length){$("entryOrderError").textContent="Add at least one product to this order.";return;}
+ const delivery=Number($("entryDeliveryCharge").value);if(!Number.isFinite(delivery)||delivery<0){$("entryOrderError").textContent="Enter a valid delivery charge.";return;}
+ for(const item of entryItems){if(item.price<item.minimumOrderAmount){$("entryOrderError").textContent=item.name+" selling price is below the minimum amount.";return;}}
+ const subtotal=entryItems.reduce((s,it)=>s+it.subtotal,0),total=subtotal+delivery,btn=$("submitStaffOrder");btn.disabled=true;btn.textContent="Submitting…";
+ try{
+  const orderNumber="HSB-"+Date.now().toString().slice(-9);
+  await addDoc(collection(db,"orders"),{orderNumber,customerName:$("orderCustomerName").value.trim(),customerPhone:$("orderCustomerPhone").value.trim(),customerAddress:$("orderCustomerAddress").value.trim(),customer:{name:$("orderCustomerName").value.trim(),phone:$("orderCustomerPhone").value.trim(),address:$("orderCustomerAddress").value.trim(),note:$("entryCustomerNote").value.trim()},items:entryItems.map(it=>({...it})),subtotal,deliveryCharge:delivery,total,totalAmount:total,status:"pending",moderatorUid:currentUser.uid,moderatorName:currentProfile.name||currentUser.displayName||"Staff",moderatorEmail:currentUser.email||"",staffUid:currentUser.uid,staffName:currentProfile.name||"Staff",createdAt:serverTimestamp()});
+  $("staffOrderForm").reset();$("entryDeliveryCharge").value="0";entryItems=[];renderEntryItems();$("entryOrderError").textContent="Order submitted successfully. Order number: "+orderNumber;await loadEntryProducts();
+ }catch(err){console.error("Order entry:",err);$("entryOrderError").textContent="Order could not be submitted. Check Firestore Rules for staff order creation.";}
+ finally{btn.disabled=false;btn.textContent="Submit order";}
+});
+
+$("staffLogout").addEventListener("click",()=>location.href="staff.html");
+onAuthStateChanged(auth,async user=>{if(!user){location.replace("login.html");return;}try{const snap=await getDoc(doc(db,"users",user.uid));if(!snap.exists()||snap.data().active!==true||snap.data().role==="boss"||!Array.isArray(snap.data().permissions)||!snap.data().permissions.includes("orders.create")){location.replace("staff.html?error=no-order-entry-access");return;}currentProfile=snap.data();currentUser=user;await loadEntryProducts();}catch(e){console.error(e);$("entryOrderError").textContent="Unable to verify your staff profile. Please contact the Boss."; }});
+</script>
+</body></html>

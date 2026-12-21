@@ -6,7 +6,7 @@ A responsive Firebase-powered management workspace. The current milestone is the
 - Firebase Email/Password authentication.
 - Boss-only entry using the users/{uid} profile with role: "boss" and active: true.
 - Responsive desktop dashboard and mobile app-style navigation.
-- Product catalogue: add, edit, delete, search, enable/disable products, image URL, SKU, price, variants and description.
+- Product catalogue: add, edit, delete, search, enable/disable products, image URL, SKU, minimum order amount, variants and description. Moderators enter their own selling price and delivery charge on each order.
 - Orders workspace: list, search, filter, view customer/order details with product images, and update order status (pending, confirmed, processing, shipped, delivered, cancelled).
 - Dashboard overview: order count, product count, submitted order value and pending count.
 
@@ -22,7 +22,7 @@ The Main Admin profile is created manually in Firebase Console:
 Product documents created by the Boss panel:
 - name: string
 - sku: string
-- price: number
+- minimumOrderAmount: number (minimum allowed moderator-entered selling price)
 - imageUrl: string
 - variants: array of strings
 - description: string
@@ -34,7 +34,7 @@ The upcoming Moderator panel will submit:
 - orderNumber: string
 - moderatorUid, moderatorName, moderatorEmail
 - customer: object with name, phone, address, note
-- items: array containing productId, name, imageUrl, sku, price, variant, quantity, subtotal
+- items: array containing productId, name, imageUrl, sku, minimumOrderAmount, sellingPrice, deliveryCharge, variant, quantity, subtotal
 - total: number
 - status: pending by default
 - createdAt: Firestore server timestamp

@@ -134,6 +134,7 @@ $("categoryForm").addEventListener("submit",async e=>{
  try{
   if(id){
    await updateDoc(doc(db,"categories",id),{name,updatedAt:serverTimestamp()});
+   const category=categories.find(c=>c.id===id);if(category)category.name=name;
    const linked=products.filter(p=>p.categoryId===id);
    await Promise.all(linked.map(p=>updateDoc(doc(db,"products",p.id),{categoryName:name,updatedAt:serverTimestamp()})));
    linked.forEach(p=>p.categoryName=name);

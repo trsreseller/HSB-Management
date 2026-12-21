@@ -85,14 +85,18 @@ async function verifyFirebaseToken(token) {
   return claims;
 }
 async function extractSpki(certDer) {
-  // X.509 certificate: extract SubjectPublicKeyInfo DER sequence.
-  let i=0;
-  function len() { let n=certDer[i++]; if(n<128)return n; const count=n&127; n=0; for(let j=0;j<count;j++)n=(n<<8)|certDer[i++]; return n; }
-  if(certDer[i++]!==0x30) throw new Error("Invalid certificate");
-  len(); if(certDer[i++]!==0x30) throw new Error("Invalid certificate"); len();
-  while(i<certDer.length && certDer[i]!==0x30) { const tag=certDer[i++]; const l=len(); i+=l; }
-  if(certDer[i++]!==0x30) throw new Error("Invalid certificate");
-  const start=i-1; const l=len(); return certDer.slice(start,i+l);
+  function readTlv(pos) {
+    const tag=certDer[pos++]; let length=certDer[pos++];
+    if(length&0x80){const count=length&0x7f;length=0;for(let j=0;j<count;j++)length=(length<<8)|certDer[pos++];}
+    return {tag,start:pos,end:pos+length,next:pos+length};
+  }
+  const outer=readTlv(0),tbs=readTlv(outer.start);
+  let p=tbs.start, item=readTlv(p);
+  if(item.tag===0xa0){p=item.next;item=readTlv(p);}
+  // serial, signature algorithm, issuer, validity, subject
+  for(let n=0;n<5;n++){p=item.next;item=readTlv(p);}
+  if(item.tag!==0x30) throw new Error("Certificate public key not found");
+  return certDer.slice(item.start-2,item.end);
 }
 async function firestoreGet(path, token) {
   const r = await fetch(API + "/" + path,{headers:{authorization:"Bearer "+token}});

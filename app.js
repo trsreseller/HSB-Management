@@ -13,6 +13,11 @@ const firebaseConfig = {
 const app = initializeApp(firebaseConfig);
 const auth = getAuth(app);
 const db = getFirestore(app);
+
+// HSB Management uses its own Cloudinary account. Add HSB-only values here.
+const CLOUDINARY_CLOUD_NAME = "";
+const CLOUDINARY_UPLOAD_PRESET = "";
+let selectedGalleryFiles = [], existingGalleryImages = [];
 const $ = id => document.getElementById(id);
 let products = [], orders = [], activeFilter = "all", toastTimer;
 
@@ -127,14 +132,55 @@ function renderProducts(){
 }
 $("productSearch").addEventListener("input",renderProducts);
 $("addProductBtn").addEventListener("click",()=>openProductModal());
+function renderGalleryPreview(){
+  const wrap=$("productGalleryPreview");
+  if(!wrap)return;
+  const items=[...existingGalleryImages.map((url,index)=>({url,existing:true,index})),...selectedGalleryFiles.map((file,index)=>({url:URL.createObjectURL(file),existing:false,index,file}))];
+  wrap.innerHTML=items.map((item,index)=>'<div class="gallery-preview-item"><img src="'+esc(item.url)+'" alt="Product image '+(index+1)+'"><button type="button" class="gallery-remove" data-gallery-remove="'+(item.existing?'saved-':'new-')+item.index+'" aria-label="Remove image">×</button><span>'+(index===0?'Primary':'Image '+(index+1))+'</span></div>').join('');
+  wrap.querySelectorAll("[data-gallery-remove]").forEach(btn=>btn.addEventListener("click",()=>{
+    const key=btn.dataset.galleryRemove;
+    if(key.startsWith("saved-")) existingGalleryImages.splice(Number(key.slice(6)),1);
+    else selectedGalleryFiles.splice(Number(key.slice(4)),1);
+    renderGalleryPreview();
+  }));
+}
 function openProductModal(p){
   $("productForm").reset(); $("editProductId").value=p?.id||"";
+  selectedGalleryFiles=[];
+  existingGalleryImages=Array.isArray(p?.imageUrls)?[...p.imageUrls]:(p?.imageUrl||p?.image?[p.imageUrl||p.image]:[]);
   $("productModalTitle").textContent=p?"Edit product":"Add product";
   $("productName").value=p?.name||""; $("productSku").value=p?.sku||"";
-  $("productMinAmount").value=p?.minimumOrderAmount??p?.minimumAmount??""; $("productImage").value=p?.imageUrl||p?.image||"";
+  $("productMinAmount").value=p?.minimumOrderAmount??p?.minimumAmount??"";
   $("productVariants").value=Array.isArray(p?.variants)?p.variants.join(", "):(p?.variants||"");
   $("productDescription").value=p?.description||""; $("productFormError").textContent="";
+  $("galleryUploadStatus").textContent="";
+  renderGalleryPreview();
   $("productModal").classList.remove("hidden");
+}
+$("productGallery").addEventListener("change",event=>{
+  const incoming=[...event.target.files];
+  const valid=incoming.filter(file=>file.type.startsWith("image/")&&file.size<=10*1024*1024);
+  if(valid.length!==incoming.length) $("productFormError").textContent="Only image files up to 10 MB each are allowed.";
+  selectedGalleryFiles.push(...valid);
+  event.target.value="";
+  renderGalleryPreview();
+});
+async function uploadGalleryImages(){
+  if(!selectedGalleryFiles.length)return [];
+  if(!CLOUDINARY_CLOUD_NAME||!CLOUDINARY_UPLOAD_PRESET)throw new Error("HSB Cloudinary is not configured yet. Add the HSB Cloud Name and Unsigned Upload Preset in app.js.");
+  const uploaded=[];
+  for(let i=0;i<selectedGalleryFiles.length;i++){
+    $("galleryUploadStatus").textContent="Uploading image "+(i+1)+" of "+selectedGalleryFiles.length+"…";
+    const form=new FormData();
+    form.append("file",selectedGalleryFiles[i]);
+    form.append("upload_preset",CLOUDINARY_UPLOAD_PRESET);
+    form.append("folder","hsb-management/products");
+    const response=await fetch("https://api.cloudinary.com/v1_1/"+encodeURIComponent(CLOUDINARY_CLOUD_NAME)+"/image/upload",{method:"POST",body:form});
+    const result=await response.json();
+    if(!response.ok||!result.secure_url)throw new Error(result.error?.message||"Cloudinary image upload failed.");
+    uploaded.push(result.secure_url);
+  }
+  return uploaded;
 }
 async function toggleProduct(id){const p=products.find(x=>x.id===id);if(!p)return;try{await updateDoc(doc(db,"products",id),{active:p.active===false,updatedAt:serverTimestamp()});p.active=p.active===false?true:false;renderProducts();toast(p.active?"Product enabled.":"Product disabled.");}catch(error){console.error(error);toast("Could not update product status.");}}
 function editProduct(id){const p=products.find(x=>x.id===id);if(p)openProductModal(p);}
@@ -148,15 +194,18 @@ $("productForm").addEventListener("submit",async event=>{
   const id=$("editProductId").value;
   const variants=$("productVariants").value.split(",").map(v=>v.trim()).filter(Boolean);
   const existing=products.find(p=>p.id===id);
-  const payload={name:$("productName").value.trim(),sku:$("productSku").value.trim(),minimumOrderAmount:Number($("productMinAmount").value),imageUrl:$("productImage").value.trim(),variants,description:$("productDescription").value.trim(),active:existing?existing.active!==false:true,updatedAt:serverTimestamp()};
+  const payload={name:$("productName").value.trim(),sku:$("productSku").value.trim(),minimumOrderAmount:Number($("productMinAmount").value),variants,description:$("productDescription").value.trim(),active:existing?existing.active!==false:true,updatedAt:serverTimestamp()};
   if(!payload.name||!Number.isFinite(payload.minimumOrderAmount)||payload.minimumOrderAmount<0){$("productFormError").textContent="Enter a valid product name and minimum order amount.";return;}
   const btn=$("saveProductBtn");btn.disabled=true;btn.textContent="Saving…";
   try{
+    const uploaded=await uploadGalleryImages();
+    payload.imageUrls=[...existingGalleryImages,...uploaded];
+    payload.imageUrl=payload.imageUrls[0]||"";
     if(id){await updateDoc(doc(db,"products",id),payload);toast("Product updated successfully.");}
     else{payload.createdAt=serverTimestamp();await addDoc(collection(db,"products"),payload);toast("Product added successfully.");}
     $("productModal").classList.add("hidden");await loadProducts();
-  }catch(error){console.error(error);$("productFormError").textContent="Could not save product. Check your connection and Firestore Rules.";}
-  finally{btn.disabled=false;btn.textContent="Save product";}
+  }catch(error){console.error(error);$("productFormError").textContent=error.message||"Could not save product. Check your connection and Firestore Rules.";}
+  finally{btn.disabled=false;btn.textContent="Save product";$("galleryUploadStatus").textContent="";}
 });
 
 function renderOrders(){

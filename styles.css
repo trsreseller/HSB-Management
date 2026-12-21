@@ -31,3 +31,47 @@
 
 /* User roles and permissions */
 .users-layout{display:grid;grid-template-columns:minmax(280px,.85fr) minmax(0,1.5fr);gap:18px;align-items:start}.users-form-panel,.users-list-panel{min-width:0;padding:21px}.users-form-panel .panel-heading{margin-bottom:16px}.users-form-panel .form-grid{grid-template-columns:1fr}.users-form-panel .field label{display:block;margin:12px 0 7px;font-size:10px;font-weight:700;color:#586477}.users-form-panel .field input,.users-form-panel .field select{width:100%;border:1px solid #e5e8ef;border-radius:9px;padding:11px 12px;background:#fff;color:#273247;font:500 11px "DM Sans"}.users-form-panel .field input:disabled{background:#f5f6f9;color:#929aaa}.permission-heading{margin-top:20px;padding-bottom:9px;border-bottom:1px solid #edf0f5}.permission-heading strong,.permission-heading small{display:block}.permission-heading strong{font-size:11px}.permission-heading small{font-size:9px;color:#929cab;margin-top:4px}.permission-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:13px}.permission-grid label{display:flex;align-items:center;gap:8px;font-size:10px;color:#586477;background:#fafbfe;border:1px solid #edf0f5;border-radius:9px;padding:10px;cursor:pointer}.permission-grid input{accent-color:#6558e8}.staff-permission-text{max-width:240px;white-space:normal;line-height:1.5;color:#7d8797;font-size:10px}.users-list-panel .table-toolbar{padding:0 0 15px}.users-list-panel table{min-width:690px}@media(max-width:1050px){.users-layout{grid-template-columns:1fr}}@media(max-width:700px){.users-form-panel,.users-list-panel{padding:15px}.permission-grid{grid-template-columns:1fr 1fr}.users-list-panel .table-toolbar{padding:0 0 14px}.mobile-bottom-nav{grid-template-columns:repeat(5,1fr)}}
+
+
+/* HSB mobile-app sizing and fixed bottom navigation refresh */
+:root{--app-touch:48px}
+body{font-size:15px}
+button,input,select,textarea{font-size:14px}
+.page-heading h1{font-size:clamp(28px,3vw,34px)}
+.page-heading p{font-size:14px;line-height:1.55}
+.eyebrow{font-size:11px}
+.stat-top{font-size:13px}
+.stat-card>strong{font-size:30px}
+.stat-card small,.panel-heading p,.table-toolbar p{font-size:12px}
+.panel{border-radius:20px}
+.btn{min-height:var(--app-touch);padding:13px 18px;font-size:13px;border-radius:12px}
+.field label{font-size:13px}
+.field input,.field textarea,.field select,.search-input{min-height:var(--app-touch);font-size:15px;padding:13px 14px;border-radius:11px}
+.permission-grid label{font-size:13px;padding:13px;min-height:48px}
+table th{font-size:11px}table td{font-size:13px;padding:15px 13px}
+.row-actions{font-size:12px;padding:9px 11px;border-radius:8px}
+@media(max-width:700px){
+ .page-content{padding:24px 15px calc(112px + env(safe-area-inset-bottom))}
+ .topbar{height:64px;padding:0 15px}
+ .breadcrumb{font-size:12px}
+ .mobile-bottom-nav{height:calc(76px + env(safe-area-inset-bottom));padding:7px 8px calc(8px + env(safe-area-inset-bottom));grid-template-columns:repeat(5,minmax(0,1fr));gap:2px;box-shadow:0 -8px 28px #18243a0d}
+ .bottom-link{font-size:10px;gap:4px;font-weight:700}
+ .bottom-link span{font-size:21px}
+ .home-bottom-link{position:relative}
+ .home-bottom-link span{width:48px;height:42px;display:grid;place-items:center;border-radius:16px;background:linear-gradient(145deg,#8175f4,#5b4fd5);color:#fff;font-size:25px;box-shadow:0 5px 13px #6558e833}
+ .bottom-link.active{color:#6558e8}
+ .stats-grid{gap:11px}
+ .stat-card{padding:16px 14px;border-radius:15px}
+ .stat-card>strong{font-size:25px}
+ .stat-top{font-size:11px;gap:5px}
+ .stat-icon{width:36px;height:36px}
+ .page-heading{margin-bottom:20px;align-items:flex-start}
+ .page-heading h1{font-size:27px;line-height:1.2}
+ .page-heading p{font-size:13px}
+ .panel{padding:16px;border-radius:16px}
+ .table-toolbar{align-items:flex-start;gap:12px;flex-wrap:wrap}
+ .filter-chip{min-height:40px;padding:9px 13px;font-size:12px}
+ .field input,.field textarea,.field select{font-size:16px;min-height:50px}
+ .btn{min-height:48px;font-size:14px}
+ .permission-grid label{font-size:12px;min-height:48px}
+}

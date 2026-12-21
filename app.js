@@ -131,7 +131,7 @@ function renderProducts(){
   $("productsTable").querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>removeProduct(b.dataset.delete)));
 }
 $("productSearch").addEventListener("input",renderProducts);
-$("addProductBtn").addEventListener("click",()=>openProductModal());
+$("addProductBtn").addEventListener("click",()=>openProductPage());
 function renderGalleryPreview(){
   const wrap=$("productGalleryPreview");
   if(!wrap)return;
@@ -145,20 +145,22 @@ function renderGalleryPreview(){
     renderVariantGroups();
   }));
 }
-function openProductModal(p){
+function openProductPage(p){
   $("productForm").reset(); $("editProductId").value=p?.id||"";
   selectedGalleryFiles=[];
   existingGalleryImages=Array.isArray(p?.imageUrls)?[...p.imageUrls]:(p?.imageUrl||p?.image?[p.imageUrl||p.image]:[]);
+  $("productPageTitle").textContent=p?"Edit product":"Add product";
   $("productModalTitle").textContent=p?"Edit product":"Add product";
   $("productName").value=p?.name||""; $("productSku").value=p?.sku||"";
   $("productMinAmount").value=p?.minimumOrderAmount??p?.minimumAmount??"";
   variantGroups=Array.isArray(p?.variants)&&p.variants.some(v=>v&&typeof v==="object")?p.variants.map(g=>({name:g.name||"",options:(Array.isArray(g.options)?g.options:[]).map(o=>({value:o.value||"",sku:o.sku||"",price:o.price??"",stock:o.stock??"",imageUrl:o.imageUrl||"",imageFile:null,imageChoice:(o.imageUrl&&existingGalleryImages.includes(o.imageUrl)?"saved:"+existingGalleryImages.indexOf(o.imageUrl):"")}))})):((Array.isArray(p?.variants)?p.variants:(p?.variants||"").split(",")).map(v=>String(v).trim()).filter(Boolean).length?[{name:"Variant",options:(Array.isArray(p?.variants)?p.variants:(p?.variants||"").split(",")).map(v=>String(v).trim()).filter(Boolean).map(value=>({value,sku:"",price:"",stock:"",imageUrl:"",imageFile:null,imageChoice:""}))}]:[]);
-  $("productDescription").value=p?.description||""; $("productFormError").textContent="";
-  $("galleryUploadStatus").textContent="";
-  renderGalleryPreview();
-  renderVariantGroups();
-  $("productModal").classList.remove("hidden");
+  $("productDescription").value=p?.description||""; $("productFormError").textContent=""; $("galleryUploadStatus").textContent="";
+  renderGalleryPreview(); renderVariantGroups(); showPage("productForm");
 }
+document.addEventListener("click",event=>{
+  if(event.target.closest("[data-back-products]"))showPage("products");
+  if(event.target.closest("[data-back-orders]"))showPage("orders");
+});
 $("productGallery").addEventListener("change",event=>{
   const incoming=[...event.target.files];
   const valid=incoming.filter(file=>file.type.startsWith("image/")&&file.size<=10*1024*1024);
@@ -247,7 +249,7 @@ async function uploadGalleryImages(){
   return uploaded;
 }
 async function toggleProduct(id){const p=products.find(x=>x.id===id);if(!p)return;try{await updateDoc(doc(db,"products",id),{active:p.active===false,updatedAt:serverTimestamp()});p.active=p.active===false?true:false;renderProducts();toast(p.active?"Product enabled.":"Product disabled.");}catch(error){console.error(error);toast("Could not update product status.");}}
-function editProduct(id){const p=products.find(x=>x.id===id);if(p)openProductModal(p);}
+function editProduct(id){const p=products.find(x=>x.id===id);if(p)openProductPage(p);}
 async function removeProduct(id){
   const p=products.find(x=>x.id===id); if(!p||!confirm('Delete "'+p.name+'" from the catalogue?'))return;
   try{await deleteDoc(doc(db,"products",id));products=products.filter(x=>x.id!==id);renderProducts();updateDashboard();toast("Product deleted.");}
@@ -268,7 +270,7 @@ $("productForm").addEventListener("submit",async event=>{
     payload.variants=await prepareVariantData(uploaded);
     if(id){await updateDoc(doc(db,"products",id),payload);toast("Product updated successfully.");}
     else{payload.createdAt=serverTimestamp();await addDoc(collection(db,"products"),payload);toast("Product added successfully.");}
-    $("productModal").classList.add("hidden");await loadProducts();
+    showPage("products");await loadProducts();
   }catch(error){console.error(error);$("productFormError").textContent=error.message||"Could not save product. Check your connection and Firestore Rules.";}
   finally{btn.disabled=false;btn.textContent="Save product";$("galleryUploadStatus").textContent="";}
 });
@@ -303,8 +305,7 @@ function openOrder(id){
   }).join(""):'<div class="detail-item">No item breakdown was saved for this order.</div>';
   $("orderDetails").innerHTML='<div class="detail-grid"><div class="detail-box"><small>CUSTOMER NAME</small><strong>'+esc(name)+'</strong></div><div class="detail-box"><small>PHONE</small><strong>'+esc(phone)+'</strong></div><div class="detail-box"><small>DELIVERY ADDRESS</small><strong>'+esc(address)+'</strong></div><div class="detail-box"><small>MODERATOR</small><strong>'+esc(o.moderatorName||o.staffName||o.moderatorEmail||"—")+'</strong></div></div><h3 style="font:800 13px Manrope;margin:0 0 10px">Ordered products</h3><div class="detail-items">'+itemHTML+'</div><div class="detail-total"><span>Order total</span><span>'+money(o.total||o.totalAmount)+'</span></div>'+(note?'<div class="detail-note"><strong>Customer note</strong><br>'+esc(note)+'</div>':"")+'<div class="order-status-editor"><label for="orderStatusSelect">Update order status</label><div class="order-status-controls"><select id="orderStatusSelect"><option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="processing">Processing</option><option value="shipped">Shipped</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option></select><button class="btn btn-primary" id="saveOrderStatus" data-order-id="'+esc(o.id)+'">Save status</button></div><small>Current status: '+esc(o.status||"pending")+' · Submitted: '+dateText(o.createdAt)+'</small></div>';
   $("orderStatusSelect").value=o.status||"pending";
-  $("orderModal").classList.remove("hidden");
+  showPage("orderDetail");
 }
 document.addEventListener("click",async event=>{const button=event.target.closest("#saveOrderStatus");if(!button)return;const id=button.dataset.orderId,status=$("orderStatusSelect").value;button.disabled=true;button.textContent="Saving…";try{await updateDoc(doc(db,"orders",id),{status,updatedAt:serverTimestamp()});const order=orders.find(x=>x.id===id);if(order)order.status=status;renderOrders();updateDashboard();openOrder(id);toast("Order status updated.");}catch(error){console.error(error);toast("Could not update order status. Check Firestore Rules.");}finally{button.disabled=false;button.textContent="Save status";}});
-document.querySelectorAll("[data-close]").forEach(btn=>btn.addEventListener("click",() => $(btn.dataset.close).classList.add("hidden")));
-document.querySelectorAll(".modal-backdrop").forEach(backdrop=>backdrop.addEventListener("click",event=>{if(event.target===backdrop)backdrop.classList.add("hidden");}));
+

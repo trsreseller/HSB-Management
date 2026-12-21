@@ -3,7 +3,7 @@ import { getAuth, onAuthStateChanged, signOut } from "https://www.gstatic.com/fi
 import { getFirestore, doc, getDoc, collection, addDoc, getDocs, updateDoc, deleteDoc, serverTimestamp, query, orderBy } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
 
 const firebaseConfig = {
-  apiKey: "AIzaSyBnLLfNnOQKty8QRPHG1B0aTGhUARuaBQM",
+  apiKey: "AIzaSyD0uAKrik-YSl6NJW28f186XIDhNExqB9I",
   authDomain: "hsb-management.firebaseapp.com",
   projectId: "hsb-management",
   storageBucket: "hsb-management.firebasestorage.app",

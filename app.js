@@ -155,7 +155,8 @@ async function deleteCategory(id){
  try{await deleteDoc(doc(db,"categories",id));categories=categories.filter(c=>c.id!==id);renderCategoryList();renderProductCategoryOptions($("productCategory").value);toast("Category deleted.");}
  catch(error){console.error("Delete category:",error);toast("Could not delete category. Check Firestore Rules.");}
 }
-\nfunction renderProducts(){
+
+function renderProducts(){
   const term=($("productSearch").value||"").trim().toLowerCase();
   const list=products.filter(p=>(p.name||"").toLowerCase().includes(term)||(p.sku||"").toLowerCase().includes(term)||(p.categoryName||"").toLowerCase().includes(term));
   $("productsTable").innerHTML=list.length?list.map(p=>{

@@ -15,8 +15,8 @@ const auth = getAuth(app);
 const db = getFirestore(app);
 
 // HSB Management uses its own Cloudinary account. Add HSB-only values here.
-const CLOUDINARY_CLOUD_NAME = "";
-const CLOUDINARY_UPLOAD_PRESET = "";
+const CLOUDINARY_CLOUD_NAME = "tjemmmjp";
+const CLOUDINARY_UPLOAD_PRESET = "hsb_product_gallery";
 let selectedGalleryFiles = [], existingGalleryImages = [];
 const $ = id => document.getElementById(id);
 let products = [], orders = [], activeFilter = "all", toastTimer;

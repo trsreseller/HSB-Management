@@ -402,6 +402,7 @@ function editCourierAccount(id){
   $("courierEnabled").checked=a.enabled===true;$("courierFormTitle").textContent="Edit courier account";$("saveCourierBtn").textContent="Update courier account";$("cancelCourierEdit").hidden=false;$("courierFormError").textContent="";
   window.scrollTo({top:0,behavior:"smooth"});
 }
+if($("courierForm")){
 $("cancelCourierEdit").addEventListener("click",resetCourierForm);
 $("refreshCouriers").addEventListener("click",loadCourierAccounts);
 $("courierAccountsList").addEventListener("click",async event=>{
@@ -426,3 +427,5 @@ $("courierForm").addEventListener("submit",async event=>{
     $("courierFormError").textContent=error.code==="permission-denied"?"Firestore blocked this action. Allow the Boss to read and write courierIntegrations.":(error.message||"Could not save courier account.");
   }finally{button.disabled=false;button.textContent=$("courierEditId").value?"Update courier account":"Save courier account";}
 });
+
+}

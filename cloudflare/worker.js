@@ -86,17 +86,16 @@ async function verifyFirebaseToken(token) {
 }
 async function extractSpki(certDer) {
   function readTlv(pos) {
-    const tag=certDer[pos++]; let length=certDer[pos++];
+    const tagPos=pos, tag=certDer[pos++]; let length=certDer[pos++];
     if(length&0x80){const count=length&0x7f;length=0;for(let j=0;j<count;j++)length=(length<<8)|certDer[pos++];}
-    return {tag,start:pos,end:pos+length,next:pos+length};
+    return {tag,tagPos,start:pos,end:pos+length,next:pos+length};
   }
   const outer=readTlv(0),tbs=readTlv(outer.start);
-  let p=tbs.start, item=readTlv(p);
-  if(item.tag===0xa0){p=item.next;item=readTlv(p);}
-  // serial, signature algorithm, issuer, validity, subject
-  for(let n=0;n<5;n++){p=item.next;item=readTlv(p);}
+  let item=readTlv(tbs.start);
+  if(item.tag===0xa0) item=readTlv(item.next);
+  for(let n=0;n<5;n++) item=readTlv(item.next);
   if(item.tag!==0x30) throw new Error("Certificate public key not found");
-  return certDer.slice(item.start-2,item.end);
+  return certDer.slice(item.tagPos,item.end);
 }
 async function firestoreGet(path, token) {
   const r = await fetch(API + "/" + path,{headers:{authorization:"Bearer "+token}});

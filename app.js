@@ -29,6 +29,7 @@ async function fetchBossWorkspace(){
  return data;
 }
 let products = [], orders = [], staffMembers = [], categories = [], activeFilter = "all", toastTimer;
+let teamDirectory = [], selectedTeamStaffId = "";
 
 function toast(message) {
   const el = $("toast"); el.textContent = message; el.classList.add("show");
@@ -509,7 +510,7 @@ $("staffForm").addEventListener("submit",async event=>{event.preventDefault();$(
 
 
 /* Team directory, staff profiles and dedicated work-history page */
-let teamDirectory=[], selectedTeamStaffId="";
+/* teamDirectory is initialized with the global workspace state above. */
 const teamRoleNames={moderator:"Moderator",order_manager:"Order Manager",product_manager:"Product Manager",support_staff:"Support Staff",custom_staff:"Custom Staff"};
 const teamPermissionNames={"orders.create":"Order Entry","orders.view":"View Orders","orders.update":"Update Order Status","products.view":"View Products","products.manage":"Manage Products","users.view":"View Team"};
 function teamDate(value,withTime=false){

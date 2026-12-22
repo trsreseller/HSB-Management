@@ -377,7 +377,7 @@ document.querySelectorAll("[data-filter]").forEach(btn=>btn.addEventListener("cl
 }));
 $("refreshOrders").addEventListener("click",loadOrders);
 
-function printFilteredOrders(includeCustomerDetails){
+async function printFilteredOrders(includeCustomerDetails){
  const selected=getFilteredOrders();
  if(!selected.length){toast("There are no matching orders to print.");return;}
  const variantNames=[];
@@ -389,7 +389,9 @@ function printFilteredOrders(includeCustomerDetails){
  }));
  const columns=variantNames.length?variantNames:["Variant"];
  const parcelId=o=>o.courierBooking?.consignmentId||o.courierBooking?.parcelId||o.consignmentId||o.parcelId||o.courierBooking?.trackingCode||o.trackingCode||"—";
- const merchantId=o=>o.courierBooking?.merchantId||o.courierBooking?.merchantID||"—";
+ const merchantIdsByAccount={};
+ try{const merchantSnap=await getDocs(collection(db,"courierIntegrations"));merchantSnap.forEach(d=>{const data=d.data()||{};merchantIdsByAccount[d.id]=data.merchantId||"";});}catch(error){console.warn("Could not load courier Merchant IDs for printing:",error);}
+ const merchantId=o=>o.courierBooking?.merchantId||o.courierBooking?.merchantID||merchantIdsByAccount[o.courierBooking?.accountId]||"—";
  const customerDetails=o=>{
   const c=o.customer||{};
   const name=o.customerName||c.name||o.name||"—",phone=o.customerPhone||c.phone||o.phone||"—",address=o.customerAddress||c.address||o.address||"—",note=o.customerNote||c.note||o.note||"";
@@ -409,7 +411,7 @@ function printFilteredOrders(includeCustomerDetails){
    const note=item.note||item.itemNote||item.productNote||o.customerNote||o.customer?.note||o.note||"—";
    return '<tr><td class="image-cell">'+safeImage+'</td><td><b>'+esc(item.name||item.productName||"Product")+'</b>'+(sku?'<small>SKU: '+esc(sku)+'</small>':"")+'</td><td class="qty-cell">'+Number(item.quantity||1)+'</td>'+columns.map(name=>'<td>'+esc(variantMap[name]||"—")+'</td>').join("")+'<td>'+esc(note)+'</td><td>'+esc(merchantId(o))+'</td><td>'+esc(parcelId(o))+'</td></tr>';
   }).join("");
-  return '<section class="order-print-block"><div class="order-print-heading"><div><h2>Order #'+esc(o.orderNumber||o.id)+'</h2><p>'+esc(dateText(o.createdAt))+' &nbsp; | &nbsp; Staff: '+esc(orderStaffLabel(o))+' &nbsp; | &nbsp; Status: '+esc(o.status||"pending")+'</p></div><strong>Merchant ID: '+esc(merchantId(o))+'<br>Parcel ID: '+esc(parcelId(o))+'</strong></div>'+(includeCustomerDetails?customerDetails(o):"")+'<table><thead><tr><th>Product image</th><th>Product name / SKU</th><th>Qty</th>'+columns.map(name=>'<th>'+esc(name)+'</th>').join("")+'<th>Note</th><th>Merchant ID</th><th>Parcel ID</th></tr></thead><tbody>'+(rows||'<tr><td colspan="'+(5+columns.length)+'">No product items found.</td></tr>')+'</tbody></table></section>';
+  return '<section class="order-print-block"><div class="order-print-heading"><div><h2>Order #'+esc(o.orderNumber||o.id)+'</h2><p>'+esc(dateText(o.createdAt))+' &nbsp; | &nbsp; Staff: '+esc(orderStaffLabel(o))+' &nbsp; | &nbsp; Status: '+esc(o.status||"pending")+'</p></div><strong>Merchant ID: '+esc(merchantId(o))+'<br>Parcel ID: '+esc(parcelId(o))+'</strong></div>'+(includeCustomerDetails?customerDetails(o):"")+'<table><thead><tr><th>Product image</th><th>Product name / SKU</th><th>Qty</th>'+columns.map(name=>'<th>'+esc(name)+'</th>').join("")+'<th>Note</th><th>Merchant ID</th><th>Parcel ID</th></tr></thead><tbody>'+(rows||'<tr><td colspan="'+(6+columns.length)+'">No product items found.</td></tr>')+'</tbody></table></section>';
  }).join("");
  const printWindow=window.open("","_blank","width=1200,height=800");
  if(!printWindow){toast("Allow pop-ups to print the order sheet.");return;}

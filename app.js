@@ -35,6 +35,8 @@ const courierFields = ["merchantId","apiKey","appSecret"];
 const permissionLabels={"orders.create":"Order Entry","orders.view":"View all orders","orders.update":"Update order status","products.view":"View products","products.manage":"Manage products","users.view":"View team members"};
 const rolePermissions={moderator:["orders.create","products.view"],order_manager:["orders.create","orders.view","orders.update","products.view"],product_manager:["products.view","products.manage"],support_staff:["orders.view","products.view"],custom_staff:["orders.create"]};
 const roleNames={moderator:"Moderator",order_manager:"Order Manager",product_manager:"Product Manager",support_staff:"Support Staff",custom_staff:"Custom Staff"};
+const teamRoleNames={moderator:"Moderator",order_manager:"Order Manager",product_manager:"Product Manager",support_staff:"Support Staff",custom_staff:"Custom Staff"};
+const teamPermissionNames={"orders.create":"Order Entry","orders.view":"View Orders","orders.update":"Update Order Status","products.view":"View Products","products.manage":"Manage Products","users.view":"View Team"};
 
 
 
@@ -515,8 +517,7 @@ $("staffForm").addEventListener("submit",async event=>{event.preventDefault();$(
 
 /* Team directory, staff profiles and dedicated work-history page */
 /* teamDirectory is initialized with the global workspace state above. */
-const teamRoleNames={moderator:"Moderator",order_manager:"Order Manager",product_manager:"Product Manager",support_staff:"Support Staff",custom_staff:"Custom Staff"};
-const teamPermissionNames={"orders.create":"Order Entry","orders.view":"View Orders","orders.update":"Update Order Status","products.view":"View Products","products.manage":"Manage Products","users.view":"View Team"};
+
 function teamDate(value,withTime=false){
  if(!value)return "—";
  const d=value.toDate?value.toDate():new Date(value);

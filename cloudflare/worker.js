@@ -174,7 +174,7 @@ async function handle(request, env) {
     if(order.staffUid!==claims.sub && order.moderatorUid!==claims.sub) return json({error:"You can only book your own orders"},403,cors);
     if(order.courierBooking?.consignmentId) return json({error:"This order has already been booked",booking:order.courierBooking},409,cors);
     if(!order.customerName || !order.customerPhone || !order.customerAddress || !Array.isArray(order.items)) return json({error:"Order is missing required delivery details"},400,cors);
-    const booking={status:"processing",provider:"Steadfast",accountId,accountName:account.accountName||"",requestedAt:new Date().toISOString()};
+    const booking={status:"processing",provider:"Steadfast",accountId,accountName:account.accountName||"",merchantId:account.merchantId||"",requestedAt:new Date().toISOString()};
     await firestorePatch("orders/"+orderId,booking,token,orderDoc.updateTime);
     const description=order.items.map(it=>[it.name||it.productName,it.variant,it.quantity?"Qty "+it.quantity:""].filter(Boolean).join(" - ")).join(", ").slice(0,240);
     const rawPhone=String(order.customerPhone||"").replace(/\D/g,"");

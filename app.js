@@ -34,7 +34,7 @@ function dateText(value) {
 function esc(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
-const adminPageFiles={dashboard:"index.html",products:"products.html",productForm:"add-product.html",orders:"orders.html",orderDetail:"order-details.html",users:"users.html",couriers:"courier-integrations.html"};
+const adminPageFiles={dashboard:"index.html",team:"index.html",staffProfile:"index.html",staffHistory:"index.html",products:"products.html",productForm:"add-product.html",orders:"orders.html",orderDetail:"order-details.html",users:"users.html",couriers:"courier-integrations.html"};
 function currentAdminFile(){return location.pathname.split("/").pop()||"index.html";}
 function showPage(page) {
   const target=adminPageFiles[page]||"index.html";
@@ -47,6 +47,9 @@ function showPage(page) {
   if(page==="orders") renderOrders();
   if(page==="users") loadStaff();
   if(page==="couriers") loadCourierAccounts();
+  if(page==="team") loadTeamDirectory();
+  if(page==="staffProfile") renderStaffProfile();
+  if(page==="staffHistory") renderStaffHistory();
 }
 document.querySelectorAll("[data-page]").forEach(el=>el.addEventListener("click",()=>showPage(el.dataset.page)));
 document.querySelectorAll("[data-goto]").forEach(el=>el.addEventListener("click",()=>showPage(el.dataset.goto)));
@@ -367,6 +370,62 @@ async function toggleStaff(uid){const member=staffMembers.find(item=>item.id===u
 $("refreshStaff").addEventListener("click",loadStaff);
 $("staffForm").addEventListener("submit",async event=>{event.preventDefault();$("staffFormError").textContent="";const uid=$("staffUid").value,name=$("staffName").value.trim(),email=$("staffEmail").value.trim().toLowerCase(),password=$("staffPassword").value,role=$("staffRole").value,permissions=selectedPermissions(),courierAccountIds=selectedStaffCourierIds();if(!name||!email||!role||permissions.length===0){$("staffFormError").textContent="Enter the name, email, role and at least one permission.";return;}if(!uid&&password.length<6){$("staffFormError").textContent="Password must contain at least 6 characters.";return;}const button=$("saveStaffBtn");button.disabled=true;button.textContent=uid?"Saving…":"Creating account…";try{if(uid){await updateDoc(doc(db,"users",uid),{name,role,permissions,courierAccountIds,updatedAt:serverTimestamp()});toast("Staff permissions updated.");resetStaffForm();await loadStaff();}else{const staffApp=getApps().some(item=>item.name==="hsb-staff-provisioning")?getApp("hsb-staff-provisioning"):initializeApp(firebaseConfig,"hsb-staff-provisioning");const staffAuth=getAuth(staffApp);const credential=await createUserWithEmailAndPassword(staffAuth,email,password);try{await setDoc(doc(db,"users",credential.user.uid),{name,email,role,permissions,courierAccountIds,active:true,createdAt:serverTimestamp(),createdBy:auth.currentUser?.uid||""});}finally{await signOut(staffAuth);}toast("Staff account created successfully.");resetStaffForm();await loadStaff();}}catch(error){console.error("Staff save:",error);const message=error.code==="auth/email-already-in-use"?"This email already has a Firebase login account.":error.code==="auth/weak-password"?"Password is too weak. Use at least 6 characters.":error.code==="permission-denied"?"Firestore blocked this action. Boss access to create/update users must be allowed in Firestore Rules.":(error.message||"Could not save staff member.");$("staffFormError").textContent=message;}finally{button.disabled=false;if(!$("staffUid").value)button.textContent="Create staff account";else button.textContent="Save changes";}});
 
+
+
+/* Team directory, staff profiles and dedicated work-history page */
+let teamDirectory=[], selectedTeamStaffId="";
+const teamRoleNames={moderator:"Moderator",order_manager:"Order Manager",product_manager:"Product Manager",support_staff:"Support Staff",custom_staff:"Custom Staff"};
+const teamPermissionNames={"orders.create":"Order Entry","orders.view":"View Orders","orders.update":"Update Order Status","products.view":"View Products","products.manage":"Manage Products","users.view":"View Team"};
+function teamDate(value,withTime=false){
+ if(!value)return "—";
+ const d=value.toDate?value.toDate():new Date(value);
+ return Number.isNaN(d.getTime())?"—":d.toLocaleString("en-GB",withTime?{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}:{day:"2-digit",month:"short",year:"numeric"});
+}
+function teamOrdersFor(uid){return orders.filter(o=>o.staffUid===uid||o.moderatorUid===uid).sort((a,b)=>(b.createdAt?.toMillis?.()||new Date(b.createdAt||0).getTime())-(a.createdAt?.toMillis?.()||new Date(a.createdAt||0).getTime()));}
+async function loadTeamDirectory(){
+ const body=$("teamTable");if(!body)return;
+ body.innerHTML='<tr><td colspan="6" class="table-empty">Loading team members…</td></tr>';
+ try{
+  const snap=await getDocs(collection(db,"users"));
+  teamDirectory=snap.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.role!=="boss").sort((a,b)=>{
+   const at=a.createdAt?.toMillis?.()||new Date(a.createdAt||0).getTime(),bt=b.createdAt?.toMillis?.()||new Date(b.createdAt||0).getTime();
+   return at-bt||(a.name||"").localeCompare(b.name||"");
+  });
+  renderTeamDirectory();
+ }catch(error){console.error("Team directory:",error);body.innerHTML='<tr><td colspan="6" class="table-empty">Could not load team members. Check Firestore Rules.</td></tr>';}
+}
+function renderTeamDirectory(){
+ const body=$("teamTable");if(!body)return;
+ $("teamCountText").textContent=teamDirectory.length+" team member"+(teamDirectory.length===1?"":"s");
+ body.innerHTML=teamDirectory.length?teamDirectory.map((m,index)=>{
+  const count=teamOrdersFor(m.id).length;
+  return '<tr><td><strong>#'+(index+1)+'</strong></td><td><button type="button" class="team-person-link" data-team-profile="'+esc(m.id)+'"><strong>'+esc(m.name||"Unnamed staff")+'</strong><small>'+esc(m.email||"")+'</small></button></td><td>'+esc(teamRoleNames[m.role]||m.role||"Staff")+'</td><td><span class="status-pill '+(m.active===true?"confirmed":"cancelled")+'">'+(m.active===true?"Active":"Inactive")+'</span></td><td>'+count+'</td><td><button type="button" class="row-actions" data-team-profile="'+esc(m.id)+'">View profile →</button></td></tr>';
+ }).join(""):'<tr><td colspan="6" class="table-empty">No staff members found.</td></tr>';
+ body.querySelectorAll("[data-team-profile]").forEach(btn=>btn.addEventListener("click",()=>{selectedTeamStaffId=btn.dataset.teamProfile;showPage("staffProfile");}));
+}
+function selectedTeamStaff(){return teamDirectory.find(m=>m.id===selectedTeamStaffId);}
+function renderStaffProfile(){
+ const target=$("staffProfileContent"),member=selectedTeamStaff();if(!target)return;
+ if(!member){target.innerHTML='<div class="empty-state">Staff profile not found. <button class="btn btn-soft" data-team-back>Back to Team Name</button></div>';return;}
+ const history=teamOrdersFor(member.id),total=history.reduce((sum,o)=>sum+Number(o.total||o.totalAmount||0),0);
+ const permissions=(member.permissions||[]).map(p=>teamPermissionNames[p]||p);
+ const assigned=(member.courierAccountIds||[]).map(id=>staffCourierAccounts.find(a=>a.id===id)?.accountName||id);
+ const fields=[["Full name",member.name],["Email address",member.email],["Role",teamRoleNames[member.role]||member.role],["Account status",member.active===true?"Active":"Inactive"],["Staff UID",member.id],["Created date",teamDate(member.createdAt,true)],["Created by",member.createdBy||"—"],["Last updated",teamDate(member.updatedAt,true)]];
+ target.innerHTML='<div class="team-profile-heading"><div class="team-profile-avatar">'+esc((member.name||"S").trim().charAt(0).toUpperCase())+'</div><div><h2>'+esc(member.name||"Unnamed staff")+'</h2><p>'+esc(member.email||"")+'</p><span class="status-pill '+(member.active===true?"confirmed":"cancelled")+'">'+(member.active===true?"Active":"Inactive")+'</span></div></div><div class="team-stat-grid"><article><small>Total orders submitted</small><strong>'+history.length+'</strong></article><article><small>Total order value</small><strong>'+money(total)+'</strong></article><article><small>Permissions assigned</small><strong>'+permissions.length+'</strong></article></div><div class="team-profile-section"><h3>Personal & account information</h3><div class="team-info-grid">'+fields.map(([label,value])=>'<div class="team-info-cell"><small>'+esc(label)+'</small><strong>'+esc(value||"—")+'</strong></div>').join("")+'</div></div><div class="team-profile-section"><h3>Permissions</h3><div class="team-tag-list">'+(permissions.length?permissions.map(p=>'<span>'+esc(p)+'</span>').join(""):'<span>No permissions assigned</span>')+'</div></div><div class="team-profile-section"><h3>Assigned courier accounts</h3><div class="team-tag-list">'+(assigned.length?assigned.map(p=>'<span>'+esc(p)+'</span>').join(""):'<span>No courier accounts assigned</span>')+'</div></div><div class="team-profile-actions"><button class="btn btn-soft" type="button" data-team-back>← Team Name</button><button class="btn btn-primary" type="button" data-team-history="'+esc(member.id)+'">View complete work history →</button></div>';
+ target.querySelector("[data-team-back]")?.addEventListener("click",()=>showPage("team"));
+ target.querySelector("[data-team-history]")?.addEventListener("click",()=>showPage("staffHistory"));
+}
+function renderStaffHistory(){
+ const member=selectedTeamStaff(),target=$("staffHistoryContent");if(!target)return;
+ if(!member){target.innerHTML='<div class="empty-state">Select a staff member from Team Name first.</div>';return;}
+ const history=teamOrdersFor(member.id);
+ target.innerHTML='<div class="team-history-heading"><div><h2>'+esc(member.name||"Staff")+'</h2><p>'+esc(member.email||"")+' · '+history.length+' recorded order(s)</p></div><button type="button" class="btn btn-soft" data-profile-back>← Staff profile</button></div><div class="team-history-list">'+(history.length?history.map(o=>{
+  const customer=o.customerName||o.customer?.name||o.name||"Customer",status=(o.status||"pending").toLowerCase();
+  return '<article class="team-history-card"><div class="team-history-card-top"><div><strong>Order '+esc(o.orderNumber||o.id.slice(0,10))+'</strong><small>'+teamDate(o.createdAt,true)+'</small></div><span class="status-pill '+(status==="cancelled"?"cancelled":status==="confirmed"||status==="delivered"?"confirmed":"pending")+'">'+esc(status)+'</span></div><div class="team-history-meta"><span>Customer: <strong>'+esc(customer)+'</strong></span><span>Phone: <strong>'+esc(o.customerPhone||o.phone||"—")+'</strong></span><span>Items: <strong>'+(Array.isArray(o.items)?o.items.length:0)+'</strong></span><span>Total: <strong>'+money(o.total||o.totalAmount)+'</strong></span></div><button type="button" class="row-actions" data-history-order="'+esc(o.id)+'">Open order details →</button></article>';
+ }).join(""):'<div class="empty-state">No order activity has been recorded for this staff member yet.</div>')+'</div>';
+ target.querySelector("[data-profile-back]")?.addEventListener("click",()=>showPage("staffProfile"));
+ target.querySelectorAll("[data-history-order]").forEach(btn=>btn.addEventListener("click",()=>{location.href="order-details.html?order="+encodeURIComponent(btn.dataset.historyOrder);}));
+}
 
 /* Courier account management: multiple accounts per provider */
 let courierAccounts=[];

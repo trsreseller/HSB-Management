@@ -378,13 +378,14 @@ function getFilteredOrders(){
 function renderOrders(){
  const staffId=$("orderStaffFilter")?.value||"",categoryId=$("orderCategoryFilter")?.value||"",from=$("orderDateFrom")?.value||"",to=$("orderDateTo")?.value||"";
  const filtered=getFilteredOrders();
- $("orderCountText").textContent="Showing "+filtered.length+" of "+orders.length+" orders";
- $("orderFilterSummary").textContent="Showing "+filtered.length+" of "+orders.length+" orders"+(staffId?" · Staff: "+(staffMembers.find(m=>m.id===staffId)?.name||"Selected"):"")+(categoryId?" · Category: "+(categories.find(c=>c.id===categoryId)?.name||"Selected"):"")+(from?" · From: "+from:"")+(to?" · To: "+to:"");
- $("ordersTable").innerHTML=filtered.length?filtered.map(o=>{
+ const countEl=$("orderCountText");if(countEl)countEl.textContent="Showing "+filtered.length+" of "+orders.length+" orders";
+ const summaryEl=$("orderFilterSummary");if(summaryEl)summaryEl.textContent="Showing "+filtered.length+" of "+orders.length+" orders"+(staffId?" · Staff: "+(staffMembers.find(m=>m.id===staffId)?.name||"Selected"):"")+(categoryId?" · Category: "+(categories.find(c=>c.id===categoryId)?.name||"Selected"):"")+(from?" · From: "+from:"")+(to?" · To: "+to:"");
+ const tableEl=$("ordersTable");if(!tableEl)return;
+ tableEl.innerHTML=filtered.length?filtered.map(o=>{
   const c=o.customer||{},name=o.customerName||c.name||o.name||"Customer",phone=o.customerPhone||c.phone||o.phone||"—",status=(o.status||"pending").toLowerCase(),count=Array.isArray(o.items)?o.items.length:0;
   return '<tr><td><strong>#'+esc(o.orderNumber||o.id.slice(0,8))+'</strong><small style="display:block;color:#9aa4b2;margin-top:4px">'+dateText(o.createdAt)+'</small></td><td><strong>'+esc(name)+'</strong><small style="display:block;color:#9aa4b2;margin-top:4px">'+esc(phone)+'</small></td><td>'+esc(orderStaffLabel(o))+'</td><td>'+count+' item(s)</td><td><strong>'+money(o.total||o.totalAmount)+'</strong></td><td><span class="status-pill '+(status==="confirmed"||status==="delivered"?"confirmed":status==="cancelled"?"cancelled":"")+'">'+esc(status)+'</span></td><td><button class="row-actions" data-view-order="'+esc(o.id)+'">View</button></td></tr>';
  }).join(""):'<tr><td colspan="7" class="table-empty">No orders match the selected filters.</td></tr>';
- $("ordersTable").querySelectorAll("[data-view-order]").forEach(b=>b.addEventListener("click",()=>openOrder(b.dataset.viewOrder)));
+ tableEl.querySelectorAll("[data-view-order]").forEach(b=>b.addEventListener("click",()=>openOrder(b.dataset.viewOrder)));
 }
 $("orderSearch").addEventListener("input",renderOrders);
 ["orderStaffFilter","orderCategoryFilter","orderDateFrom","orderDateTo"].forEach(id=>$(id)?.addEventListener("change",renderOrders));

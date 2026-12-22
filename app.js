@@ -30,6 +30,8 @@ async function fetchBossWorkspace(){
 }
 let products = [], orders = [], staffMembers = [], categories = [], activeFilter = "all", toastTimer;
 let teamDirectory = [], selectedTeamStaffId = "";
+let courierAccounts = [], staffCourierAccounts = [];
+const courierFields = ["merchantId","apiKey","appSecret"];
 
 function toast(message) {
   const el = $("toast"); el.textContent = message; el.classList.add("show");
@@ -468,7 +470,7 @@ $("staffRole").addEventListener("change",()=>setPermissionChecks(rolePermissions
 function resetStaffForm(){$("staffForm").reset();$("staffUid").value="";renderStaffCourierAccess([]);$("staffEmail").disabled=false;$("staffPassword").required=true;$("passwordRequired").hidden=false;$("staffPasswordHint").textContent="Staff member will use this password to sign in. Share it securely.";$("staffFormTitle").textContent="Add staff member";$("saveStaffBtn").textContent="Create staff account";$("cancelStaffEdit").hidden=true;$("staffFormError").textContent="";setPermissionChecks(rolePermissions.moderator);}
 $("cancelStaffEdit").addEventListener("click",resetStaffForm);
 function editStaff(uid){const member=staffMembers.find(item=>item.id===uid);if(!member)return;$("staffUid").value=uid;$("staffName").value=member.name||"";$("staffEmail").value=member.email||"";$("staffEmail").disabled=true;$("staffPassword").value="";$("staffPassword").required=false;$("passwordRequired").hidden=true;$("staffPasswordHint").textContent="Leave blank. Password changes are handled separately by the account owner.";$("staffRole").value=member.role||"moderator";setPermissionChecks(Array.isArray(member.permissions)?member.permissions:(rolePermissions[member.role]||[]));renderStaffCourierAccess(member.courierAccountIds||[]);$("staffFormTitle").textContent="Edit staff permissions";$("saveStaffBtn").textContent="Save changes";$("cancelStaffEdit").hidden=false;$("staffFormError").textContent="";showPage("users");window.scrollTo({top:0,behavior:"smooth"});}
-let staffCourierAccounts=[];
+/* staffCourierAccounts is initialized with global workspace state above. */
 function renderStaffCourierAccess(selected=[]){const wrap=$("staffCourierAccess");if(!wrap)return;const ids=Array.isArray(selected)?selected:[];wrap.innerHTML=staffCourierAccounts.length?staffCourierAccounts.map(a=>'<label class="staff-courier-option"><input type="checkbox" value="'+esc(a.id)+'"'+(ids.includes(a.id)?" checked":"")+(!a.enabled?" disabled":"")+'><span><strong>'+esc(a.accountName||a.provider||"Courier account")+'</strong><small>'+esc(a.provider||"Courier")+(a.enabled?" · Enabled":" · Disabled")+'</small></span></label>').join(""):'<div class="empty-state compact">No enabled courier accounts found. Add or enable accounts from Courier Integration first.</div>';}
 function selectedStaffCourierIds(){return [...document.querySelectorAll("#staffCourierAccess input[type=checkbox]:checked")].map(input=>input.value);}
 async function loadStaff(){
@@ -593,8 +595,7 @@ function renderStaffHistory(){
 }
 
 /* Courier account management: multiple accounts per provider */
-let courierAccounts=[];
-const courierFields=["merchantId","apiKey","appSecret"];
+/* courierAccounts and courierFields are initialized with global workspace state above. */
 function resetCourierForm(){
   $("courierForm").reset();$("courierEditId").value="";$("courierEnabled").checked=true;$("courierCustomProviderWrap").hidden=true;$("courierCustomProvider").required=false;
   $("courierFormTitle").textContent="Add courier account";$("saveCourierBtn").textContent="Save courier account";

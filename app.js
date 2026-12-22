@@ -402,7 +402,10 @@ function renderTeamDirectory(){
  $("teamCountText").textContent=teamDirectory.length+" team member"+(teamDirectory.length===1?"":"s");
  body.innerHTML=teamDirectory.length?teamDirectory.map((m,index)=>{
   const count=teamOrdersFor(m.id).length;
-  return '<tr><td><strong>#'+(index+1)+'</strong></td><td><button type="button" class="team-person-link" data-team-profile="'+esc(m.id)+'"><strong>'+esc(m.name||"Unnamed staff")+'</strong><small>'+esc(m.email||"")+'</small></button></td><td>'+esc(teamRoleNames[m.role]||m.role||"Staff")+'</td><td><span class="status-pill '+(m.active===true?"confirmed":"cancelled")+'">'+(m.active===true?"Active":"Inactive")+'</span></td><td>'+count+'</td><td><button type="button" class="row-actions" data-team-profile="'+esc(m.id)+'">View profile →</button></td></tr>';
+  const photo=m.profilePictureUrl||m.photoURL||"";
+  const initial=(m.name||"S").trim().charAt(0).toUpperCase()||"S";
+  const avatar=photo?'<span class="team-list-avatar"><img src="'+esc(photo)+'" alt="'+esc(m.name||"Staff")+' profile picture" loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'"><span class="team-list-avatar-fallback" style="display:none">'+esc(initial)+'</span></span>':'<span class="team-list-avatar"><span class="team-list-avatar-fallback">'+esc(initial)+'</span></span>';
+  return '<tr><td><strong>#'+(index+1)+'</strong></td><td><button type="button" class="team-person-link" data-team-profile="'+esc(m.id)+'"><span class="team-person-identity">'+avatar+'<span class="team-person-copy"><strong>'+esc(m.name||"Unnamed staff")+'</strong><small>'+esc(m.email||"")+'</small></span></span></button></td><td>'+esc(teamRoleNames[m.role]||m.role||"Staff")+'</td><td><span class="status-pill '+(m.active===true?"confirmed":"cancelled")+'">'+(m.active===true?"Active":"Inactive")+'</span></td><td>'+count+'</td><td><button type="button" class="row-actions" data-team-profile="'+esc(m.id)+'">View profile →</button></td></tr>';
  }).join(""):'<tr><td colspan="6" class="table-empty">No staff members found.</td></tr>';
  body.querySelectorAll("[data-team-profile]").forEach(btn=>btn.addEventListener("click",()=>{selectedTeamStaffId=btn.dataset.teamProfile;showPage("staffProfile");}));
 }

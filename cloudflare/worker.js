@@ -126,7 +126,7 @@ async function handle(request, env) {
   const cors=ALLOWED_ORIGINS.has(origin)?origin:"";
   const url=new URL(request.url);
   if(url.pathname==="/health" && request.method==="GET") return json({ok:true,service:"hsb-steadfast-api"},200,cors);
-  if(!["/accounts","/book"].includes(url.pathname)) return json({error:"Not found"},404,cors);
+  if(!["/accounts","/book","/status"].includes(url.pathname)) return json({error:"Not found"},404,cors);
   const auth=request.headers.get("Authorization")||"";
   if(!auth.startsWith("Bearer ")) return json({error:"Please sign in again"},401,cors);
   let claims;
@@ -136,10 +136,29 @@ async function handle(request, env) {
     const userDoc=await firestoreGet("users/"+claims.sub,token);
     if(!userDoc) return json({error:"Staff profile not found"},403,cors);
     const user=decodeDoc(userDoc);
-    if(user.active!==true || user.role==="boss" || !Array.isArray(user.permissions) || !user.permissions.includes("orders.create")) return json({error:"Order Entry permission required"},403,cors);
+    if(user.active!==true || user.role==="boss" || !Array.isArray(user.permissions) || !["orders.create","orders.view","orders.update"].some(p=>user.permissions.includes(p))) return json({error:"Active staff order access is required"},403,cors);
     const assigned=Array.isArray(user.courierAccountIds)?user.courierAccountIds:[];
     if(url.pathname==="/accounts" && request.method==="GET") return json({accounts:await listCourierAccounts(token,assigned)},200,cors);
-    if(request.method!=="POST") return json({error:"Method not allowed"},405,cors);
+    if(url.pathname==="/status" && request.method==="GET") {
+      const orderId=String(url.searchParams.get("orderId")||"").trim();
+      if(!orderId) return json({error:"Order ID is required"},400,cors);
+      const orderDoc=await firestoreGet("orders/"+orderId,token);
+      if(!orderDoc) return json({error:"Order not found"},404,cors);
+      const order=decodeDoc(orderDoc),booking=order.courierBooking||{};
+      if(order.staffUid!==claims.sub && order.moderatorUid!==claims.sub) return json({error:"You can only check your own orders"},403,cors);
+      if(!booking.consignmentId || !assigned.includes(booking.accountId)) return json({error:"No accessible Steadfast booking was found for this order"},404,cors);
+      const accountDoc=await firestoreGet("courierIntegrations/"+booking.accountId,token);
+      if(!accountDoc) return json({error:"Courier account not found"},404,cors);
+      const account=decodeDoc(accountDoc);
+      if(account.enabled!==true || !account.apiKey || !account.appSecret) return json({error:"Assigned courier account is disabled or credentials are incomplete"},400,cors);
+      const sr=await fetch("https://portal.packzy.com/api/v1/status_by_cid/"+encodeURIComponent(booking.consignmentId),{headers:{"api-key":account.apiKey,"secret-key":account.appSecret,"accept":"application/json"}});
+      const sd=await sr.json();
+      if(!sr.ok || !sd.delivery_status) throw new Error(sd.message||"Could not retrieve Steadfast delivery status");
+      const updated={...booking,courierStatus:String(sd.delivery_status),statusCheckedAt:new Date().toISOString()};
+      await firestorePatch("orders/"+orderId,updated,token);
+      return json({success:true,booking:updated},200,cors);
+    }
+    if(request.method!=="POST" || url.pathname!=="/book") return json({error:"Method not allowed"},405,cors);
     const body=await request.json();
     const orderId=String(body.orderId||"").trim(),accountId=String(body.accountId||"").trim();
     if(!orderId||!accountId||!assigned.includes(accountId)) return json({error:"This courier account is not assigned to your staff profile"},403,cors);
@@ -156,7 +175,12 @@ async function handle(request, env) {
     const booking={status:"processing",provider:"Steadfast",accountId,accountName:account.accountName||"",requestedAt:new Date().toISOString()};
     await firestorePatch("orders/"+orderId,booking,token,orderDoc.updateTime);
     const description=order.items.map(it=>[it.name||it.productName,it.variant,it.quantity?"Qty "+it.quantity:""].filter(Boolean).join(" - ")).join(", ").slice(0,240);
-    const payload={invoice:String(order.orderNumber||orderId).slice(0,50),recipient_name:String(order.customerName).slice(0,100),recipient_phone:String(order.customerPhone).replace(/\s/g,""),recipient_address:String(order.customerAddress).slice(0,250),cod_amount:Number(order.total??order.totalAmount??0),item_description:description,note:String(order.customer?.note||"").slice(0,200)};
+    const rawPhone=String(order.customerPhone||"").replace(/\D/g,"");
+    const phone=rawPhone.startsWith("880") && rawPhone.length===13 ? "0"+rawPhone.slice(3) : rawPhone;
+    const cod=Number(order.total??order.totalAmount??0);
+    if(!/^01[3-9]\d{8}$/.test(phone)) { await firestorePatch("orders/"+orderId,{...booking,status:"failed",error:"Customer phone must be a valid 11-digit Bangladesh mobile number",failedAt:new Date().toISOString()},token); return json({error:"Customer phone must be a valid 11-digit Bangladesh mobile number"},400,cors); }
+    if(!Number.isFinite(cod)||cod<0) { await firestorePatch("orders/"+orderId,{...booking,status:"failed",error:"Invalid cash-on-delivery amount",failedAt:new Date().toISOString()},token); return json({error:"Invalid cash-on-delivery amount"},400,cors); }
+    const payload={invoice:String(order.orderNumber||orderId).slice(0,50),recipient_name:String(order.customerName).slice(0,100),recipient_phone:phone,recipient_address:String(order.customerAddress).slice(0,250),cod_amount:cod,item_description:description,note:String(order.customer?.note||"").slice(0,200),delivery_type:0,item_quantity:order.items.reduce((sum,it)=>sum+Math.max(1,Number(it.quantity)||1),0)};
     let courierResponse;
     try {
       const r=await fetch("https://portal.packzy.com/api/v1/create_order",{method:"POST",headers:{"api-key":account.apiKey,"secret-key":account.appSecret,"content-type":"application/json","accept":"application/json"},body:JSON.stringify(payload)});

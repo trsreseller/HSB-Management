@@ -370,7 +370,7 @@ $("staffForm").addEventListener("submit",async event=>{event.preventDefault();$(
 
 /* Courier account management: multiple accounts per provider */
 let courierAccounts=[];
-const courierFields=["merchantId","merchantEmail","password","apiKey","appSecret","clientId","clientSecret","accessToken","baseUrl","notes"];
+const courierFields=["apiKey","appSecret"];
 function resetCourierForm(){
   $("courierForm").reset();$("courierEditId").value="";$("courierEnabled").checked=true;$("courierCustomProviderWrap").hidden=true;$("courierCustomProvider").required=false;
   $("courierFormTitle").textContent="Add courier account";$("saveCourierBtn").textContent="Save courier account";
@@ -396,7 +396,7 @@ function renderCourierAccounts(){
   if(!courierAccounts.length){$("courierAccountsList").innerHTML='<div class="empty-state">No courier accounts added yet. Add your first account using the form.</div>';return;}
   $("courierAccountsList").innerHTML=courierAccounts.map(a=>{
     const fields=courierFields.filter(k=>String(a[k]||"").trim()).length;
-    return '<article class="courier-account-card"><div class="courier-account-top"><div><span class="courier-provider">'+esc(a.provider||"Courier")+'</span><h3>'+esc(a.accountName||"Unnamed account")+'</h3><small>'+esc(a.merchantEmail||a.merchantId||"No merchant ID/email")+'</small></div><span class="status-pill '+(a.enabled?"confirmed":"cancelled")+'">'+(a.enabled?"Enabled":"Disabled")+'</span></div><div class="courier-account-meta"><span>'+fields+' credential field'+(fields===1?"":"s")+' saved</span><span>Account ID: '+esc(a.id.slice(0,8))+'…</span></div><div class="courier-account-actions"><button type="button" class="btn btn-soft" data-edit-courier="'+esc(a.id)+'">Edit account</button><button type="button" class="btn btn-soft" data-toggle-courier="'+esc(a.id)+'">'+(a.enabled?"Disable":"Enable")+'</button><button type="button" class="btn btn-danger-soft" data-delete-courier="'+esc(a.id)+'">Remove</button></div></article>';
+    return '<article class="courier-account-card"><div class="courier-account-top"><div><span class="courier-provider">'+esc(a.provider||"Courier")+'</span><h3>'+esc(a.accountName||"Unnamed account")+'</h3><small>'+"API credentials saved"+'</small></div><span class="status-pill '+(a.enabled?"confirmed":"cancelled")+'">'+(a.enabled?"Enabled":"Disabled")+'</span></div><div class="courier-account-meta"><span>'+fields+' credential field'+(fields===1?"":"s")+' saved</span><span>Account ID: '+esc(a.id.slice(0,8))+'…</span></div><div class="courier-account-actions"><button type="button" class="btn btn-soft" data-edit-courier="'+esc(a.id)+'">Edit account</button><button type="button" class="btn btn-soft" data-toggle-courier="'+esc(a.id)+'">'+(a.enabled?"Disable":"Enable")+'</button><button type="button" class="btn btn-danger-soft" data-delete-courier="'+esc(a.id)+'">Remove</button></div></article>';
   }).join("");
 }
 function editCourierAccount(id){

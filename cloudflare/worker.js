@@ -16,7 +16,7 @@ function json(data, status = 200, origin = "") {
       "content-type": "application/json; charset=utf-8",
       "cache-control": "no-store",
       "access-control-allow-origin": origin,
-      "access-control-allow-methods": "GET, POST, OPTIONS",
+      "access-control-allow-methods": "GET, POST, PATCH, DELETE, OPTIONS",
       "access-control-allow-headers": "Authorization, Content-Type",
       "vary": "Origin"
     }
@@ -143,7 +143,7 @@ async function handle(request, env) {
   const cors=ALLOWED_ORIGINS.has(origin)?origin:"";
   const url=new URL(request.url);
   if(url.pathname==="/health" && request.method==="GET") return json({ok:true,service:"hsb-steadfast-api"},200,cors);
-  if(!["/accounts","/book","/status","/admin/workspace"].includes(url.pathname)) return json({error:"Not found"},404,cors);
+  if(!["/accounts","/book","/status","/admin/workspace","/admin/courier-accounts"].includes(url.pathname)) return json({error:"Not found"},404,cors);
   const auth=request.headers.get("Authorization")||"";
   if(!auth.startsWith("Bearer ")) return json({error:"Please sign in again"},401,cors);
   let claims;
@@ -157,6 +157,36 @@ async function handle(request, env) {
       if(claims.sub!=="5RIWtGLhz1ayeR2Fpgyx28XnVIA3" || user.role!=="boss" || user.active!==true) return json({error:"Boss access required"},403,cors);
       const [staff,courierAccounts,orders]=await Promise.all([firestoreList("users",token),firestoreList("courierIntegrations",token),firestoreList("orders",token)]);
       return json({staff:staff.filter(member=>member.id!==claims.sub),courierAccounts,orders},200,cors);
+    }
+    if(url.pathname==="/admin/courier-accounts") {
+      if(claims.sub!=="5RIWtGLhz1ayeR2Fpgyx28XnVIA3" || user.role!=="boss" || user.active!==true) return json({error:"Boss access required"},403,cors);
+      const collectionUrl=API+"/courierIntegrations";
+      if(request.method==="POST") {
+        const body=await request.json();
+        const fields={provider:String(body.provider||""),accountName:String(body.accountName||""),enabled:body.enabled===true,merchantId:String(body.merchantId||""),apiKey:String(body.apiKey||""),appSecret:String(body.appSecret||""),createdBy:claims.sub,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
+        if(!fields.provider||!fields.accountName) return json({error:"Provider and account name are required"},400,cors);
+        const r=await fetch(collectionUrl,{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({fields:fsMap(fields)})});
+        const d=await r.json();if(!r.ok)throw new Error(d.error?.message||"Could not create courier account");
+        return json({account:{id:d.name.split("/").pop(),...fields}},201,cors);
+      }
+      const id=String(url.searchParams.get("id")||"").trim();
+      if(!id||id.includes("/"))return json({error:"Valid courier account ID is required"},400,cors);
+      const docUrl=collectionUrl+"/"+encodeURIComponent(id);
+      if(request.method==="PATCH") {
+        const body=await request.json(),fields={};
+        for(const key of ["provider","accountName","enabled","merchantId","apiKey","appSecret"])if(key in body)fields[key]=key==="enabled"?body[key]===true:String(body[key]??"");
+        fields.updatedAt=new Date().toISOString();
+        const target=new URL(docUrl);for(const key of Object.keys(fields))target.searchParams.append("updateMask.fieldPaths",key);
+        const r=await fetch(target,{method:"PATCH",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({fields:fsMap(fields)})});
+        const d=await r.json();if(!r.ok)throw new Error(d.error?.message||"Could not update courier account");
+        return json({success:true},200,cors);
+      }
+      if(request.method==="DELETE") {
+        const r=await fetch(docUrl,{method:"DELETE",headers:{authorization:"Bearer "+token}});
+        if(!r.ok){const d=await r.json();throw new Error(d.error?.message||"Could not delete courier account");}
+        return json({success:true},200,cors);
+      }
+      return json({error:"Method not allowed"},405,cors);
     }
     if(user.active!==true || user.role==="boss" || !Array.isArray(user.permissions) || !["orders.create","orders.view","orders.update"].some(p=>user.permissions.includes(p))) return json({error:"Active staff order access is required"},403,cors);
     const assigned=Array.isArray(user.courierAccountIds)?user.courierAccountIds:[];

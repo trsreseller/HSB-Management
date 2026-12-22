@@ -359,6 +359,7 @@ function getFilteredOrders(){
  return filtered;
 }
 function renderOrders(){
+ const staffId=$("orderStaffFilter")?.value||"",categoryId=$("orderCategoryFilter")?.value||"",from=$("orderDateFrom")?.value||"",to=$("orderDateTo")?.value||"";
  const filtered=getFilteredOrders();
  $("orderCountText").textContent="Showing "+filtered.length+" of "+orders.length+" orders";
  $("orderFilterSummary").textContent="Showing "+filtered.length+" of "+orders.length+" orders"+(staffId?" · Staff: "+(staffMembers.find(m=>m.id===staffId)?.name||"Selected"):"")+(categoryId?" · Category: "+(categories.find(c=>c.id===categoryId)?.name||"Selected"):"")+(from?" · From: "+from:"")+(to?" · To: "+to:"");
@@ -404,7 +405,7 @@ function printFilteredOrders(includeCustomerDetails){
    const image=item.imageUrl||item.image||"";
    const safeImage=/^https?:\/\//i.test(image)?'<img class="product-image" src="'+esc(image)+'" alt="">':'<span class="no-image">No image</span>';
    const sku=item.sku||item.productSku||"";
-   const note=item.note||item.itemNote||item.productNote||"—";
+   const note=item.note||item.itemNote||item.productNote||o.customerNote||o.customer?.note||o.note||"—";
    return '<tr><td class="image-cell">'+safeImage+'</td><td><b>'+esc(item.name||item.productName||"Product")+'</b>'+(sku?'<small>SKU: '+esc(sku)+'</small>':"")+'</td><td class="qty-cell">'+Number(item.quantity||1)+'</td>'+columns.map(name=>'<td>'+esc(variantMap[name]||"—")+'</td>').join("")+'<td>'+esc(note)+'</td><td>'+esc(parcelId(o))+'</td></tr>';
   }).join("");
   return '<section class="order-print-block"><div class="order-print-heading"><div><h2>Order #'+esc(o.orderNumber||o.id)+'</h2><p>'+esc(dateText(o.createdAt))+' &nbsp; | &nbsp; Staff: '+esc(orderStaffLabel(o))+' &nbsp; | &nbsp; Status: '+esc(o.status||"pending")+'</p></div><strong>'+esc(parcelId(o))+'</strong></div>'+(includeCustomerDetails?customerDetails(o):"")+'<table><thead><tr><th>Product image</th><th>Product name / SKU</th><th>Qty</th>'+columns.map(name=>'<th>'+esc(name)+'</th>').join("")+'<th>Note</th><th>Parcel ID</th></tr></thead><tbody>'+(rows||'<tr><td colspan="'+(5+columns.length)+'">No product items found.</td></tr>')+'</tbody></table></section>';

@@ -23,7 +23,7 @@ function json(data, status = 200, origin = "") {
 function b64url(input) {
   const bytes = typeof input === "string" ? new TextEncoder().encode(input) : new Uint8Array(input);
   let s = ""; for (const b of bytes) s += String.fromCharCode(b);
-  return btoa(s).replace(/=/g, "").replace(/\\+/g, "-").replace(/\\//g, "_");
+  return btoa(s).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
 }
 function fromB64(s) {
   const normalized = s.replace(/-/g, "+").replace(/_/g, "/");
@@ -54,7 +54,7 @@ async function getServiceToken(env) {
   const header = b64url(JSON.stringify({alg:"RS256",typ:"JWT"}));
   const claim = b64url(JSON.stringify({iss:sa.client_email,scope:"https://www.googleapis.com/auth/datastore https://www.googleapis.com/auth/cloud-platform",aud:"https://oauth2.googleapis.com/token",iat:now,exp:now+3600}));
   const unsigned = header + "." + claim;
-  const pem = sa.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\\s/g,"");
+  const pem = sa.private_key.replace(/-----BEGIN PRIVATE KEY-----|-----END PRIVATE KEY-----|\s/g,"");
   const key = await crypto.subtle.importKey("pkcs8",fromB64(pem),{name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"},false,["sign"]);
   const sig = await crypto.subtle.sign("RSASSA-PKCS1-v1_5",key,new TextEncoder().encode(unsigned));
   const assertion = unsigned + "." + b64url(sig);
@@ -76,7 +76,7 @@ async function verifyFirebaseToken(token) {
   }
   const cert = certCache[head.kid];
   if (!cert) { certCache = null; throw new Error("Login key expired; sign in again"); }
-  const pem = cert.replace(/-----BEGIN CERTIFICATE-----|-----END CERTIFICATE-----|\\s/g,"");
+  const pem = cert.replace(/-----BEGIN CERTIFICATE-----|-----END CERTIFICATE-----|\s/g,"");
   const der = fromB64(pem);
   const x509 = await crypto.subtle.importKey("spki", await extractSpki(der), {name:"RSASSA-PKCS1-v1_5",hash:"SHA-256"}, false, ["verify"]);
   const valid = await crypto.subtle.verify("RSASSA-PKCS1-v1_5",x509,fromB64(parts[2]),new TextEncoder().encode(parts[0]+"."+parts[1]));
@@ -156,7 +156,7 @@ async function handle(request, env) {
     const booking={status:"processing",provider:"Steadfast",accountId,accountName:account.accountName||"",requestedAt:new Date().toISOString()};
     await firestorePatch("orders/"+orderId,booking,token,orderDoc.updateTime);
     const description=order.items.map(it=>[it.name||it.productName,it.variant,it.quantity?"Qty "+it.quantity:""].filter(Boolean).join(" - ")).join(", ").slice(0,240);
-    const payload={invoice:String(order.orderNumber||orderId).slice(0,50),recipient_name:String(order.customerName).slice(0,100),recipient_phone:String(order.customerPhone).replace(/\\s/g,""),recipient_address:String(order.customerAddress).slice(0,250),cod_amount:Number(order.total??order.totalAmount??0),item_description:description,note:String(order.customer?.note||"").slice(0,200)};
+    const payload={invoice:String(order.orderNumber||orderId).slice(0,50),recipient_name:String(order.customerName).slice(0,100),recipient_phone:String(order.customerPhone).replace(/\s/g,""),recipient_address:String(order.customerAddress).slice(0,250),cod_amount:Number(order.total??order.totalAmount??0),item_description:description,note:String(order.customer?.note||"").slice(0,200)};
     let courierResponse;
     try {
       const r=await fetch("https://portal.packzy.com/api/v1/create_order",{method:"POST",headers:{"api-key":account.apiKey,"secret-key":account.appSecret,"content-type":"application/json","accept":"application/json"},body:JSON.stringify(payload)});

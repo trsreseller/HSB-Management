@@ -28,6 +28,14 @@ async function fetchBossWorkspace(){
  if(!response.ok)throw new Error(data.error||("Workspace request failed ("+response.status+")"));
  return data;
 }
+async function adminCourierRequest(method,body={},id=""){
+ const user=auth.currentUser;if(!user)throw new Error("Boss login session is missing. Sign in again.");
+ const url="https://hsb-steadfast-api.homestylebd37.workers.dev/admin/courier-accounts"+(id?"?id="+encodeURIComponent(id):"");
+ const response=await fetch(url,{method,headers:{Authorization:"Bearer "+await user.getIdToken(),Accept:"application/json","Content-Type":"application/json"},body:method==="GET"?undefined:JSON.stringify(body),cache:"no-store"});
+ let data={};try{data=await response.json();}catch{}
+ if(!response.ok)throw new Error(data.error||("Courier request failed ("+response.status+")"));
+ return data;
+}
 let products = [], orders = [], staffMembers = [], categories = [], activeFilter = "all", toastTimer;
 let teamDirectory = [], selectedTeamStaffId = "";
 let courierAccounts = [], staffCourierAccounts = [];
@@ -641,8 +649,8 @@ $("refreshCouriers").addEventListener("click",loadCourierAccounts);
 $("courierAccountsList").addEventListener("click",async event=>{
   const edit=event.target.closest("[data-edit-courier]"),toggle=event.target.closest("[data-toggle-courier]"),remove=event.target.closest("[data-delete-courier]");
   if(edit){editCourierAccount(edit.dataset.editCourier);return;}
-  if(toggle){const a=courierAccounts.find(x=>x.id===toggle.dataset.toggleCourier);if(!a)return;try{await updateDoc(doc(db,"courierIntegrations",a.id),{enabled:a.enabled!==true,updatedAt:serverTimestamp()});await loadCourierAccounts();toast(a.enabled?"Courier account disabled.":"Courier account enabled.");}catch(error){console.error(error);toast("Could not change courier account status. Check Firestore Rules.");}return;}
-  if(remove){const a=courierAccounts.find(x=>x.id===remove.dataset.deleteCourier);if(!a||!confirm("Remove courier account "+(a.accountName||a.provider)+"? This cannot be undone."))return;try{await deleteDoc(doc(db,"courierIntegrations",a.id));courierAccounts=courierAccounts.filter(x=>x.id!==a.id);renderCourierAccounts();toast("Courier account removed.");}catch(error){console.error(error);toast("Could not remove courier account. Check Firestore Rules.");}}
+  if(toggle){const a=courierAccounts.find(x=>x.id===toggle.dataset.toggleCourier);if(!a)return;try{await adminCourierRequest("PATCH",{enabled:a.enabled!==true},a.id);await loadCourierAccounts();toast(a.enabled?"Courier account disabled.":"Courier account enabled.");}catch(error){console.error(error);toast("Could not change courier account status. Check Firestore Rules.");}return;}
+  if(remove){const a=courierAccounts.find(x=>x.id===remove.dataset.deleteCourier);if(!a||!confirm("Remove courier account "+(a.accountName||a.provider)+"? This cannot be undone."))return;try{await adminCourierRequest("DELETE",{},a.id);courierAccounts=courierAccounts.filter(x=>x.id!==a.id);renderCourierAccounts();toast("Courier account removed.");}catch(error){console.error(error);toast("Could not remove courier account. Check Firestore Rules.");}}
 });
 $("courierForm").addEventListener("submit",async event=>{
   event.preventDefault();$("courierFormError").textContent="";
@@ -652,12 +660,12 @@ $("courierForm").addEventListener("submit",async event=>{
   for(const key of courierFields)payload[key]=courierValue("courier"+key.charAt(0).toUpperCase()+key.slice(1));
   const id=$("courierEditId").value,button=$("saveCourierBtn");button.disabled=true;button.textContent=id?"Updating…":"Saving…";
   try{
-    if(id){await updateDoc(doc(db,"courierIntegrations",id),payload);toast("Courier account updated.");}
-    else{payload.createdAt=serverTimestamp();payload.createdBy=auth.currentUser?.uid||"";await addDoc(collection(db,"courierIntegrations"),payload);toast("Courier account saved.");}
+    if(id){await adminCourierRequest("PATCH",payload,id);toast("Courier account updated.");}
+    else{await adminCourierRequest("POST",payload);toast("Courier account saved.");}
     resetCourierForm();await loadCourierAccounts();
   }catch(error){
     console.error("Courier save:",error);
-    $("courierFormError").textContent=error.code==="permission-denied"?"Firestore blocked this action. Allow the Boss to read and write courierIntegrations.":(error.message||"Could not save courier account.");
+    $("courierFormError").textContent=error.message||"Could not save courier account.";
   }finally{button.disabled=false;button.textContent=$("courierEditId").value?"Update courier account":"Save courier account";}
 });
 

@@ -228,7 +228,18 @@ body{margin:0;width:100%;overflow-x:hidden;background:#f5f7fb;color:#172235}
 <div id="entryReviewContent" class="entry-review-content"></div>
 <div class="entry-step-actions"><button type="button" class="btn btn-soft" data-entry-back="3">← Edit order</button><button type="submit" class="btn btn-primary" id="submitStaffOrder">Confirm & submit order</button></div>
 </section>
-<div id="entryOrderError" class="staff-form-error" role="alert" aria-live="polite"></div><div id="entrySuccessNotice" class="entry-success-notice" hidden><div class="entry-success-mark">✓</div><h3>Order submitted successfully</h3><p id="entrySuccessText"></p><button type="button" class="btn btn-primary" id="entryNewOrder">Create another order</button></div>
+<div id="entryOrderError" class="staff-form-error" role="alert" aria-live="polite"></div>
+<div id="entrySuccessNotice" class="entry-success-notice" hidden>
+<div class="entry-success-mark">✓</div><h3>Order submitted successfully</h3><p id="entrySuccessText"></p>
+<section id="courierBookingPanel" class="entry-review-card" style="text-align:left;margin:16px 0">
+<h3>Steadfast Courier Booking</h3><p id="courierBookingHint">Choose an assigned merchant account to book this order.</p>
+<label for="entryCourierAccount">Courier merchant account</label>
+<select id="entryCourierAccount" style="width:100%;min-height:46px;margin:8px 0 10px;padding:10px;border:1px solid #dce2ed;border-radius:10px;background:#fff"><option value="">Loading assigned accounts…</option></select>
+<button type="button" class="btn btn-primary" id="bookSteadfastBtn" disabled>Send order to Steadfast</button>
+<div id="courierBookingResult" role="status" aria-live="polite" style="margin-top:10px;font-size:13px"></div>
+</section>
+<button type="button" class="btn btn-primary" id="entryNewOrder">Create another order</button>
+</div>
 </form></div></div>
 </main>
 </div></div>
@@ -239,7 +250,7 @@ import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/fireba
 import {getFirestore,doc,getDoc,collection,getDocs,addDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
 
 const config={apiKey:"AIzaSyD0uAKrik-YSl6NJW28f186XIDhNExqB9I",authDomain:"hsb-management.firebaseapp.com",projectId:"hsb-management",storageBucket:"hsb-management.firebasestorage.app",messagingSenderId:"43962072905",appId:"1:43962072905:web:66441eab2e4ddd79afe498"};
-const app=initializeApp(config),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);let currentProfile=null,currentUser=null,entryProducts=[],entryItems=[];
+const app=initializeApp(config),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);let currentProfile=null,currentUser=null,entryProducts=[],entryItems=[],lastSubmittedOrderId="",assignedSteadfastAccounts=[];\nconst COURIER_WORKER_URL="https://hsb-steadfast-api.homestylebd37.workers.dev";
 function entryMoney(v){return "৳"+Number(v||0).toLocaleString("en-BD",{maximumFractionDigits:2});}
 function selectedEntryProduct(){return entryProducts.find(p=>p.id===$("entryProduct").value);}
 function renderEntryVariantFields(){
@@ -315,8 +326,8 @@ $("staffOrderForm").addEventListener("submit",async e=>{
  const subtotal=entryItems.reduce((s,it)=>s+it.subtotal,0),total=subtotal+delivery,btn=$("submitStaffOrder");btn.disabled=true;btn.textContent="Submitting…";
  try{
   const orderNumber="HSB-"+Date.now().toString().slice(-9);
-  await addDoc(collection(db,"orders"),{orderNumber,customerName:$("orderCustomerName").value.trim(),customerPhone:$("orderCustomerPhone").value.trim(),customerAddress:$("orderCustomerAddress").value.trim(),customer:{name:$("orderCustomerName").value.trim(),phone:$("orderCustomerPhone").value.trim(),address:$("orderCustomerAddress").value.trim(),note:$("entryCustomerNote").value.trim()},items:entryItems.map(it=>({...it})),subtotal,deliveryCharge:delivery,total,totalAmount:total,status:"pending",moderatorUid:currentUser.uid,moderatorName:currentProfile.name||currentUser.displayName||"Staff",moderatorEmail:currentUser.email||"",staffUid:currentUser.uid,staffName:currentProfile.name||"Staff",createdAt:serverTimestamp()});
-  $("staffOrderForm").reset();$("entryDeliveryCharge").value="0";entryItems=[];renderEntryItems();clearEntryDraft();goEntryStep(1,false);$("entryOrderError").textContent="";$("entrySuccessText").textContent="Order number: "+orderNumber;$("entrySuccessNotice").hidden=false;await loadEntryProducts();
+  const savedOrder=await addDoc(collection(db,"orders"),{orderNumber,customerName:$("orderCustomerName").value.trim(),customerPhone:$("orderCustomerPhone").value.trim(),customerAddress:$("orderCustomerAddress").value.trim(),customer:{name:$("orderCustomerName").value.trim(),phone:$("orderCustomerPhone").value.trim(),address:$("orderCustomerAddress").value.trim(),note:$("entryCustomerNote").value.trim()},items:entryItems.map(it=>({...it})),subtotal,deliveryCharge:delivery,total,totalAmount:total,status:"pending",moderatorUid:currentUser.uid,moderatorName:currentProfile.name||currentUser.displayName||"Staff",moderatorEmail:currentUser.email||"",staffUid:currentUser.uid,staffName:currentProfile.name||"Staff",createdAt:serverTimestamp()});\n  lastSubmittedOrderId=savedOrder.id;
+  $("staffOrderForm").reset();$("entryDeliveryCharge").value="0";entryItems=[];renderEntryItems();clearEntryDraft();goEntryStep(1,false);$("entryOrderError").textContent="";$("entrySuccessText").textContent="Order number: "+orderNumber;$("entrySuccessNotice").hidden=false;await loadAssignedSteadfastAccounts();await loadEntryProducts();
  }catch(err){console.error("Order entry:",err);$("entryOrderError").textContent="Order could not be submitted. Check Firestore Rules for staff order creation.";}
  finally{btn.disabled=false;btn.textContent="Submit order";}
 });
@@ -366,6 +377,33 @@ document.querySelectorAll("[data-entry-back]").forEach(b=>b.addEventListener("cl
 ["orderCustomerName","orderCustomerPhone","orderCustomerAddress","entryCustomerNote","entryDeliveryCharge"].forEach(id=>$(id).addEventListener("input",()=>{saveEntryDraft();if(entryCurrentStep===4)renderEntryReview();}));
 
 
+async function loadAssignedSteadfastAccounts(){
+ const select=$("entryCourierAccount"),btn=$("bookSteadfastBtn"),hint=$("courierBookingHint");
+ select.innerHTML='<option value="">Loading assigned accounts…</option>';btn.disabled=true;
+ try{
+  const token=await currentUser.getIdToken();
+  const response=await fetch(COURIER_WORKER_URL+"/accounts",{headers:{Authorization:"Bearer "+token}});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||"Could not load assigned accounts");
+  assignedSteadfastAccounts=Array.isArray(data.accounts)?data.accounts:[];
+  if(!assignedSteadfastAccounts.length){select.innerHTML='<option value="">No active Steadfast account assigned</option>';hint.textContent="Ask the Boss to assign an enabled Steadfast account in Users & Permissions.";return;}
+  select.innerHTML='<option value="">Select merchant account</option>'+assignedSteadfastAccounts.map(a=>'<option value="'+escapeEntryText(a.id)+'">'+escapeEntryText(a.accountName||"Steadfast Account")+(a.merchantId?" · "+escapeEntryText(a.merchantId):"")+'</option>').join("");
+  hint.textContent=assignedSteadfastAccounts.length+" assigned Steadfast account"+(assignedSteadfastAccounts.length===1?" is":"s are")+" available.";
+ }catch(error){console.error(error);select.innerHTML='<option value="">Unable to load accounts</option>';hint.textContent=error.message||"Could not load courier accounts.";}
+}
+$("entryCourierAccount").addEventListener("change",()=>{$("bookSteadfastBtn").disabled=!$("entryCourierAccount").value;});
+$("bookSteadfastBtn").addEventListener("click",async()=>{
+ const accountId=$("entryCourierAccount").value,btn=$("bookSteadfastBtn"),result=$("courierBookingResult");
+ if(!lastSubmittedOrderId||!accountId)return;
+ if(!confirm("Send this order to the selected Steadfast merchant account?"))return;
+ btn.disabled=true;btn.textContent="Booking…";result.textContent="Sending order securely to Steadfast…";
+ try{
+  const token=await currentUser.getIdToken(true);
+  const response=await fetch(COURIER_WORKER_URL+"/book",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({orderId:lastSubmittedOrderId,accountId})});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||"Steadfast booking failed");
+  const b=data.booking||{};result.innerHTML='<strong>Booked successfully</strong><br>Consignment ID: '+escapeEntryText(b.consignmentId||"—")+'<br>Tracking code: '+escapeEntryText(b.trackingCode||"—");
+  btn.textContent="Booking complete";$("entryCourierAccount").disabled=true;
+ }catch(error){console.error(error);result.textContent=error.message||"Could not book this order.";btn.disabled=false;btn.textContent="Retry Steadfast booking";}
+});
 $("entryQtyMinus").addEventListener("click",()=>{$("entryQuantity").value=String(Math.max(1,(Number($("entryQuantity").value)||1)-1));});
 $("entryQtyPlus").addEventListener("click",()=>{$("entryQuantity").value=String(Math.max(1,(Number($("entryQuantity").value)||1)+1));});
 $("entryNewOrder").addEventListener("click",()=>{$("entrySuccessNotice").hidden=true;$("entryProductSearch").value="";$("entryProduct").value="";$("entryQuantity").value="1";$("entrySellingPrice").value="";$("entryOrderError").textContent="";renderEntryProductOptions("");goEntryStep(1,false);});

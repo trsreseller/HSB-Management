@@ -104,13 +104,18 @@ async function loadProducts(){
 }
 async function loadOrders(){
   try{
-    let snap;
-    try{snap=await getDocs(query(collection(db,"orders"),orderBy("createdAt","desc")));}
-    catch{snap=await getDocs(collection(db,"orders"));}
-    orders=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
-    try{const staffSnap=await getDocs(collection(db,"users"));staffMembers=staffSnap.docs.map(d=>({id:d.id,...d.data()})).filter(m=>m.role!=="boss");}catch(staffError){console.warn("Could not load staff filter options:",staffError);}
+    const data=await fetchBossWorkspace();
+    orders=(Array.isArray(data.orders)?data.orders:[]).sort((a,b)=>{
+      const at=a.createdAt?.toMillis?.()||new Date(a.createdAt||0).getTime();
+      const bt=b.createdAt?.toMillis?.()||new Date(b.createdAt||0).getTime();
+      return bt-at;
+    });
+    if(Array.isArray(data.staff))staffMembers=data.staff;
     renderOrderFilterOptions();renderOrders();updateDashboard();
-  }catch(error){console.error("Orders:",error);toast("Could not load orders. Check Firestore Rules.");}
+  }catch(error){
+    console.error("Orders workspace:",error);
+    toast("Could not load orders: "+(error.message||"Unknown error"));
+  }
 }
 function updateDashboard(){
   $("statOrders").textContent=orders.length; $("statProducts").textContent=products.length;

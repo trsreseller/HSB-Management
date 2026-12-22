@@ -38,7 +38,7 @@ const adminPageFiles={dashboard:"index.html",team:"index.html",staffProfile:"ind
 function currentAdminFile(){return location.pathname.split("/").pop()||"index.html";}
 function showPage(page) {
   const target=adminPageFiles[page]||"index.html";
-  if(currentAdminFile()!==target){location.href=target;return;}
+  if(currentAdminFile()!==target){location.href=target+(page==="team"?"?view=team":"");return;}
   document.querySelectorAll(".page-view").forEach(el => el.classList.toggle("active",el.id === page+"Page"));
   document.querySelectorAll("[data-page]").forEach(el => el.classList.toggle("active",el.dataset.page === page));
   $("pageCrumb").textContent = page==="productForm"?"Add Product":page==="orderDetail"?"Order Details":page.charAt(0).toUpperCase()+page.slice(1);
@@ -76,8 +76,9 @@ onAuthStateChanged(auth,async user=>{
       const orderId=new URLSearchParams(location.search).get("order");
       if(orderId)openOrder(orderId);else showPage("orders");
     }else{
+      const requestedView=new URLSearchParams(location.search).get("view");
       const page=document.body.dataset.adminPage||"dashboard";
-      showPage(page==="productForm"?"products":page==="orderDetail"?"orders":page);
+      showPage(requestedView==="team"?"team":page==="productForm"?"products":page==="orderDetail"?"orders":page);
     }
   }catch(error){
     console.error(error);await signOut(auth);location.replace("login.html?error=profile");

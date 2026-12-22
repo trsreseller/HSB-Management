@@ -118,24 +118,27 @@ async function loadOrders(){
   }
 }
 function updateDashboard(){
-  $("statOrders").textContent=orders.length; $("statProducts").textContent=products.length;
-  const total=orders.reduce((sum,o)=>sum+Number(o.total||o.totalAmount||0),0);
-  $("statValue").textContent=money(total);
-  $("statPending").textContent=orders.filter(o=>(o.status||"pending").toLowerCase()==="pending").length;
-  $("orderNavCount").textContent=orders.length;
-  $("productCountText").textContent=products.length+" product"+(products.length===1?"":"s");
-  $("orderCountText").textContent=orders.length+" order"+(orders.length===1?"":"s");
-  renderRecentOrders();
+ const setText=(id,value)=>{const el=$(id);if(el)el.textContent=value;};
+ setText("statOrders",orders.length);
+ setText("statProducts",products.length);
+ const total=orders.reduce((sum,o)=>sum+Number(o.total||o.totalAmount||0),0);
+ setText("statValue",money(total));
+ setText("statPending",orders.filter(o=>(o.status||"pending").toLowerCase()==="pending").length);
+ setText("orderNavCount",orders.length);
+ setText("productCountText",products.length+" product"+(products.length===1?"":"s"));
+ setText("orderCountText",orders.length+" order"+(orders.length===1?"":"s"));
+ renderRecentOrders();
 }
 function renderRecentOrders(){
-  const target=$("recentOrders");
-  if(!orders.length){target.innerHTML='<div class="empty-state compact">No orders have been submitted yet.</div>';return;}
-  target.innerHTML=orders.slice(0,5).map(o=>{
-    const c=o.customer||{},name=o.customerName||c.name||o.name||"Customer";
-    const count=Array.isArray(o.items)?o.items.length:1;
-    return '<button class="quick-action recent-order" data-order-id="'+esc(o.id)+'"><span class="quick-icon mint">▤</span><span><strong>'+esc(name)+'</strong><small>'+esc(o.orderNumber||o.id.slice(0,8))+' · '+count+' item(s)</small></span><b>'+money(o.total||o.totalAmount)+'</b></button>';
-  }).join("");
-  target.querySelectorAll("[data-order-id]").forEach(btn=>btn.addEventListener("click",()=>openOrder(btn.dataset.orderId)));
+ const target=$("recentOrders");
+ if(!target)return;
+ if(!orders.length){target.innerHTML='<div class="empty-state compact">No orders have been submitted yet.</div>';return;}
+ target.innerHTML=orders.slice(0,5).map(o=>{
+  const customer=o.customer||{},name=o.customerName||customer.name||o.name||"Customer";
+  const count=Array.isArray(o.items)?o.items.length:1;
+  return '<button class="quick-action recent-order" data-order-id="'+esc(o.id)+'"><span class="quick-icon mint">▤</span><span><strong>'+esc(name)+'</strong><small>'+esc(o.orderNumber||o.id.slice(0,8))+' · '+count+' item(s)</small></span><b>'+money(o.total||o.totalAmount)+'</b></button>';
+ }).join("");
+ target.querySelectorAll("[data-order-id]").forEach(btn=>btn.addEventListener("click",()=>openOrder(btn.dataset.orderId)));
 }
 
 async function loadCategories(){

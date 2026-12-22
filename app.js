@@ -489,14 +489,17 @@ async function loadTeamDirectory(){
  const body=$("teamTable");if(!body)return;
  body.innerHTML='<tr><td colspan="6" class="table-empty">Loading team members…</td></tr>';
  try{
-  const [snap,courierSnap]=await Promise.all([getDocs(collection(db,"users")),getDocs(collection(db,"courierIntegrations"))]);
-  staffCourierAccounts=courierSnap.docs.map(d=>({id:d.id,...d.data()}));
+  const snap=await getDocs(collection(db,"users"));
   teamDirectory=snap.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.role!=="boss").sort((a,b)=>{
    const at=a.createdAt?.toMillis?.()||new Date(a.createdAt||0).getTime(),bt=b.createdAt?.toMillis?.()||new Date(b.createdAt||0).getTime();
    return at-bt||(a.name||"").localeCompare(b.name||"");
   });
   renderTeamDirectory();
- }catch(error){console.error("Team directory:",error);body.innerHTML='<tr><td colspan="6" class="table-empty">Could not load team members. Check Firestore Rules.</td></tr>';}
+ }catch(error){console.error("Team directory:",error);body.innerHTML='<tr><td colspan="6" class="table-empty">Could not load team members: '+esc(error.code||error.message||"Unknown error")+'</td></tr>';return;}
+ try{
+  const courierSnap=await getDocs(collection(db,"courierIntegrations"));
+  staffCourierAccounts=courierSnap.docs.map(d=>({id:d.id,...d.data()}));
+ }catch(error){console.warn("Team courier account details unavailable:",error);staffCourierAccounts=[];}
 }
 if($("refreshTeamBtn"))$("refreshTeamBtn").addEventListener("click",loadTeamDirectory);
 function renderTeamDirectory(){

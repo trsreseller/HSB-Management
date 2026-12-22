@@ -381,7 +381,7 @@ function printFilteredOrders(includeCustomerDetails){
  if(!selected.length){toast("There are no matching orders to print.");return;}
  const variantNames=[];
  selected.forEach(order=>(Array.isArray(order.items)?order.items:[]).forEach(item=>{
-  String(item.variant||"").split(/\\s*\\/\\s*/).filter(Boolean).forEach(part=>{
+  String(item.variant||"").split(/\s*\/\s*/).filter(Boolean).forEach(part=>{
    const name=part.includes(":")?part.split(":")[0].trim():"Variant";
    if(name&&!variantNames.includes(name))variantNames.push(name);
   });
@@ -397,12 +397,12 @@ function printFilteredOrders(includeCustomerDetails){
   const items=Array.isArray(o.items)?o.items:[];
   const rows=items.map(item=>{
    const variantMap={};
-   String(item.variant||"").split(/\\s*\\/\\s*/).filter(Boolean).forEach(part=>{
+   String(item.variant||"").split(/\s*\/\s*/).filter(Boolean).forEach(part=>{
     const ix=part.indexOf(":");if(ix>=0)variantMap[part.slice(0,ix).trim()]=part.slice(ix+1).trim();
     else variantMap.Variant=part.trim();
    });
    const image=item.imageUrl||item.image||"";
-   const safeImage=/^https?:\\/\\//i.test(image)?'<img class="product-image" src="'+esc(image)+'" alt="">':'<span class="no-image">No image</span>';
+   const safeImage=/^https?:\/\//i.test(image)?'<img class="product-image" src="'+esc(image)+'" alt="">':'<span class="no-image">No image</span>';
    const sku=item.sku||item.productSku||"";
    const note=item.note||item.itemNote||item.productNote||"—";
    return '<tr><td class="image-cell">'+safeImage+'</td><td><b>'+esc(item.name||item.productName||"Product")+'</b>'+(sku?'<small>SKU: '+esc(sku)+'</small>':"")+'</td><td class="qty-cell">'+Number(item.quantity||1)+'</td>'+columns.map(name=>'<td>'+esc(variantMap[name]||"—")+'</td>').join("")+'<td>'+esc(note)+'</td><td>'+esc(parcelId(o))+'</td></tr>';

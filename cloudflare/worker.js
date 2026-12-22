@@ -8,7 +8,7 @@ const API = "https://firestore.googleapis.com/v1/projects/" + PROJECT + "/databa
 let certCache = null, certExpiry = 0;
 
 function json(data, status = 200, origin = "") {
-  return new Response(JSON.stringify(data), {
+  return new Response(status === 204 ? null : JSON.stringify(data), {
     status,
     headers: {
       "content-type": "application/json; charset=utf-8",

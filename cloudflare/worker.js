@@ -155,8 +155,8 @@ async function handle(request, env) {
     const user=decodeDoc(userDoc);
     if(url.pathname==="/admin/workspace" && request.method==="GET") {
       if(claims.sub!=="5RIWtGLhz1ayeR2Fpgyx28XnVIA3" || user.role!=="boss" || user.active!==true) return json({error:"Boss access required"},403,cors);
-      const [staff,courierAccounts]=await Promise.all([firestoreList("users",token),firestoreList("courierIntegrations",token)]);
-      return json({staff:staff.filter(member=>member.id!==claims.sub),courierAccounts},200,cors);
+      const [staff,courierAccounts,orders]=await Promise.all([firestoreList("users",token),firestoreList("courierIntegrations",token),firestoreList("orders",token)]);
+      return json({staff:staff.filter(member=>member.id!==claims.sub),courierAccounts,orders},200,cors);
     }
     if(user.active!==true || user.role==="boss" || !Array.isArray(user.permissions) || !["orders.create","orders.view","orders.update"].some(p=>user.permissions.includes(p))) return json({error:"Active staff order access is required"},403,cors);
     const assigned=Array.isArray(user.courierAccountIds)?user.courierAccountIds:[];

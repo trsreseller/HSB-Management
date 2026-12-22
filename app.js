@@ -574,7 +574,7 @@ async function loadCourierAccounts(){
   }catch(error){
     console.error("Courier accounts:",error);
     $("courierListSummary").textContent="Unable to load accounts";
-    $("courierAccountsList").innerHTML='<div class="empty-state">Could not load courier accounts. Check that Firestore Rules allow the Boss to read courierIntegrations.</div>';
+    $("courierAccountsList").innerHTML='<div class="empty-state">Could not load saved courier accounts: '+esc(error.code||error.message||"Unknown error")+'</div>';
   }
 }
 function renderCourierAccounts(){

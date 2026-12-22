@@ -250,7 +250,8 @@ import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/fireba
 import {getFirestore,doc,getDoc,collection,getDocs,addDoc,serverTimestamp} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
 
 const config={apiKey:"AIzaSyD0uAKrik-YSl6NJW28f186XIDhNExqB9I",authDomain:"hsb-management.firebaseapp.com",projectId:"hsb-management",storageBucket:"hsb-management.firebasestorage.app",messagingSenderId:"43962072905",appId:"1:43962072905:web:66441eab2e4ddd79afe498"};
-const app=initializeApp(config),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);let currentProfile=null,currentUser=null,entryProducts=[],entryItems=[],lastSubmittedOrderId="",assignedSteadfastAccounts=[];\nconst COURIER_WORKER_URL="https://hsb-steadfast-api.homestylebd37.workers.dev";
+const app=initializeApp(config),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);let currentProfile=null,currentUser=null,entryProducts=[],entryItems=[],lastSubmittedOrderId="",assignedSteadfastAccounts=[];
+const COURIER_WORKER_URL="https://hsb-steadfast-api.homestylebd37.workers.dev";
 function entryMoney(v){return "৳"+Number(v||0).toLocaleString("en-BD",{maximumFractionDigits:2});}
 function selectedEntryProduct(){return entryProducts.find(p=>p.id===$("entryProduct").value);}
 function renderEntryVariantFields(){

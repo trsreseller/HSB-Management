@@ -342,7 +342,7 @@ function resetOrderFilters(){
  document.querySelectorAll("[data-filter]").forEach(b=>b.classList.toggle("active",b.dataset.filter==="all"));
  renderOrders();
 }
-function renderOrders(){
+function getFilteredOrders(){
  const term=($("orderSearch").value||"").trim().toLowerCase();
  const staffId=$("orderStaffFilter")?.value||"",categoryId=$("orderCategoryFilter")?.value||"";
  const from=$("orderDateFrom")?.value||"",to=$("orderDateTo")?.value||"";
@@ -356,6 +356,10 @@ function renderOrders(){
   const dateMatch=(!fromDate||(day&&day>=fromDate))&&(!toDate||(day&&day<=toDate));
   return match&&staffMatch&&categoryMatch&&dateMatch&&(activeFilter==="all"||status===activeFilter);
  });
+ return filtered;
+}
+function renderOrders(){
+ const filtered=getFilteredOrders();
  $("orderCountText").textContent="Showing "+filtered.length+" of "+orders.length+" orders";
  $("orderFilterSummary").textContent="Showing "+filtered.length+" of "+orders.length+" orders"+(staffId?" · Staff: "+(staffMembers.find(m=>m.id===staffId)?.name||"Selected"):"")+(categoryId?" · Category: "+(categories.find(c=>c.id===categoryId)?.name||"Selected"):"")+(from?" · From: "+from:"")+(to?" · To: "+to:"");
  $("ordersTable").innerHTML=filtered.length?filtered.map(o=>{
@@ -371,6 +375,47 @@ document.querySelectorAll("[data-filter]").forEach(btn=>btn.addEventListener("cl
  activeFilter=btn.dataset.filter;document.querySelectorAll("[data-filter]").forEach(b=>b.classList.toggle("active",b===btn));renderOrders();
 }));
 $("refreshOrders").addEventListener("click",loadOrders);
+
+function printFilteredOrders(includeCustomerDetails){
+ const selected=getFilteredOrders();
+ if(!selected.length){toast("There are no matching orders to print.");return;}
+ const variantNames=[];
+ selected.forEach(order=>(Array.isArray(order.items)?order.items:[]).forEach(item=>{
+  String(item.variant||"").split(/\\s*\\/\\s*/).filter(Boolean).forEach(part=>{
+   const name=part.includes(":")?part.split(":")[0].trim():"Variant";
+   if(name&&!variantNames.includes(name))variantNames.push(name);
+  });
+ }));
+ const columns=variantNames.length?variantNames:["Variant"];
+ const parcelId=o=>o.courierBooking?.consignmentId||o.courierBooking?.parcelId||o.consignmentId||o.parcelId||o.courierBooking?.trackingCode||o.trackingCode||"—";
+ const customerDetails=o=>{
+  const c=o.customer||{};
+  const name=o.customerName||c.name||o.name||"—",phone=o.customerPhone||c.phone||o.phone||"—",address=o.customerAddress||c.address||o.address||"—",note=o.customerNote||c.note||o.note||"";
+  return '<div class="customer-box"><b>Customer:</b> '+esc(name)+' &nbsp; <b>Phone:</b> '+esc(phone)+'<br><b>Address:</b> '+esc(address)+(note?'<br><b>Customer note:</b> '+esc(note):"")+'</div>';
+ };
+ const orderBlocks=selected.map(o=>{
+  const items=Array.isArray(o.items)?o.items:[];
+  const rows=items.map(item=>{
+   const variantMap={};
+   String(item.variant||"").split(/\\s*\\/\\s*/).filter(Boolean).forEach(part=>{
+    const ix=part.indexOf(":");if(ix>=0)variantMap[part.slice(0,ix).trim()]=part.slice(ix+1).trim();
+    else variantMap.Variant=part.trim();
+   });
+   const image=item.imageUrl||item.image||"";
+   const safeImage=/^https?:\\/\\//i.test(image)?'<img class="product-image" src="'+esc(image)+'" alt="">':'<span class="no-image">No image</span>';
+   const sku=item.sku||item.productSku||"";
+   const note=item.note||item.itemNote||item.productNote||"—";
+   return '<tr><td class="image-cell">'+safeImage+'</td><td><b>'+esc(item.name||item.productName||"Product")+'</b>'+(sku?'<small>SKU: '+esc(sku)+'</small>':"")+'</td><td class="qty-cell">'+Number(item.quantity||1)+'</td>'+columns.map(name=>'<td>'+esc(variantMap[name]||"—")+'</td>').join("")+'<td>'+esc(note)+'</td><td>'+esc(parcelId(o))+'</td></tr>';
+  }).join("");
+  return '<section class="order-print-block"><div class="order-print-heading"><div><h2>Order #'+esc(o.orderNumber||o.id)+'</h2><p>'+esc(dateText(o.createdAt))+' &nbsp; | &nbsp; Staff: '+esc(orderStaffLabel(o))+' &nbsp; | &nbsp; Status: '+esc(o.status||"pending")+'</p></div><strong>'+esc(parcelId(o))+'</strong></div>'+(includeCustomerDetails?customerDetails(o):"")+'<table><thead><tr><th>Product image</th><th>Product name / SKU</th><th>Qty</th>'+columns.map(name=>'<th>'+esc(name)+'</th>').join("")+'<th>Note</th><th>Parcel ID</th></tr></thead><tbody>'+(rows||'<tr><td colspan="'+(5+columns.length)+'">No product items found.</td></tr>')+'</tbody></table></section>';
+ }).join("");
+ const printWindow=window.open("","_blank","width=1200,height=800");
+ if(!printWindow){toast("Allow pop-ups to print the order sheet.");return;}
+ const docHTML='<!doctype html><html><head><meta charset="utf-8"><title>HSB Factory Order Sheet</title><style>@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}body{font:12px Arial,sans-serif;color:#111;margin:0}.print-title{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:14px}.print-title h1{font-size:20px;margin:0}.print-title p{font-size:10px;margin:4px 0 0}.order-print-block{margin:0 0 22px;page-break-inside:avoid}.order-print-heading{display:flex;justify-content:space-between;align-items:center;margin:0 0 7px;border-bottom:1px solid #aaa;padding-bottom:5px}.order-print-heading h2{font-size:15px;margin:0}.order-print-heading p{font-size:10px;margin:4px 0 0;color:#444}.customer-box{border:1px solid #aaa;padding:7px;margin-bottom:8px;line-height:1.55;font-size:11px}table{width:100%;border-collapse:collapse;table-layout:auto}th,td{border:1px solid #777;padding:6px;text-align:left;vertical-align:middle}th{background:#eee;font-size:10px;text-transform:uppercase}td{font-size:11px}td small{display:block;margin-top:3px;color:#444}.image-cell{width:70px;text-align:center}.product-image{width:54px;height:54px;object-fit:contain}.no-image{font-size:9px;color:#777}.qty-cell{text-align:center;font-weight:bold}.order-print-block:nth-child(n+2){break-before:auto}.print-footer{margin-top:14px;font-size:9px;color:#555}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.order-print-block{break-inside:avoid}thead{display:table-header-group}}</style></head><body><div class="print-title"><div><h1>HSB Management — Factory Order Sheet</h1><p>'+selected.length+' filtered order(s) · '+(includeCustomerDetails?"Customer details included":"Factory copy — customer details hidden")+'</p></div><p>Printed: '+esc(new Date().toLocaleString("en-GB"))+'</p></div>'+orderBlocks+'<div class="print-footer">Generated from HSB Management · '+selected.length+' order(s)</div><script>window.onload=function(){var imgs=[].slice.call(document.images);Promise.all(imgs.map(function(i){return i.complete?Promise.resolve():new Promise(function(r){i.onload=i.onerror=r})})).then(function(){setTimeout(function(){window.focus();window.print()},250)})};window.onafterprint=function(){window.close()};<\/script></body></html>';
+ printWindow.document.open();printWindow.document.write(docHTML);printWindow.document.close();
+}
+$("printFactoryOrders").addEventListener("click",()=>printFilteredOrders(false));
+$("printOrdersWithCustomer").addEventListener("click",()=>printFilteredOrders(true));
 
 function openOrder(id){
   if(currentAdminFile()!=="order-details.html"){location.href="order-details.html?order="+encodeURIComponent(id);return;}

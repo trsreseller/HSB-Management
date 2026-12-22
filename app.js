@@ -386,7 +386,8 @@ async function loadTeamDirectory(){
  const body=$("teamTable");if(!body)return;
  body.innerHTML='<tr><td colspan="6" class="table-empty">Loading team members…</td></tr>';
  try{
-  const snap=await getDocs(collection(db,"users"));
+  const [snap,courierSnap]=await Promise.all([getDocs(collection(db,"users")),getDocs(collection(db,"courierIntegrations"))]);
+  staffCourierAccounts=courierSnap.docs.map(d=>({id:d.id,...d.data()}));
   teamDirectory=snap.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.role!=="boss").sort((a,b)=>{
    const at=a.createdAt?.toMillis?.()||new Date(a.createdAt||0).getTime(),bt=b.createdAt?.toMillis?.()||new Date(b.createdAt||0).getTime();
    return at-bt||(a.name||"").localeCompare(b.name||"");
@@ -394,6 +395,7 @@ async function loadTeamDirectory(){
   renderTeamDirectory();
  }catch(error){console.error("Team directory:",error);body.innerHTML='<tr><td colspan="6" class="table-empty">Could not load team members. Check Firestore Rules.</td></tr>';}
 }
+if($("refreshTeamBtn"))$("refreshTeamBtn").addEventListener("click",loadTeamDirectory);
 function renderTeamDirectory(){
  const body=$("teamTable");if(!body)return;
  $("teamCountText").textContent=teamDirectory.length+" team member"+(teamDirectory.length===1?"":"s");

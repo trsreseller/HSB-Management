@@ -389,6 +389,7 @@ function printFilteredOrders(includeCustomerDetails){
  }));
  const columns=variantNames.length?variantNames:["Variant"];
  const parcelId=o=>o.courierBooking?.consignmentId||o.courierBooking?.parcelId||o.consignmentId||o.parcelId||o.courierBooking?.trackingCode||o.trackingCode||"—";
+ const merchantId=o=>o.courierBooking?.merchantId||o.courierBooking?.merchantID||"—";
  const customerDetails=o=>{
   const c=o.customer||{};
   const name=o.customerName||c.name||o.name||"—",phone=o.customerPhone||c.phone||o.phone||"—",address=o.customerAddress||c.address||o.address||"—",note=o.customerNote||c.note||o.note||"";
@@ -406,9 +407,9 @@ function printFilteredOrders(includeCustomerDetails){
    const safeImage=/^https?:\/\//i.test(image)?'<img class="product-image" src="'+esc(image)+'" alt="">':'<span class="no-image">No image</span>';
    const sku=item.sku||item.productSku||"";
    const note=item.note||item.itemNote||item.productNote||o.customerNote||o.customer?.note||o.note||"—";
-   return '<tr><td class="image-cell">'+safeImage+'</td><td><b>'+esc(item.name||item.productName||"Product")+'</b>'+(sku?'<small>SKU: '+esc(sku)+'</small>':"")+'</td><td class="qty-cell">'+Number(item.quantity||1)+'</td>'+columns.map(name=>'<td>'+esc(variantMap[name]||"—")+'</td>').join("")+'<td>'+esc(note)+'</td><td>'+esc(parcelId(o))+'</td></tr>';
+   return '<tr><td class="image-cell">'+safeImage+'</td><td><b>'+esc(item.name||item.productName||"Product")+'</b>'+(sku?'<small>SKU: '+esc(sku)+'</small>':"")+'</td><td class="qty-cell">'+Number(item.quantity||1)+'</td>'+columns.map(name=>'<td>'+esc(variantMap[name]||"—")+'</td>').join("")+'<td>'+esc(note)+'</td><td>'+esc(merchantId(o))+'</td><td>'+esc(parcelId(o))+'</td></tr>';
   }).join("");
-  return '<section class="order-print-block"><div class="order-print-heading"><div><h2>Order #'+esc(o.orderNumber||o.id)+'</h2><p>'+esc(dateText(o.createdAt))+' &nbsp; | &nbsp; Staff: '+esc(orderStaffLabel(o))+' &nbsp; | &nbsp; Status: '+esc(o.status||"pending")+'</p></div><strong>'+esc(parcelId(o))+'</strong></div>'+(includeCustomerDetails?customerDetails(o):"")+'<table><thead><tr><th>Product image</th><th>Product name / SKU</th><th>Qty</th>'+columns.map(name=>'<th>'+esc(name)+'</th>').join("")+'<th>Note</th><th>Parcel ID</th></tr></thead><tbody>'+(rows||'<tr><td colspan="'+(5+columns.length)+'">No product items found.</td></tr>')+'</tbody></table></section>';
+  return '<section class="order-print-block"><div class="order-print-heading"><div><h2>Order #'+esc(o.orderNumber||o.id)+'</h2><p>'+esc(dateText(o.createdAt))+' &nbsp; | &nbsp; Staff: '+esc(orderStaffLabel(o))+' &nbsp; | &nbsp; Status: '+esc(o.status||"pending")+'</p></div><strong>Merchant ID: '+esc(merchantId(o))+'<br>Parcel ID: '+esc(parcelId(o))+'</strong></div>'+(includeCustomerDetails?customerDetails(o):"")+'<table><thead><tr><th>Product image</th><th>Product name / SKU</th><th>Qty</th>'+columns.map(name=>'<th>'+esc(name)+'</th>').join("")+'<th>Note</th><th>Merchant ID</th><th>Parcel ID</th></tr></thead><tbody>'+(rows||'<tr><td colspan="'+(5+columns.length)+'">No product items found.</td></tr>')+'</tbody></table></section>';
  }).join("");
  const printWindow=window.open("","_blank","width=1200,height=800");
  if(!printWindow){toast("Allow pop-ups to print the order sheet.");return;}
@@ -554,7 +555,7 @@ function renderStaffHistory(){
 
 /* Courier account management: multiple accounts per provider */
 let courierAccounts=[];
-const courierFields=["apiKey","appSecret"];
+const courierFields=["merchantId","apiKey","appSecret"];
 function resetCourierForm(){
   $("courierForm").reset();$("courierEditId").value="";$("courierEnabled").checked=true;$("courierCustomProviderWrap").hidden=true;$("courierCustomProvider").required=false;
   $("courierFormTitle").textContent="Add courier account";$("saveCourierBtn").textContent="Save courier account";

@@ -99,7 +99,8 @@ async function loadOrders(){
     try{snap=await getDocs(query(collection(db,"orders"),orderBy("createdAt","desc")));}
     catch{snap=await getDocs(collection(db,"orders"));}
     orders=snap.docs.map(d=>Object.assign({id:d.id},d.data())).sort((a,b)=>(b.createdAt?.toMillis?.()||0)-(a.createdAt?.toMillis?.()||0));
-    renderOrders();updateDashboard();
+    try{const staffSnap=await getDocs(collection(db,"users"));staffMembers=staffSnap.docs.map(d=>({id:d.id,...d.data()})).filter(m=>m.role!=="boss");}catch(staffError){console.warn("Could not load staff filter options:",staffError);}
+    renderOrderFilterOptions();renderOrders();updateDashboard();
   }catch(error){console.error("Orders:",error);toast("Could not load orders. Check Firestore Rules.");}
 }
 function updateDashboard(){
@@ -300,22 +301,74 @@ $("productForm").addEventListener("submit",async event=>{
   finally{btn.disabled=false;btn.textContent="Save product";}
 });
 
+function orderCreatedDate(order){
+ const value=order.createdAt;
+ if(!value)return null;
+ const date=value.toDate?value.toDate():new Date(value);
+ return Number.isNaN(date.getTime())?null:date;
+}
+function orderStaffId(order){return order.staffUid||order.moderatorUid||"";}
+function orderStaffLabel(order){
+ const uid=orderStaffId(order),member=staffMembers.find(m=>m.id===uid);
+ return order.moderatorName||order.staffName||member?.name||order.moderatorEmail||member?.email||"Unknown staff";
+}
+function orderProductCategories(order){
+ const ids=new Set(),names=new Set();
+ (Array.isArray(order.items)?order.items:[]).forEach(item=>{
+  const product=products.find(p=>p.id===(item.productId||item.id));
+  const id=item.categoryId||product?.categoryId||"";
+  const name=item.categoryName||product?.categoryName||categories.find(c=>c.id===id)?.name||"";
+  if(id)ids.add(id);if(name)names.add(name.toLowerCase());
+ });
+ return {ids,names};
+}
+function renderOrderFilterOptions(){
+ const staffSelect=$("orderStaffFilter"),categorySelect=$("orderCategoryFilter");
+ if(staffSelect){
+  const selected=staffSelect.value;
+  const people=[...staffMembers].sort((a,b)=>(a.name||a.email||"").localeCompare(b.name||b.email||""));
+  staffSelect.innerHTML='<option value="">All staff members</option>'+people.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.name||m.email||"Unnamed staff")+'</option>').join("");
+  staffSelect.value=people.some(m=>m.id===selected)?selected:"";
+ }
+ if(categorySelect){
+  const selected=categorySelect.value;
+  categorySelect.innerHTML='<option value="">All categories</option>'+categories.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name||"Unnamed category")+'</option>').join("");
+  categorySelect.value=categories.some(c=>c.id===selected)?selected:"";
+ }
+}
+function resetOrderFilters(){
+ $("orderSearch").value="";$("orderStaffFilter").value="";$("orderCategoryFilter").value="";
+ $("orderDateFrom").value="";$("orderDateTo").value="";activeFilter="all";
+ document.querySelectorAll("[data-filter]").forEach(b=>b.classList.toggle("active",b.dataset.filter==="all"));
+ renderOrders();
+}
 function renderOrders(){
-  const term=($("orderSearch").value||"").trim().toLowerCase();
-  const filtered=orders.filter(o=>{
-    const c=o.customer||{},name=o.customerName||c.name||o.name||"",phone=o.customerPhone||c.phone||o.phone||"",number=o.orderNumber||o.id,status=(o.status||"pending").toLowerCase();
-    const match=[name,phone,number,o.moderatorName,o.moderatorEmail].join(" ").toLowerCase().includes(term);
-    return match&&(activeFilter==="all"||status===activeFilter);
-  });
-  $("ordersTable").innerHTML=filtered.length?filtered.map(o=>{
-    const c=o.customer||{},name=o.customerName||c.name||o.name||"Customer",phone=o.customerPhone||c.phone||o.phone||"—",status=(o.status||"pending").toLowerCase(),count=Array.isArray(o.items)?o.items.length:0;
-    return '<tr><td><strong>#'+esc(o.orderNumber||o.id.slice(0,8))+'</strong><small style="display:block;color:#9aa4b2;margin-top:4px">'+dateText(o.createdAt)+'</small></td><td><strong>'+esc(name)+'</strong><small style="display:block;color:#9aa4b2;margin-top:4px">'+esc(phone)+'</small></td><td>'+esc(o.moderatorName||o.staffName||o.moderatorEmail||"—")+'</td><td>'+count+' item(s)</td><td><strong>'+money(o.total||o.totalAmount)+'</strong></td><td><span class="status-pill '+(status==="confirmed"?"confirmed":status==="cancelled"?"cancelled":"")+'">'+esc(status)+'</span></td><td><button class="row-actions" data-view-order="'+esc(o.id)+'">View</button></td></tr>';
-  }).join(""):'<tr><td colspan="7" class="table-empty">No orders match this filter.</td></tr>';
-  $("ordersTable").querySelectorAll("[data-view-order]").forEach(b=>b.addEventListener("click",()=>openOrder(b.dataset.viewOrder)));
+ const term=($("orderSearch").value||"").trim().toLowerCase();
+ const staffId=$("orderStaffFilter")?.value||"",categoryId=$("orderCategoryFilter")?.value||"";
+ const from=$("orderDateFrom")?.value||"",to=$("orderDateTo")?.value||"";
+ const filtered=orders.filter(o=>{
+  const c=o.customer||{},name=o.customerName||c.name||o.name||"",phone=o.customerPhone||c.phone||o.phone||"",number=o.orderNumber||o.id,status=(o.status||"pending").toLowerCase();
+  const match=[name,phone,number,orderStaffLabel(o)].join(" ").toLowerCase().includes(term);
+  const staffMatch=!staffId||orderStaffId(o)===staffId;
+  const cats=orderProductCategories(o),categoryMatch=!categoryId||cats.ids.has(categoryId)||cats.names.has((categories.find(x=>x.id===categoryId)?.name||"").toLowerCase());
+  const date=orderCreatedDate(o),day=date?new Date(date.getFullYear(),date.getMonth(),date.getDate()):null;
+  const fromDate=from?new Date(from+"T00:00:00"):null,toDate=to?new Date(to+"T23:59:59.999"):null;
+  const dateMatch=(!fromDate||(day&&day>=fromDate))&&(!toDate||(day&&day<=toDate));
+  return match&&staffMatch&&categoryMatch&&dateMatch&&(activeFilter==="all"||status===activeFilter);
+ });
+ $("orderCountText").textContent="Showing "+filtered.length+" of "+orders.length+" orders";
+ $("orderFilterSummary").textContent="Showing "+filtered.length+" of "+orders.length+" orders"+(staffId?" · Staff: "+(staffMembers.find(m=>m.id===staffId)?.name||"Selected"):"")+(categoryId?" · Category: "+(categories.find(c=>c.id===categoryId)?.name||"Selected"):"")+(from?" · From: "+from:"")+(to?" · To: "+to:"");
+ $("ordersTable").innerHTML=filtered.length?filtered.map(o=>{
+  const c=o.customer||{},name=o.customerName||c.name||o.name||"Customer",phone=o.customerPhone||c.phone||o.phone||"—",status=(o.status||"pending").toLowerCase(),count=Array.isArray(o.items)?o.items.length:0;
+  return '<tr><td><strong>#'+esc(o.orderNumber||o.id.slice(0,8))+'</strong><small style="display:block;color:#9aa4b2;margin-top:4px">'+dateText(o.createdAt)+'</small></td><td><strong>'+esc(name)+'</strong><small style="display:block;color:#9aa4b2;margin-top:4px">'+esc(phone)+'</small></td><td>'+esc(orderStaffLabel(o))+'</td><td>'+count+' item(s)</td><td><strong>'+money(o.total||o.totalAmount)+'</strong></td><td><span class="status-pill '+(status==="confirmed"||status==="delivered"?"confirmed":status==="cancelled"?"cancelled":"")+'">'+esc(status)+'</span></td><td><button class="row-actions" data-view-order="'+esc(o.id)+'">View</button></td></tr>';
+ }).join(""):'<tr><td colspan="7" class="table-empty">No orders match the selected filters.</td></tr>';
+ $("ordersTable").querySelectorAll("[data-view-order]").forEach(b=>b.addEventListener("click",()=>openOrder(b.dataset.viewOrder)));
 }
 $("orderSearch").addEventListener("input",renderOrders);
+["orderStaffFilter","orderCategoryFilter","orderDateFrom","orderDateTo"].forEach(id=>$(id)?.addEventListener("change",renderOrders));
+$("resetOrderFilters").addEventListener("click",resetOrderFilters);
 document.querySelectorAll("[data-filter]").forEach(btn=>btn.addEventListener("click",()=>{
-  activeFilter=btn.dataset.filter;document.querySelectorAll("[data-filter]").forEach(b=>b.classList.toggle("active",b===btn));renderOrders();
+ activeFilter=btn.dataset.filter;document.querySelectorAll("[data-filter]").forEach(b=>b.classList.toggle("active",b===btn));renderOrders();
 }));
 $("refreshOrders").addEventListener("click",loadOrders);
 

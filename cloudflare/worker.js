@@ -2,7 +2,9 @@ const PROJECT = "hsb-management";
 const ALLOWED_ORIGINS = new Set([
   "https://trsreseller.xyz",
   "https://www.trsreseller.xyz",
-  "https://trsreseller.github.io"
+  "https://trsreseller.github.io",
+  "https://homestyle-bd.com",
+  "https://www.homestyle-bd.com"
 ]);
 const API = "https://firestore.googleapis.com/v1/projects/" + PROJECT + "/databases/(default)/documents";
 let certCache = null, certExpiry = 0;

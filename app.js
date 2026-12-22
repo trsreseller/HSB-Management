@@ -19,6 +19,15 @@ const CLOUDINARY_CLOUD_NAME = "tjemmmjp";
 const CLOUDINARY_UPLOAD_PRESET = "hsb_product_gallery";
 let existingGalleryImages = [], variantGroups = [];
 const $ = id => document.getElementById(id);
+const BOSS_WORKSPACE_API="https://hsb-steadfast-api.homestylebd37.workers.dev/admin/workspace";
+async function fetchBossWorkspace(){
+ const user=auth.currentUser;
+ if(!user)throw new Error("Boss login session is missing. Sign in again.");
+ const response=await fetch(BOSS_WORKSPACE_API,{headers:{Authorization:"Bearer "+await user.getIdToken(),Accept:"application/json"},cache:"no-store"});
+ let data={};try{data=await response.json();}catch{}
+ if(!response.ok)throw new Error(data.error||("Workspace request failed ("+response.status+")"));
+ return data;
+}
 let products = [], orders = [], staffMembers = [], categories = [], activeFilter = "all", toastTimer;
 
 function toast(message) {
@@ -452,7 +461,22 @@ function editStaff(uid){const member=staffMembers.find(item=>item.id===uid);if(!
 let staffCourierAccounts=[];
 function renderStaffCourierAccess(selected=[]){const wrap=$("staffCourierAccess");if(!wrap)return;const ids=Array.isArray(selected)?selected:[];wrap.innerHTML=staffCourierAccounts.length?staffCourierAccounts.map(a=>'<label class="staff-courier-option"><input type="checkbox" value="'+esc(a.id)+'"'+(ids.includes(a.id)?" checked":"")+(!a.enabled?" disabled":"")+'><span><strong>'+esc(a.accountName||a.provider||"Courier account")+'</strong><small>'+esc(a.provider||"Courier")+(a.enabled?" · Enabled":" · Disabled")+'</small></span></label>').join(""):'<div class="empty-state compact">No enabled courier accounts found. Add or enable accounts from Courier Integration first.</div>';}
 function selectedStaffCourierIds(){return [...document.querySelectorAll("#staffCourierAccess input[type=checkbox]:checked")].map(input=>input.value);}
-async function loadStaff(){$("staffTable").innerHTML='<tr><td colspan="5" class="table-empty">Loading team members…</td></tr>';$("staffCountText").textContent="Loading staff…";try{const usersSnap=await getDocs(collection(db,"users"));staffMembers=usersSnap.docs.map(d=>({id:d.id,...d.data()})).filter(item=>item.role!=="boss");renderStaff();}catch(error){console.error("Staff list:",error);$("staffTable").innerHTML='<tr><td colspan="5" class="table-empty">Could not load staff: '+esc(error.code||error.message||"Unknown error")+'</td></tr>';$("staffCountText").textContent="Unable to load";}try{const courierSnap=await getDocs(collection(db,"courierIntegrations"));staffCourierAccounts=courierSnap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.provider||"").localeCompare(b.provider||"")||(a.accountName||"").localeCompare(b.accountName||""));renderStaffCourierAccess();}catch(error){console.error("Staff courier access:",error);staffCourierAccounts=[];const wrap=$("staffCourierAccess");if(wrap)wrap.innerHTML='<div class="empty-state compact">Courier account list could not be loaded: '+esc(error.code||error.message||"Unknown error")+'</div>';}}
+async function loadStaff(){
+ $("staffTable").innerHTML='<tr><td colspan="5" class="table-empty">Loading team members…</td></tr>';
+ $("staffCountText").textContent="Loading staff…";
+ try{
+  const data=await fetchBossWorkspace();
+  staffMembers=Array.isArray(data.staff)?data.staff:[];
+  staffCourierAccounts=Array.isArray(data.courierAccounts)?data.courierAccounts:[];
+  staffCourierAccounts.sort((a,b)=>(a.provider||"").localeCompare(b.provider||"")||(a.accountName||"").localeCompare(b.accountName||""));
+  renderStaff();renderStaffCourierAccess();
+ }catch(error){
+  console.error("Staff workspace:",error);
+  $("staffTable").innerHTML='<tr><td colspan="5" class="table-empty">Could not load staff: '+esc(error.message||"Unknown error")+'</td></tr>';
+  $("staffCountText").textContent="Unable to load";
+  const wrap=$("staffCourierAccess");if(wrap)wrap.innerHTML='<div class="empty-state compact">Could not load courier accounts: '+esc(error.message||"Unknown error")+'</div>';
+ }
+}
 function renderStaff(){$("staffCountText").textContent=staffMembers.length+" staff member"+(staffMembers.length===1?"":"s");$("staffTable").innerHTML=staffMembers.length?staffMembers.map(member=>{const active=member.active===true,role=roleNames[member.role]||member.role||"Staff",perms=(member.permissions||[]).map(key=>permissionLabels[key]||key).join(", ")||"No permissions assigned";return '<tr><td><strong>'+esc(member.name||"Unnamed staff")+'</strong><small style="display:block;color:#9aa4b2;margin-top:4px">'+esc(member.email||"")+'</small></td><td>'+esc(role)+'</td><td><div class="staff-permission-text" title="'+esc(perms)+'">'+esc(perms)+'</div></td><td><span class="status-pill '+(active?"confirmed":"cancelled")+'">'+(active?"Active":"Inactive")+'</span></td><td><button class="row-actions" data-edit-staff="'+esc(member.id)+'">Edit</button> <button class="row-actions" data-toggle-staff="'+esc(member.id)+'">'+(active?"Disable":"Enable")+'</button> <button class="row-actions staff-remove-btn" data-remove-staff="'+esc(member.id)+'">Remove</button></td></tr>';}).join(""):'<tr><td colspan="5" class="table-empty">No staff accounts yet. Add your first moderator or staff member.</td></tr>';$("staffTable").querySelectorAll("[data-edit-staff]").forEach(button=>button.addEventListener("click",()=>editStaff(button.dataset.editStaff)));$("staffTable").querySelectorAll("[data-toggle-staff]").forEach(button=>button.addEventListener("click",()=>toggleStaff(button.dataset.toggleStaff)));
 $("staffTable").querySelectorAll("[data-remove-staff]").forEach(button=>button.addEventListener("click",()=>removeStaff(button.dataset.removeStaff)));}
 async function removeStaff(uid){
@@ -489,17 +513,17 @@ async function loadTeamDirectory(){
  const body=$("teamTable");if(!body)return;
  body.innerHTML='<tr><td colspan="6" class="table-empty">Loading team members…</td></tr>';
  try{
-  const snap=await getDocs(collection(db,"users"));
-  teamDirectory=snap.docs.map(d=>({id:d.id,...d.data()})).filter(u=>u.role!=="boss").sort((a,b)=>{
+  const data=await fetchBossWorkspace();
+  teamDirectory=(Array.isArray(data.staff)?data.staff:[]).sort((a,b)=>{
    const at=a.createdAt?.toMillis?.()||new Date(a.createdAt||0).getTime(),bt=b.createdAt?.toMillis?.()||new Date(b.createdAt||0).getTime();
    return at-bt||(a.name||"").localeCompare(b.name||"");
   });
+  staffCourierAccounts=Array.isArray(data.courierAccounts)?data.courierAccounts:[];
   renderTeamDirectory();
- }catch(error){console.error("Team directory:",error);body.innerHTML='<tr><td colspan="6" class="table-empty">Could not load team members: '+esc(error.code||error.message||"Unknown error")+'</td></tr>';return;}
- try{
-  const courierSnap=await getDocs(collection(db,"courierIntegrations"));
-  staffCourierAccounts=courierSnap.docs.map(d=>({id:d.id,...d.data()}));
- }catch(error){console.warn("Team courier account details unavailable:",error);staffCourierAccounts=[];}
+ }catch(error){
+  console.error("Team directory:",error);
+  body.innerHTML='<tr><td colspan="6" class="table-empty">Could not load team members: '+esc(error.message||"Unknown error")+'</td></tr>';
+ }
 }
 if($("refreshTeamBtn"))$("refreshTeamBtn").addEventListener("click",loadTeamDirectory);
 function renderTeamDirectory(){
@@ -569,16 +593,16 @@ function resetCourierForm(){
 function courierValue(id){return $(id).value.trim();}
 function syncCourierProvider(){const custom=$("courierProvider").value==="Other";$("courierCustomProviderWrap").hidden=!custom;$("courierCustomProvider").required=custom;if(!custom)$("courierCustomProvider").value="";}
 async function loadCourierAccounts(){
-  $("courierAccountsList").innerHTML='<div class="empty-state">Loading courier accounts…</div>';
-  try{
-    const snap=await getDocs(collection(db,"courierIntegrations"));
-    courierAccounts=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.provider||"").localeCompare(b.provider||"")||(a.accountName||"").localeCompare(b.accountName||""));
-    renderCourierAccounts();
-  }catch(error){
-    console.error("Courier accounts:",error);
-    $("courierListSummary").textContent="Unable to load accounts";
-    $("courierAccountsList").innerHTML='<div class="empty-state">Could not load saved courier accounts: '+esc(error.code||error.message||"Unknown error")+'</div>';
-  }
+ $("courierAccountsList").innerHTML='<div class="empty-state">Loading courier accounts…</div>';
+ try{
+  const data=await fetchBossWorkspace();
+  courierAccounts=(Array.isArray(data.courierAccounts)?data.courierAccounts:[]).sort((a,b)=>(a.provider||"").localeCompare(b.provider||"")||(a.accountName||"").localeCompare(b.accountName||""));
+  renderCourierAccounts();
+ }catch(error){
+  console.error("Courier accounts:",error);
+  $("courierListSummary").textContent="Unable to load accounts";
+  $("courierAccountsList").innerHTML='<div class="empty-state">Could not load saved courier accounts: '+esc(error.message||"Unknown error")+'</div>';
+ }
 }
 function renderCourierAccounts(){
   $("courierAccountCount").textContent=courierAccounts.length+" account"+(courierAccounts.length===1?"":"s");

@@ -160,3 +160,122 @@ table th{font-size:11px}table td{font-size:13px;padding:15px 13px}
 /* Team directory profile pictures */
 .team-person-identity{display:flex;align-items:center;gap:11px;min-width:210px}.team-person-copy{display:grid;gap:4px;min-width:0}.team-list-avatar{width:42px;height:42px;flex:0 0 42px;border-radius:50%;overflow:hidden;display:grid;place-items:center;background:#efedff;color:#6558e8;font:800 16px Manrope;border:1px solid #e6e2ff}.team-list-avatar img{width:100%;height:100%;object-fit:cover;display:block}.team-list-avatar-fallback{width:100%;height:100%;display:grid;place-items:center}.team-person-link strong{font-size:12px}.team-person-link small{font-size:10px}
 @media(max-width:700px){.team-person-identity{gap:8px;min-width:175px}.team-list-avatar{width:38px;height:38px;flex-basis:38px}}
+
+/* Global admin UI enlargement */
+:root{--radius:20px}
+.sidebar{width:272px;padding:29px 19px}
+.main-area{margin-left:272px}
+.sidebar-brand{gap:13px;padding:3px 10px 39px}
+.sidebar-brand strong{font-size:21px}
+.sidebar-brand small{font-size:9px}
+.workspace-label{font-size:10px;padding-bottom:14px}
+.side-nav{gap:8px}
+.nav-link{height:51px;padding:0 14px;gap:13px;font-size:14px;border-radius:12px}
+.nav-icon{font-size:19px;width:21px}
+.nav-count{font-size:11px;padding:4px 8px}
+.sidebar-help{padding:18px;border-radius:16px}
+.sidebar-help strong{font-size:13px}
+.sidebar-help p{font-size:11px}
+.profile-mini{gap:11px;padding-top:18px}
+.avatar{width:38px;height:38px;font-size:14px}
+.profile-info strong{font-size:13px}
+.profile-info small{font-size:10px;max-width:155px}
+.topbar{height:80px;padding:0 42px}
+.breadcrumb{font-size:13px;gap:12px}
+.topbar-right{gap:20px}
+.live-indicator{font-size:11px}
+.top-avatar{width:36px;height:36px;font-size:14px}
+.logout-btn{font-size:12px}
+.page-content{padding:42px 42px 68px}
+.page-heading{margin-bottom:32px;gap:23px}
+.page-heading h1{font-size:32px}
+.page-heading p{font-size:14px}
+.eyebrow{font-size:11px}
+.date-chip{font-size:12px;padding:12px 15px}
+.stats-grid{gap:19px;margin-bottom:26px}
+.stat-card{padding:23px 24px}
+.stat-top{font-size:13px}
+.stat-icon{width:39px;height:39px;font-size:18px}
+.stat-card>strong{font-size:31px;margin:16px 0 5px}
+.stat-card>small{font-size:11px}
+.dashboard-grid{gap:22px}
+.panel{padding:25px}
+.panel-heading h3,.table-toolbar h3{font-size:16px}
+.panel-heading p,.table-toolbar p{font-size:12px}
+.quick-action{padding:17px 0;gap:14px}
+.quick-icon{width:41px;height:41px;font-size:20px}
+.quick-action strong{font-size:13px}
+.quick-action small{font-size:11px}
+.tip-box{padding:16px;gap:12px}
+.tip-box p{font-size:11px}
+.tip-box strong{font-size:12px}
+.table-panel{padding:25px 0 0}
+.table-toolbar{padding:0 25px 21px}
+.search-input{font-size:13px;padding:12px 14px}
+table{min-width:760px}
+th{font-size:10px;padding:16px 19px}
+td{font-size:13px;padding:16px 19px}
+.product-thumb{width:46px;height:46px}
+.product-cell{gap:12px;min-width:210px}
+.product-cell strong{font-size:13px}
+.product-cell small{font-size:11px}
+.status-pill{font-size:10px;padding:6px 11px}
+.row-actions{font-size:11px;padding:9px 11px}
+.filter-row{padding:0 25px 18px;gap:9px}
+.filter-chip{font-size:11px;padding:9px 14px}
+.btn{font-size:14px;padding:14px 19px;border-radius:12px}
+.field label,.login-card label{font-size:14px}
+.field input,.field textarea,.login-card input{font-size:15px;padding:16px;border-radius:12px}
+.modal-card{padding:30px;border-radius:22px}
+.modal-heading h2{font-size:24px}
+.modal-heading p{font-size:13px}
+.field small{font-size:11px}
+.form-error{font-size:13px}
+.detail-box{padding:16px}
+.detail-box small{font-size:11px}
+.detail-box strong{font-size:14px}
+.detail-item{padding:14px;gap:12px}
+.detail-item img{width:50px;height:50px}
+.detail-item-main strong{font-size:13px}
+.detail-item-main small{font-size:11px}
+.detail-total{font-size:16px}
+.team-list-avatar{width:48px;height:48px;flex-basis:48px}
+.team-person-link strong{font-size:14px}
+.team-person-link small{font-size:11px}
+.team-profile-avatar{width:72px;height:72px}
+.team-profile-heading h2{font-size:25px}
+.team-profile-heading p{font-size:14px}
+.team-info-cell{padding:15px}
+.team-info-cell small{font-size:11px}
+.team-info-cell strong{font-size:14px}
+.team-stat-grid article{padding:18px}
+.team-stat-grid small{font-size:12px}
+.team-stat-grid strong{font-size:24px}
+.team-tag-list span{font-size:12px;padding:9px 12px}
+@media(max-width:1100px) and (min-width:701px){.sidebar{width:235px}.main-area{margin-left:235px}.page-content{padding:32px 25px}.topbar{padding:0 25px}}
+@media(max-width:700px){
+ .sidebar{width:290px;padding:28px 19px}
+ .main-area{margin-left:0}
+ .topbar{height:64px;padding:0 17px}
+ .page-content{padding:27px 17px 34px}
+ .page-heading h1{font-size:27px}
+ .page-heading p{font-size:12px}
+ .stats-grid{gap:12px}
+ .stat-card{padding:16px}
+ .stat-top{font-size:11px}
+ .stat-card>strong{font-size:26px}
+ .stat-card>small{font-size:10px}
+ .panel{padding:18px}
+ .table-panel{padding:17px 0 0}
+ .table-toolbar{padding:0 16px 16px}
+ .table-toolbar h3{font-size:14px}
+ .table-toolbar p{font-size:10px}
+ th{font-size:9px;padding:13px}
+ td{font-size:11px;padding:13px}
+ .btn{font-size:12px;padding:12px 15px}
+ .field label{font-size:12px}
+ .field input,.field textarea{font-size:14px;padding:14px}
+ .mobile-bottom-nav{height:72px}
+ .bottom-link{font-size:10px}
+ .bottom-link span{font-size:21px}
+}

@@ -105,6 +105,21 @@ async function firestoreGet(path, token) {
   const d = await r.json(); if(!r.ok) throw new Error("Database read failed");
   return d;
 }
+async function firestoreList(collectionName, token) {
+  const documents=[];
+  let pageToken="";
+  do {
+    const url=new URL(API+"/"+collectionName);
+    url.searchParams.set("pageSize","1000");
+    if(pageToken)url.searchParams.set("pageToken",pageToken);
+    const r=await fetch(url,{headers:{authorization:"Bearer "+token}});
+    const data=await r.json();
+    if(!r.ok)throw new Error("Could not read "+collectionName+" from Firestore");
+    documents.push(...(data.documents||[]));
+    pageToken=data.nextPageToken||"";
+  } while(pageToken);
+  return documents.map(item=>({id:item.name.split("/").pop(),...decodeDoc(item)}));
+}
 async function firestorePatch(path, fields, token, precondition) {
   const url = new URL(API + "/" + path);
   url.searchParams.set("updateMask.fieldPaths","courierBooking");
@@ -128,7 +143,7 @@ async function handle(request, env) {
   const cors=ALLOWED_ORIGINS.has(origin)?origin:"";
   const url=new URL(request.url);
   if(url.pathname==="/health" && request.method==="GET") return json({ok:true,service:"hsb-steadfast-api"},200,cors);
-  if(!["/accounts","/book","/status"].includes(url.pathname)) return json({error:"Not found"},404,cors);
+  if(!["/accounts","/book","/status","/admin/workspace"].includes(url.pathname)) return json({error:"Not found"},404,cors);
   const auth=request.headers.get("Authorization")||"";
   if(!auth.startsWith("Bearer ")) return json({error:"Please sign in again"},401,cors);
   let claims;
@@ -138,6 +153,11 @@ async function handle(request, env) {
     const userDoc=await firestoreGet("users/"+claims.sub,token);
     if(!userDoc) return json({error:"Staff profile not found"},403,cors);
     const user=decodeDoc(userDoc);
+    if(url.pathname==="/admin/workspace" && request.method==="GET") {
+      if(claims.sub!=="5RIWtGLhz1ayeR2Fpgyx28XnVIA3" || user.role!=="boss" || user.active!==true) return json({error:"Boss access required"},403,cors);
+      const [staff,courierAccounts]=await Promise.all([firestoreList("users",token),firestoreList("courierIntegrations",token)]);
+      return json({staff:staff.filter(member=>member.id!==claims.sub),courierAccounts},200,cors);
+    }
     if(user.active!==true || user.role==="boss" || !Array.isArray(user.permissions) || !["orders.create","orders.view","orders.update"].some(p=>user.permissions.includes(p))) return json({error:"Active staff order access is required"},403,cors);
     const assigned=Array.isArray(user.courierAccountIds)?user.courierAccountIds:[];
     if(url.pathname==="/accounts" && request.method==="GET") return json({accounts:await listCourierAccounts(token,assigned)},200,cors);

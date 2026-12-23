@@ -251,7 +251,7 @@ function openProductPage(p){
   savedGroups.flatMap(group=>group.options).forEach(option=>{if(option.imageUrl&&!existingGalleryImages.includes(option.imageUrl))existingGalleryImages.push(option.imageUrl);});
   variantGroups=savedGroups.map(group=>({name:group.name,options:group.options.map(option=>({...option,imageChoice:option.imageUrl&&existingGalleryImages.includes(option.imageUrl)?"saved:"+existingGalleryImages.indexOf(option.imageUrl):""}))}));
   $("productPageTitle").textContent=p?"Edit product":"Add product";$("productModalTitle").textContent=p?"Edit product":"Add product";
-  $("productName").value=p?.name||"";$("productSku").value=p?.sku||"";renderProductCategoryOptions(p?.categoryId||"");$("productMinAmount").value=p?.minimumOrderAmount??p?.minimumAmount??"";
+  $("productName").value=p?.name||"";$("productSku").value=p?.sku||"";renderProductCategoryOptions(p?.categoryId||"");$("productMinAmount").value=p?.minimumOrderAmount??p?.minimumAmount??"";$("productCostPrice").value=p?.costPrice??"";
   $("productFormError").textContent="";$("galleryUploadStatus").textContent="Unlimited images · Add multiple angles";
   renderGalleryPreview();renderVariantGroups();showPage("productForm");
 }
@@ -332,8 +332,8 @@ $("productForm")?.addEventListener("submit",async event=>{
   
   const existing=products.find(p=>p.id===id);
   const selectedCategory=categories.find(c=>c.id===$("productCategory").value);
-  const payload={name:$("productName").value.trim(),sku:$("productSku").value.trim(),categoryId:selectedCategory?.id||"",categoryName:selectedCategory?.name||"",minimumOrderAmount:Number($("productMinAmount").value),active:existing?existing.active!==false:true,updatedAt:serverTimestamp()};
-  if(!payload.name||!Number.isFinite(payload.minimumOrderAmount)||payload.minimumOrderAmount<0){$("productFormError").textContent="Enter a valid product name and minimum order amount.";return;}
+  const payload={name:$("productName").value.trim(),sku:$("productSku").value.trim(),categoryId:selectedCategory?.id||"",categoryName:selectedCategory?.name||"",minimumOrderAmount:Number($("productMinAmount").value),costPrice:Number($("productCostPrice").value),active:existing?existing.active!==false:true,updatedAt:serverTimestamp()};
+  if(!payload.name||!Number.isFinite(payload.minimumOrderAmount)||payload.minimumOrderAmount<0||$("productCostPrice").value.trim()===""||!Number.isFinite(payload.costPrice)||payload.costPrice<0){$("productFormError").textContent="Enter a valid product name, minimum order amount and product cost.";return;}
   const btn=$("saveProductBtn");btn.disabled=true;btn.textContent="Saving…";
   try{
     payload.imageUrls=[...existingGalleryImages];

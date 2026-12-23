@@ -196,6 +196,7 @@ body{margin:0;width:100%;overflow-x:hidden;background:#f5f7fb;color:#172235}
 .entry-quantity-control{display:grid;grid-template-columns:48px minmax(0,1fr) 48px;gap:7px}.entry-quantity-control button{border:1px solid #e1e5ed;background:#f7f8fb;border-radius:10px;font-size:22px;font-weight:700;color:#6558e8;min-height:49px}.entry-quantity-control input{text-align:center;min-width:0}.entry-success-notice{margin-top:14px;padding:24px 16px;text-align:center;border:1px solid #bde8d2;background:#f1fbf5;border-radius:16px}.entry-success-notice[hidden]{display:none!important}.entry-success-mark{width:52px;height:52px;margin:0 auto 12px;display:grid;place-items:center;border-radius:50%;background:#d8f5e5;color:#16834e;font-size:29px;font-weight:800}.entry-success-notice h3{font:800 18px Manrope;color:#176b46;margin:0 0 7px}.entry-success-notice p{font-size:13px;line-height:1.5;color:#47745d;margin:0 0 17px}.entry-success-notice .btn{min-width:190px}
 @media(max-width:700px){.entry-quantity-control{grid-template-columns:54px minmax(0,1fr) 54px}.entry-quantity-control button{min-height:53px;font-size:24px}.entry-success-notice{padding:22px 13px}.entry-success-notice .btn{width:100%}}
 </style>
+<link rel="stylesheet" href="staff-shared.css?v=20261223-03">
 </head>
 <body>
 <div class="staff-app">
@@ -427,4 +428,5 @@ $("entryNewOrder").addEventListener("click",()=>{$("entrySuccessNotice").hidden=
 $("staffLogout").addEventListener("click",()=>location.href="staff.html");
 onAuthStateChanged(auth,async user=>{if(!user){location.replace("login.html");return;}try{const snap=await getDoc(doc(db,"users",user.uid));if(!snap.exists()||snap.data().active!==true||snap.data().role==="boss"||!Array.isArray(snap.data().permissions)||!snap.data().permissions.includes("orders.create")){location.replace("staff.html?error=no-order-entry-access");return;}currentProfile=snap.data();currentUser=user;entryDraftKey="hsb_order_draft_"+user.uid;restoreEntryDraft();await loadEntryProducts();}catch(e){console.error(e);$("entryOrderError").textContent="Unable to verify your staff profile. Please contact the Boss."; }});
 </script>
+<script type="module" src="staff-shared-sidebar.js?v=20261223-03"></script>
 </body></html>

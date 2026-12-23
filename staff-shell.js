@@ -24,6 +24,19 @@ function start(){
   const item=e.target.closest("[data-staff-page]");
   if(item){const id=item.dataset.staffPage;if(id==="order-entry"||id==="my-orders"){e.preventDefault();e.stopImmediatePropagation();navigate(id==="order-entry"?"order-entry.html":"my-orders.html",true);return;}if(id==="dashboard"&&item.tagName==="A"){e.preventDefault();e.stopImmediatePropagation();navigate("staff.html",true);return;}if(frame.contentWindow.__HSB_STAFF_SHOW_PAGE){e.preventDefault();e.stopImmediatePropagation();frame.contentWindow.__HSB_STAFF_SHOW_PAGE(id);active("staff.html?view="+id);}else{e.preventDefault();e.stopImmediatePropagation();navigate("staff.html?view="+id,true);}}
  },true);
+ window.addEventListener("message",event=>{
+  if(event.source!==frame.contentWindow||!event.data||typeof event.data!=="object")return;
+  if(event.data.type==="HSB_STAFF_NAVIGATE"&&typeof event.data.path==="string"){
+   const target=new URL(event.data.path,location.href);if(target.origin===location.origin)navigate(target.href,true);
+  }
+  if(event.data.type==="HSB_STAFF_VIEW"&&typeof event.data.view==="string"){
+   const target=new URL("staff.html",location.href);
+   if(event.data.view!=="dashboard")target.searchParams.set("view",event.data.view);
+   const path=target.pathname+target.search+target.hash;
+   if(location.pathname+location.search+location.hash!==path)history.pushState({},"",path);
+   active(path);
+  }
+ });
  window.addEventListener("popstate",()=>navigate(location.href,false));
  navigate(location.href,false);return true;
 }

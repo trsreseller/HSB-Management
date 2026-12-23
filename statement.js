@@ -1,5 +1,5 @@
 import {initializeApp,getApps,getApp} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js";
-import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
+import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
 import {getFirestore,doc,getDoc} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
 const config={apiKey:"AIzaSyD0uAKrik-YSl6NJW28f186XIDhNExqB9I",authDomain:"hsb-management.firebaseapp.com",projectId:"hsb-management",storageBucket:"hsb-management.firebasestorage.app",messagingSenderId:"43962072905",appId:"1:43962072905:web:66441eab2e4ddd79afe498"};
 const app=getApps().length?getApp():initializeApp(config),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
@@ -39,4 +39,10 @@ function csv(){const head=["Order Number","Date","Staff","Product Sales","Delive
 ["statementFrom","statementTo","statementStaff","statementStatus","statementCourier"].forEach(id=>$(id).addEventListener("change",render));
 document.querySelectorAll("[data-range]").forEach(b=>b.addEventListener("click",()=>setRange(b.dataset.range)));
 $("statementRefresh").addEventListener("click",load);$("statementReset").addEventListener("click",()=>{$("statementFrom").value="";$("statementTo").value="";$("statementStaff").value="";$("statementStatus").value="";$("statementCourier").value="";render();});$("statementPrint").addEventListener("click",()=>window.print());$("statementExport").addEventListener("click",csv);
+// Standalone Statement page navigation and mobile sidebar controls.
+const sidebar=$("sidebar"),mobileMenu=$("mobileMenu");
+mobileMenu?.addEventListener("click",event=>{event.preventDefault();event.stopPropagation();sidebar?.classList.toggle("open");});
+document.addEventListener("click",event=>{if(sidebar?.classList.contains("open")&&!sidebar.contains(event.target)&&!mobileMenu?.contains(event.target))sidebar.classList.remove("open");});
+sidebar?.querySelectorAll("[data-page]").forEach(link=>link.addEventListener("click",event=>{const page=link.dataset.page;const routes={dashboard:"index.html",orders:"orders.html",products:"products.html",users:"users.html",team:"index.html?view=team",couriers:"courier-integrations.html"};if(routes[page]){event.preventDefault();location.href=routes[page];}}));
+$("logoutBtn")?.addEventListener("click",()=>signOut(auth).then(()=>location.replace("login.html")));
 onAuthStateChanged(auth,async user=>{if(!user){location.replace("login.html");return;}try{const p=await getDoc(doc(db,"users",user.uid));if(!p.exists()||p.data().role!=="boss"||p.data().active!==true){location.replace("login.html?error=no-access");return;}const e=$("sidebarEmail");if(e)e.textContent=user.email||"Administrator";$("appShell").classList.remove("hidden");await load();}catch(e){console.error(e);$("statementNotice").textContent="Unable to verify Boss access: "+e.message;}});

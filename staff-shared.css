@@ -37,3 +37,6 @@ body.staff-shared-ready .staff-topbar{display:flex;align-items:center;gap:12px}
 .staff-sidebar.staff-shared-sidebar .staff-nav a.active{background:#f0efff;color:#5549d0;box-shadow:inset 3px 0 #7568ec}
 .staff-sidebar.staff-shared-sidebar .staff-nav a .nav-icon{width:20px;text-align:center}
 @media(max-width:700px){body.staff-shared-ready .staff-content{padding-bottom:calc(125px + env(safe-area-inset-bottom))!important}}
+
+body.staff-shared-ready .staff-shared-content{margin-left:250px!important;width:calc(100% - 250px);max-width:none}
+@media(max-width:700px){body.staff-shared-ready .staff-shared-content{margin-left:0!important;width:100%;max-width:100%}.staff-sidebar.staff-shared-sidebar{display:flex!important}}

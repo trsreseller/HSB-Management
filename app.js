@@ -104,8 +104,8 @@ onAuthStateChanged(auth,async user=>{
     profile=profileSnap.data();
   }catch(error){
     console.error("Admin profile verification failed:",error);
-    $("toast") && ($("toast").textContent="Admin profile verification failed: "+(error.message||"Check Firestore Rules."));
-    location.replace("login.html?error=profile");return;
+    const detail=encodeURIComponent([error.code||"unknown",error.message||String(error)].join(": "));
+    location.replace("login.html?error=profile&detail="+detail);return;
   }
 
   $("sidebarEmail").textContent=user.email||"Administrator";

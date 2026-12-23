@@ -375,3 +375,144 @@ td{font-size:13px;padding:16px 19px}
  .dashboard-motion.stat-card,.dashboard-motion.dashboard-chart-bar-wrap i,.dashboard-motion.dashboard-status-track i,.dashboard-motion.dashboard-product-row,.dashboard-motion.dashboard-alert{animation:none!important}
  .dashboard-primary-stats .stat-card:hover,.dashboard-secondary-stats .stat-card:hover,.dashboard-product-row:hover,.dashboard-alert:hover{transform:none}
 }
+
+
+/* Dashboard readability upgrade — larger typography, controls and spacing */
+#dashboardPage{font-size:16px}
+#dashboardPage .page-heading h1{font-size:clamp(32px,2.5vw,42px)!important;line-height:1.2}
+#dashboardPage .page-heading p{font-size:16px!important;line-height:1.65}
+#dashboardPage .eyebrow{font-size:12px!important;letter-spacing:1.8px}
+#dashboardPage .dashboard-filter-panel{padding:24px!important;margin-bottom:30px}
+#dashboardPage .dashboard-filter-top>div:first-child strong{font-size:17px!important}
+#dashboardPage .dashboard-filter-top>div:first-child small{font-size:13px!important}
+#dashboardPage .dash-range{font-size:13px!important;padding:11px 15px!important;border-radius:10px}
+#dashboardPage .dashboard-custom-range{gap:13px;padding-top:17px;margin-top:18px}
+#dashboardPage .dashboard-custom-range label{font-size:13px!important;gap:9px}
+#dashboardPage .dashboard-custom-range input{font-size:14px!important;padding:11px 12px!important;min-height:42px}
+#dashboardPage .dashboard-custom-range .btn,#dashboardPage .dashboard-clear{font-size:13px!important;padding:10px 15px!important}
+#dashboardPage .dashboard-custom-range>span{font-size:12px!important}
+#dashboardPage .dashboard-section-heading{margin-bottom:18px}
+#dashboardPage .dashboard-section-heading h2{font-size:26px!important}
+#dashboardPage .dashboard-section-heading>small,#dashboardPage #dashboardMetricCaption{font-size:13px!important}
+#dashboardPage .dashboard-live-pill{font-size:11px!important;padding:9px 13px!important}
+#dashboardPage .stats-grid{gap:18px!important}
+#dashboardPage .dashboard-primary-stats{margin-bottom:17px}
+#dashboardPage .dashboard-secondary-stats{margin-bottom:27px}
+#dashboardPage .stat-card{padding:25px!important;min-height:160px}
+#dashboardPage .stat-top{font-size:15px!important;gap:12px}
+#dashboardPage .stat-icon{width:43px!important;height:43px!important;font-size:20px!important}
+#dashboardPage .stat-card>strong{font-size:clamp(30px,2.4vw,39px)!important;line-height:1.25!important;margin:13px 0 7px}
+#dashboardPage .stat-card>small{font-size:13px!important;line-height:1.5}
+#dashboardPage .compact-stat{min-height:140px;padding:22px 24px!important}
+#dashboardPage .compact-stat>strong{font-size:clamp(25px,2vw,32px)!important}
+#dashboardPage .dashboard-main-grid{gap:22px;margin-bottom:22px}
+#dashboardPage .dashboard-chart-panel,#dashboardPage .dashboard-status-panel,#dashboardPage .dashboard-staff-panel,#dashboardPage .dashboard-products-panel,#dashboardPage .dashboard-alert-panel{padding:26px!important}
+#dashboardPage .panel-heading h3{font-size:20px!important;line-height:1.35}
+#dashboardPage .panel-heading p{font-size:13px!important;line-height:1.5;margin-top:5px}
+#dashboardPage .dashboard-chart-total{font-size:20px!important}
+#dashboardPage .dashboard-sales-chart{min-height:245px;padding-top:20px}
+#dashboardPage .dashboard-chart-bars{height:220px;gap:16px}
+#dashboardPage .dashboard-chart-bar-wrap{height:155px}
+#dashboardPage .dashboard-chart-bar-wrap i{width:min(42px,70%)}
+#dashboardPage .dashboard-chart-day strong{font-size:12px!important}
+#dashboardPage .dashboard-chart-day small{font-size:12px!important}
+#dashboardPage .dashboard-status-list{gap:17px;padding-top:12px}
+#dashboardPage .dashboard-status-row>div:first-child{font-size:14px!important;margin-bottom:9px}
+#dashboardPage .dashboard-status-track{height:11px}
+#dashboardPage .dashboard-mini-table{min-width:600px}
+#dashboardPage .dashboard-mini-table th{font-size:12px!important;padding:15px 13px!important}
+#dashboardPage .dashboard-mini-table td{font-size:14px!important;padding:16px 13px!important}
+#dashboardPage .dashboard-top-products{gap:3px}
+#dashboardPage .dashboard-product-row{gap:14px;padding:16px 0}
+#dashboardPage .dashboard-product-rank{width:34px;height:34px;flex-basis:34px;font-size:14px}
+#dashboardPage .dashboard-product-row strong{font-size:14px!important}
+#dashboardPage .dashboard-product-row small{font-size:12px!important}
+#dashboardPage .dashboard-product-row>b{font-size:13px!important}
+#dashboardPage .dashboard-alert-list{gap:12px}
+#dashboardPage .dashboard-alert{padding:15px;gap:13px}
+#dashboardPage .dashboard-alert-dot{width:10px;height:10px;flex-basis:10px;margin-top:6px}
+#dashboardPage .dashboard-alert strong{font-size:14px!important;line-height:1.4}
+#dashboardPage .dashboard-alert small{font-size:12px!important;line-height:1.6}
+#dashboardPage .dashboard-alert button{font-size:12px!important;padding-top:8px}
+#dashboardPage .dashboard-quick-actions{margin-top:19px;padding-top:18px}
+#dashboardPage .dashboard-quick-actions>strong{font-size:15px!important;margin-bottom:8px}
+#dashboardPage .dashboard-quick-actions .quick-action{padding:13px 0;gap:13px}
+#dashboardPage .dashboard-quick-actions .quick-icon{width:40px;height:40px;font-size:18px}
+#dashboardPage .dashboard-quick-actions .quick-action strong{font-size:14px!important}
+#dashboardPage .dashboard-quick-actions .quick-action small{font-size:12px!important;line-height:1.45}
+#dashboardPage .recent-orders .quick-action{padding:15px 12px;gap:14px}
+#dashboardPage .recent-orders .quick-action strong{font-size:14px!important}
+#dashboardPage .recent-orders .quick-action small{font-size:12px!important;line-height:1.5}
+#dashboardPage .recent-orders .quick-action>b{font-size:14px!important}
+#dashboardPage .text-btn{font-size:13px!important}
+#dashboardPage .empty-state{font-size:14px!important;padding:22px}
+@media(min-width:1200px){
+ #dashboardPage .dashboard-primary-stats,#dashboardPage .dashboard-secondary-stats{gap:22px!important}
+ #dashboardPage .stat-card{min-height:175px}
+ #dashboardPage .dashboard-chart-panel,#dashboardPage .dashboard-status-panel,#dashboardPage .dashboard-staff-panel,#dashboardPage .dashboard-products-panel,#dashboardPage .dashboard-alert-panel{padding:30px!important}
+}
+@media(max-width:1100px){
+ #dashboardPage .dashboard-main-grid{grid-template-columns:minmax(0,1fr)}
+ #dashboardPage .dashboard-filter-top{align-items:flex-start}
+}
+@media(max-width:700px){
+ #dashboardPage .dashboard-welcome{align-items:flex-start;gap:15px}
+ #dashboardPage .page-heading h1{font-size:31px!important}
+ #dashboardPage .page-heading p{font-size:14px!important}
+ #dashboardPage .dashboard-heading-actions .btn{font-size:13px!important;padding:12px 15px!important}
+ #dashboardPage .dashboard-filter-panel{padding:18px!important;margin-bottom:24px}
+ #dashboardPage .dashboard-filter-top>div:first-child strong{font-size:16px!important}
+ #dashboardPage .dashboard-filter-top>div:first-child small{font-size:12px!important}
+ #dashboardPage .dashboard-range-buttons{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));width:100%;gap:8px}
+ #dashboardPage .dash-range{font-size:12px!important;padding:11px 5px!important;min-height:42px}
+ #dashboardPage .dashboard-custom-range label{font-size:12px!important}
+ #dashboardPage .dashboard-custom-range input{font-size:13px!important;min-height:44px}
+ #dashboardPage .dashboard-custom-range .btn,#dashboardPage .dashboard-clear{font-size:12px!important;min-height:42px}
+ #dashboardPage .dashboard-section-heading h2{font-size:21px!important}
+ #dashboardPage .dashboard-section-heading>small,#dashboardPage #dashboardMetricCaption{font-size:11px!important}
+ #dashboardPage .dashboard-live-pill{font-size:9px!important;padding:7px 9px!important}
+ #dashboardPage .stats-grid{gap:12px!important}
+ #dashboardPage .stat-card{padding:17px 15px!important;min-height:145px}
+ #dashboardPage .stat-top{font-size:12px!important;align-items:center}
+ #dashboardPage .stat-icon{width:34px!important;height:34px!important;font-size:17px!important}
+ #dashboardPage .stat-card>strong{font-size:clamp(23px,6vw,30px)!important;margin:12px 0 6px}
+ #dashboardPage .stat-card>small{font-size:11px!important;line-height:1.45}
+ #dashboardPage .compact-stat{min-height:130px;padding:16px 14px!important}
+ #dashboardPage .compact-stat>strong{font-size:clamp(20px,5.4vw,26px)!important}
+ #dashboardPage .dashboard-main-grid{gap:13px;margin-bottom:14px}
+ #dashboardPage .dashboard-chart-panel,#dashboardPage .dashboard-status-panel,#dashboardPage .dashboard-staff-panel,#dashboardPage .dashboard-products-panel,#dashboardPage .dashboard-alert-panel{padding:18px!important}
+ #dashboardPage .panel-heading h3{font-size:17px!important}
+ #dashboardPage .panel-heading p{font-size:12px!important}
+ #dashboardPage .dashboard-chart-total{font-size:16px!important}
+ #dashboardPage .dashboard-chart-bars{height:190px;gap:7px}
+ #dashboardPage .dashboard-chart-bar-wrap{height:130px}
+ #dashboardPage .dashboard-chart-day strong{font-size:10px!important}
+ #dashboardPage .dashboard-chart-day small{font-size:10px!important}
+ #dashboardPage .dashboard-status-row>div:first-child{font-size:13px!important}
+ #dashboardPage .dashboard-status-track{height:10px}
+ #dashboardPage .dashboard-mini-table{min-width:590px}
+ #dashboardPage .dashboard-mini-table th{font-size:11px!important;padding:14px 12px!important}
+ #dashboardPage .dashboard-mini-table td{font-size:13px!important;padding:15px 12px!important}
+ #dashboardPage .dashboard-product-row{padding:14px 0;gap:11px}
+ #dashboardPage .dashboard-product-rank{width:31px;height:31px;flex-basis:31px;font-size:13px}
+ #dashboardPage .dashboard-product-row strong{font-size:13px!important}
+ #dashboardPage .dashboard-product-row small{font-size:11px!important}
+ #dashboardPage .dashboard-product-row>b{font-size:12px!important}
+ #dashboardPage .dashboard-alert{padding:13px}
+ #dashboardPage .dashboard-alert strong{font-size:13px!important}
+ #dashboardPage .dashboard-alert small{font-size:11px!important}
+ #dashboardPage .dashboard-alert button{font-size:11px!important}
+ #dashboardPage .dashboard-quick-actions>strong{font-size:14px!important}
+ #dashboardPage .dashboard-quick-actions .quick-action strong{font-size:13px!important}
+ #dashboardPage .dashboard-quick-actions .quick-action small{font-size:11px!important}
+ #dashboardPage .recent-orders .quick-action strong{font-size:13px!important}
+ #dashboardPage .recent-orders .quick-action small{font-size:11px!important}
+ #dashboardPage .recent-orders .quick-action>b{font-size:12px!important}
+}
+@media(max-width:380px){
+ #dashboardPage .stat-card{padding:14px 11px!important}
+ #dashboardPage .stat-top{font-size:11px!important}
+ #dashboardPage .stat-card>strong{font-size:22px!important}
+ #dashboardPage .stat-card>small{font-size:10px!important}
+ #dashboardPage .dashboard-range-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}
+}

@@ -185,7 +185,7 @@ body{margin:0;width:100%;overflow-x:hidden;background:#f5f7fb;color:#172235}
 .staff-orders-list{display:grid;gap:11px}.staff-my-order{border:1px solid #e9edf3;border-radius:13px;padding:15px;background:#fff;min-width:0}.staff-my-order-top,.staff-my-order-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px}.staff-my-order-top>div{min-width:0}.staff-my-order-top strong,.staff-my-order-top small{display:block}.staff-my-order-top strong{font-size:13px;color:#273349;overflow-wrap:anywhere}.staff-my-order-top small{font-size:10px;color:#929cac;margin-top:4px}.staff-my-order-status{flex:none;background:#f1efff;color:#6558e8;border-radius:20px;padding:6px 9px;font-size:10px;font-weight:800;text-transform:capitalize}.staff-my-order-customer{display:flex;justify-content:space-between;gap:10px;margin-top:13px;font-size:11px}.staff-my-order-customer strong{color:#364258}.staff-my-order-customer span{color:#7d899b}.staff-my-order-items{font-size:11px;line-height:1.6;color:#7c8798;margin:10px 0}.staff-my-order-bottom{border-top:1px solid #eef1f5;padding-top:10px;font-size:10px;color:#8994a5}.staff-my-order-bottom strong{font-size:15px;color:#273349}@media(max-width:520px){.staff-my-order{padding:13px}.staff-my-order-customer{flex-direction:column;gap:4px}.staff-my-order-top strong{font-size:12px}.staff-my-order-bottom strong{font-size:16px}}
 </style>
 
-<link rel="stylesheet" href="staff-shared.css?v=20261223-04">
+<link rel="stylesheet" href="staff-shared.css?v=20261223-05">
 </head>
 <body>
 <div class="staff-app">
@@ -223,6 +223,7 @@ const modules=[
 const roleNames={moderator:"Moderator",order_manager:"Order Manager",product_manager:"Product Manager",support_staff:"Support Staff",custom_staff:"Custom Staff"};
 function allowed(m,permissions){return m.always||m.perms?.some(p=>permissions.includes(p));}
 function showPage(id){if(id==="order-entry"){location.href="order-entry.html";return;}if(id==="my-orders"){location.href="my-orders.html";return;}const m=modules.find(x=>x.id===id)||modules[0];document.querySelectorAll(".staff-page").forEach(x=>x.classList.remove("active"));$(m.page).classList.add("active");$("staffCrumb").textContent=m.label;document.querySelectorAll("[data-staff-page]").forEach(x=>x.classList.toggle("active",x.dataset.staffPage===id));window.scrollTo({top:0,behavior:"smooth"});}
+window.__HSB_STAFF_SHOW_PAGE=showPage;
 function safeText(v){return String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function money(v){return "৳"+Number(v||0).toLocaleString("en-BD",{maximumFractionDigits:2});}
 function orderDate(v){try{const d=v?.toDate?v.toDate():v?.seconds?new Date(v.seconds*1000):null;return d?d.toLocaleString("en-GB",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}):"—";}catch(_){return "—";}}
@@ -245,4 +246,5 @@ $("staffLogout").addEventListener("click",()=>signOut(auth).then(()=>location.re
 onAuthStateChanged(auth,async user=>{if(!user){location.replace("login.html");return;}try{const snap=await getDoc(doc(db,"users",user.uid));if(!snap.exists()||snap.data().active!==true||snap.data().role==="boss"){await signOut(auth);location.replace("login.html?error=no-access");return;}render(snap.data(),user);}catch(e){console.error(e);$("staffActivity").textContent="Unable to verify your staff profile. Please contact the Boss.";}}); 
 </script>
 <script type="module" src="staff-shared-sidebar.js?v=20261223-04"></script>
+<script src="staff-shell.js?v=20261223-01"></script>
 </body></html>

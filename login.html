@@ -33,7 +33,7 @@ const app=initializeApp(firebaseConfig),auth=getAuth(app),db=getFirestore(app);
 const $=id=>document.getElementById(id);
 const params=new URLSearchParams(location.search);
 if(params.get("error")==="no-access")$("loginError").textContent="This account does not have Main Admin access.";
-if(params.get("error")==="profile")$("loginError").textContent="Could not verify your admin profile. Check internet and Firestore Rules.";
+if(params.get("error")==="profile")$("loginError").textContent=params.get("detail")?"Profile check failed: "+params.get("detail"):"Could not verify your admin profile. Check internet and Firestore Rules.";
 $("togglePassword").addEventListener("click",()=>{
  const input=$("loginPassword");input.type=input.type==="password"?"text":"password";
  $("togglePassword").textContent=input.type==="password"?"Show":"Hide";

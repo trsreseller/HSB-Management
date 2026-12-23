@@ -3,6 +3,11 @@
 const params=new URLSearchParams(location.search);
 if(params.get("embedded")==="1"){
  document.body.classList.add("admin-embedded");
+ /* Parent shell owns navigation; remove the embedded page's duplicate sidebar immediately. */
+ document.getElementById("sidebarMount")?.remove();
+ document.getElementById("sidebar")?.remove();
+ document.getElementById("sidebarOverlay")?.remove();
+ document.getElementById("adminShellMobileMenu")?.remove();
  const page=location.pathname.split("/").pop()||"index.html";
  if(page==="statement.html") import("./statement.js?v=20261223-03");
  else import("./app.js?v=20261223-13");

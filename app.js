@@ -89,9 +89,9 @@ function showPage(page) {
 }
 document.querySelectorAll("[data-page]").forEach(el=>el.addEventListener("click",()=>showPage(el.dataset.page)));
 document.querySelectorAll("[data-goto]").forEach(el=>el.addEventListener("click",()=>showPage(el.dataset.goto)));
-$("mobileMenu").addEventListener("click",()=>$("sidebar").classList.toggle("open"));
-$("mobileMore").addEventListener("click",()=>$("sidebar").classList.toggle("open"));
-$("logoutBtn").addEventListener("click",()=>signOut(auth));
+$("mobileMenu")?.addEventListener("click",()=>$("sidebar").classList.toggle("open"));
+$("mobileMore")?.addEventListener("click",()=>$("sidebar").classList.toggle("open"));
+$("logoutBtn")?.addEventListener("click",()=>signOut(auth));
 $("todayDate").textContent=new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
 
 onAuthStateChanged(auth,async user=>{
@@ -187,11 +187,11 @@ function renderCategoryList(){
 function resetCategoryForm(){
  $("categoryForm").reset();$("editCategoryId").value="";$("categoryModalTitle").textContent="Manage categories";$("saveCategoryBtn").textContent="Add category";$("cancelCategoryEdit").hidden=true;$("categoryFormError").textContent="";
 }
-$("manageCategoriesBtn").addEventListener("click",()=>{$("categoryModal").hidden=false;resetCategoryForm();renderCategoryList();});
-$("closeCategoryModal").addEventListener("click",()=>$("categoryModal").hidden=true);
-$("categoryModal").addEventListener("click",e=>{if(e.target===$("categoryModal"))$("categoryModal").hidden=true;});
-$("cancelCategoryEdit").addEventListener("click",resetCategoryForm);
-$("categoryForm").addEventListener("submit",async e=>{
+$("manageCategoriesBtn")?.addEventListener("click",()=>{$("categoryModal").hidden=false;resetCategoryForm();renderCategoryList();});
+$("closeCategoryModal")?.addEventListener("click",()=>$("categoryModal").hidden=true);
+$("categoryModal")?.addEventListener("click",e=>{if(e.target===$("categoryModal"))$("categoryModal").hidden=true;});
+$("cancelCategoryEdit")?.addEventListener("click",resetCategoryForm);
+$("categoryForm")?.addEventListener("submit",async e=>{
  e.preventDefault();const name=$("categoryName").value.trim(),id=$("editCategoryId").value;
  if(!name){$("categoryFormError").textContent="Enter a category name.";return;}
  if(categories.some(c=>(c.name||"").trim().toLowerCase()===name.toLowerCase()&&c.id!==id)){$("categoryFormError").textContent="This category already exists.";return;}
@@ -235,8 +235,8 @@ function renderProducts(){
   $("productsTable").querySelectorAll("[data-edit]").forEach(b=>b.addEventListener("click",()=>editProduct(b.dataset.edit)));
   $("productsTable").querySelectorAll("[data-delete]").forEach(b=>b.addEventListener("click",()=>removeProduct(b.dataset.delete)));
 }
-$("productSearch").addEventListener("input",renderProducts);
-$("addProductBtn").addEventListener("click",()=>openProductPage());
+$("productSearch")?.addEventListener("input",renderProducts);
+$("addProductBtn")?.addEventListener("click",()=>openProductPage());
 function renderGalleryPreview(){
   const wrap=$("productGalleryPreview");if(!wrap)return;
   wrap.innerHTML=existingGalleryImages.length?existingGalleryImages.map((url,index)=>'<div class="gallery-preview-item"><img src="'+esc(url)+'" alt="Product image '+(index+1)+'"><button type="button" class="gallery-remove" data-gallery-remove="'+index+'" aria-label="Remove image">×</button><span>'+(index===0?'Primary':'Image '+(index+1))+'</span></div>').join(''):'<div class="empty-state compact">Your product photos will appear here.</div>';
@@ -258,7 +258,7 @@ document.addEventListener("click",event=>{
   if(event.target.closest("[data-back-products]"))showPage("products");
   if(event.target.closest("[data-back-orders]"))showPage("orders");
 });
-$("productGallery").addEventListener("change",async event=>{
+$("productGallery")?.addEventListener("change",async event=>{
   const files=[...event.target.files||[]];event.target.value="";
   const valid=files.filter(file=>file.type.startsWith("image/")&&file.size<=10*1024*1024);
   if(valid.length!==files.length)$("productFormError").textContent="Only JPG, PNG or WEBP images up to 10 MB are allowed.";
@@ -283,18 +283,18 @@ function renderVariantGroups(){
   const gallery=existingGalleryImages;
   wrap.innerHTML=variantGroups.map((group,gi)=>'<section class="variant-group-card"><div class="variant-group-top"><div class="variant-group-title"><label>Variant group '+(gi+1)+'</label><input data-vg-field="name" data-gi="'+gi+'" value="'+esc(group.name)+'" placeholder="e.g. Color, Size, Fabric"></div><button type="button" class="variant-remove-btn" data-remove-group="'+gi+'">Remove group</button></div><div class="variant-options">'+group.options.map((option,oi)=>'<div class="variant-option-card"><div class="variant-option-top"><strong>Option '+(oi+1)+'</strong><button type="button" class="variant-remove-btn" data-remove-option="'+gi+':'+oi+'">Remove</button></div><div class="variant-option-fields"><div><label>Option name *</label><input data-vo-field="value" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.value)+'" placeholder="e.g. Black / XL"></div><div><label>Option SKU</label><input data-vo-field="sku" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.sku)+'" placeholder="Optional SKU"></div><div><label>Sales price (৳)</label><input type="number" min="0" step="0.01" data-vo-field="price" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.price)+'" placeholder="Optional"></div><div><label>Stock</label><input type="number" min="0" step="1" data-vo-field="stock" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.stock)+'" placeholder="Optional"></div></div><div class="variant-image-row"><div class="variant-image-preview">'+(option.imageUrl?'<img src="'+esc(option.imageUrl)+'" alt="Variant image">':'<span>No image</span>')+'</div><div class="variant-image-controls"><label>Select image from Product Gallery</label><select data-vo-field="imageChoice" data-gi="'+gi+'" data-oi="'+oi+'"><option value="">No specific image</option>'+gallery.map((url,index)=>'<option value="saved:'+index+'" '+(option.imageChoice==='saved:'+index?'selected':'')+'>Photo '+(index+1)+(index===0?' · Main':'')+'</option>').join('')+'</select><small class="field-hint">Product Gallery-তে আপলোড করা ছবিগুলো থেকেই নির্বাচন করুন।</small></div></div></div>').join('')+'</div><button type="button" class="btn btn-outline btn-small" data-add-option="'+gi+'">＋ Add option</button></section>').join('');
 }
-$("addVariantGroupBtn").addEventListener("click",()=>{variantGroups.push({name:"",options:[]});renderVariantGroups();});
-$("variantGroups").addEventListener("click",event=>{
+$("addVariantGroupBtn")?.addEventListener("click",()=>{variantGroups.push({name:"",options:[]});renderVariantGroups();});
+$("variantGroups")?.addEventListener("click",event=>{
   const group=event.target.closest("[data-remove-group]"); if(group){variantGroups.splice(Number(group.dataset.removeGroup),1);renderVariantGroups();return;}
   const add=event.target.closest("[data-add-option]"); if(add){variantGroups[Number(add.dataset.addOption)].options.push({value:"",sku:"",price:"",stock:"",imageUrl:"",imageFile:null,imageChoice:""});renderVariantGroups();return;}
   const remove=event.target.closest("[data-remove-option]"); if(remove){const [gi,oi]=remove.dataset.removeOption.split(":").map(Number);variantGroups[gi].options.splice(oi,1);renderVariantGroups();}
 });
-$("variantGroups").addEventListener("input",event=>{
+$("variantGroups")?.addEventListener("input",event=>{
   const el=event.target,gi=Number(el.dataset.gi),oi=Number(el.dataset.oi);
   if(el.dataset.vgField&&variantGroups[gi])variantGroups[gi][el.dataset.vgField]=el.value;
   if(el.dataset.voField&&variantGroups[gi]?.options[oi])variantGroups[gi].options[oi][el.dataset.voField]=el.value;
 });
-$("variantGroups").addEventListener("change",event=>{
+$("variantGroups")?.addEventListener("change",event=>{
   const el=event.target;if(el.dataset.voField!=="imageChoice")return;
   const gi=Number(el.dataset.gi),oi=Number(el.dataset.oi),option=variantGroups[gi]?.options[oi];if(!option)return;
   option.imageChoice=el.value;option.imageUrl=el.value.startsWith("saved:")?existingGalleryImages[Number(el.value.slice(6))]||"":"";
@@ -325,7 +325,7 @@ async function removeProduct(id){
   try{await deleteDoc(doc(db,"products",id));products=products.filter(x=>x.id!==id);renderProducts();updateDashboard();toast("Product deleted.");}
   catch(error){console.error(error);toast("Could not delete product.");}
 }
-$("productForm").addEventListener("submit",async event=>{
+$("productForm")?.addEventListener("submit",async event=>{
   event.preventDefault();
   const id=$("editProductId").value;
   
@@ -414,13 +414,13 @@ function renderOrders(){
  }).join(""):'<tr><td colspan="7" class="table-empty">No orders match the selected filters.</td></tr>';
  tableEl.querySelectorAll("[data-view-order]").forEach(b=>b.addEventListener("click",()=>openOrder(b.dataset.viewOrder)));
 }
-$("orderSearch").addEventListener("input",renderOrders);
+$("orderSearch")?.addEventListener("input",renderOrders);
 ["orderStaffFilter","orderCategoryFilter","orderDateFrom","orderDateTo"].forEach(id=>$(id)?.addEventListener("change",renderOrders));
-$("resetOrderFilters").addEventListener("click",resetOrderFilters);
+$("resetOrderFilters")?.addEventListener("click",resetOrderFilters);
 document.querySelectorAll("[data-filter]").forEach(btn=>btn.addEventListener("click",()=>{
  activeFilter=btn.dataset.filter;document.querySelectorAll("[data-filter]").forEach(b=>b.classList.toggle("active",b===btn));renderOrders();
 }));
-$("refreshOrders").addEventListener("click",loadOrders);
+$("refreshOrders")?.addEventListener("click",loadOrders);
 
 async function printFilteredOrders(includeCustomerDetails){
  const selected=getFilteredOrders();
@@ -463,8 +463,8 @@ async function printFilteredOrders(includeCustomerDetails){
  const docHTML='<!doctype html><html><head><meta charset="utf-8"><title>HSB Factory Order Sheet</title><style>@page{size:A4 landscape;margin:10mm}*{box-sizing:border-box}body{font:12px Arial,sans-serif;color:#111;margin:0}.print-title{display:flex;justify-content:space-between;align-items:flex-end;border-bottom:2px solid #111;padding-bottom:8px;margin-bottom:14px}.print-title h1{font-size:20px;margin:0}.print-title p{font-size:10px;margin:4px 0 0}.order-print-block{margin:0 0 22px;page-break-inside:avoid}.order-print-heading{display:flex;justify-content:space-between;align-items:center;margin:0 0 7px;border-bottom:1px solid #aaa;padding-bottom:5px}.order-print-heading h2{font-size:15px;margin:0}.order-print-heading p{font-size:10px;margin:4px 0 0;color:#444}.customer-box{border:1px solid #aaa;padding:7px;margin-bottom:8px;line-height:1.55;font-size:11px}table{width:100%;border-collapse:collapse;table-layout:auto}th,td{border:1px solid #777;padding:6px;text-align:left;vertical-align:middle}th{background:#eee;font-size:10px;text-transform:uppercase}td{font-size:11px}td small{display:block;margin-top:3px;color:#444}.image-cell{width:70px;text-align:center}.product-image{width:54px;height:54px;object-fit:contain}.no-image{font-size:9px;color:#777}.qty-cell{text-align:center;font-weight:bold}.order-print-block:nth-child(n+2){break-before:auto}.print-footer{margin-top:14px;font-size:9px;color:#555}@media print{body{-webkit-print-color-adjust:exact;print-color-adjust:exact}.order-print-block{break-inside:avoid}thead{display:table-header-group}}</style></head><body><div class="print-title"><div><h1>HSB Management — Factory Order Sheet</h1><p>'+selected.length+' filtered order(s) · '+(includeCustomerDetails?"Customer details included":"Factory copy — customer details hidden")+'</p></div><p>Printed: '+esc(new Date().toLocaleString("en-GB"))+'</p></div>'+orderBlocks+'<div class="print-footer">Generated from HSB Management · '+selected.length+' order(s)</div><script>window.onload=function(){var imgs=[].slice.call(document.images);Promise.all(imgs.map(function(i){return i.complete?Promise.resolve():new Promise(function(r){i.onload=i.onerror=r})})).then(function(){setTimeout(function(){window.focus();window.print()},250)})};window.onafterprint=function(){window.close()};<\/script></body></html>';
  printWindow.document.open();printWindow.document.write(docHTML);printWindow.document.close();
 }
-$("printFactoryOrders").addEventListener("click",()=>printFilteredOrders(false));
-$("printOrdersWithCustomer").addEventListener("click",()=>printFilteredOrders(true));
+$("printFactoryOrders")?.addEventListener("click",()=>printFilteredOrders(false));
+$("printOrdersWithCustomer")?.addEventListener("click",()=>printFilteredOrders(true));
 
 function openOrder(id){
   if(currentAdminFile()!=="order-details.html"){location.href="order-details.html?order="+encodeURIComponent(id);return;}
@@ -487,9 +487,9 @@ document.addEventListener("click",async event=>{const button=event.target.closes
 /* User roles and permissions */
 function setPermissionChecks(values){document.querySelectorAll("#staffPermissions input[type=checkbox]").forEach(input=>input.checked=values.includes(input.value));}
 function selectedPermissions(){return [...document.querySelectorAll("#staffPermissions input[type=checkbox]:checked")].map(input=>input.value);}
-$("staffRole").addEventListener("change",()=>setPermissionChecks(rolePermissions[$("staffRole").value]||[]));
+$("staffRole")?.addEventListener("change",()=>setPermissionChecks(rolePermissions[$("staffRole").value]||[]));
 function resetStaffForm(){$("staffForm").reset();$("staffUid").value="";renderStaffCourierAccess([]);$("staffEmail").disabled=false;$("staffPassword").required=true;$("passwordRequired").hidden=false;$("staffPasswordHint").textContent="Staff member will use this password to sign in. Share it securely.";$("staffFormTitle").textContent="Add staff member";$("saveStaffBtn").textContent="Create staff account";$("cancelStaffEdit").hidden=true;$("staffFormError").textContent="";setPermissionChecks(rolePermissions.moderator);}
-$("cancelStaffEdit").addEventListener("click",resetStaffForm);
+$("cancelStaffEdit")?.addEventListener("click",resetStaffForm);
 function editStaff(uid){const member=staffMembers.find(item=>item.id===uid);if(!member)return;$("staffUid").value=uid;$("staffName").value=member.name||"";$("staffEmail").value=member.email||"";$("staffEmail").disabled=true;$("staffPassword").value="";$("staffPassword").required=false;$("passwordRequired").hidden=true;$("staffPasswordHint").textContent="Leave blank. Password changes are handled separately by the account owner.";$("staffRole").value=member.role||"moderator";setPermissionChecks(Array.isArray(member.permissions)?member.permissions:(rolePermissions[member.role]||[]));renderStaffCourierAccess(member.courierAccountIds||[]);$("staffFormTitle").textContent="Edit staff permissions";$("saveStaffBtn").textContent="Save changes";$("cancelStaffEdit").hidden=false;$("staffFormError").textContent="";showPage("users");window.scrollTo({top:0,behavior:"smooth"});}
 /* staffCourierAccounts is initialized with global workspace state above. */
 function renderStaffCourierAccess(selected=[]){const wrap=$("staffCourierAccess");if(!wrap)return;const ids=Array.isArray(selected)?selected:[];wrap.innerHTML=staffCourierAccounts.length?staffCourierAccounts.map(a=>'<label class="staff-courier-option"><input type="checkbox" value="'+esc(a.id)+'"'+(ids.includes(a.id)?" checked":"")+(!a.enabled?" disabled":"")+'><span><strong>'+esc(a.accountName||a.provider||"Courier account")+'</strong><small>'+esc(a.provider||"Courier")+(a.enabled?" · Enabled":" · Disabled")+'</small></span></label>').join(""):'<div class="empty-state compact">No enabled courier accounts found. Add or enable accounts from Courier Integration first.</div>';}
@@ -527,8 +527,8 @@ async function removeStaff(uid){
  }
 }
 async function toggleStaff(uid){const member=staffMembers.find(item=>item.id===uid);if(!member)return;const next=member.active!==true;if(!confirm((next?"Enable":"Disable")+" access for "+(member.name||member.email)+"?"))return;try{await updateDoc(doc(db,"users",uid),{active:next,updatedAt:serverTimestamp()});member.active=next;renderStaff();toast(next?"Staff access enabled.":"Staff access disabled.");}catch(error){console.error(error);toast("Could not update staff access. Check Firestore Rules.");}}
-$("refreshStaff").addEventListener("click",loadStaff);
-$("staffForm").addEventListener("submit",async event=>{event.preventDefault();$("staffFormError").textContent="";const uid=$("staffUid").value,name=$("staffName").value.trim(),email=$("staffEmail").value.trim().toLowerCase(),password=$("staffPassword").value,role=$("staffRole").value,permissions=selectedPermissions(),courierAccountIds=selectedStaffCourierIds();if(!name||!email||!role||permissions.length===0){$("staffFormError").textContent="Enter the name, email, role and at least one permission.";return;}if(!uid&&password.length<6){$("staffFormError").textContent="Password must contain at least 6 characters.";return;}const button=$("saveStaffBtn");button.disabled=true;button.textContent=uid?"Saving…":"Creating account…";try{if(uid){await updateDoc(doc(db,"users",uid),{name,role,permissions,courierAccountIds,updatedAt:serverTimestamp()});toast("Staff permissions updated.");resetStaffForm();await loadStaff();}else{const staffApp=getApps().some(item=>item.name==="hsb-staff-provisioning")?getApp("hsb-staff-provisioning"):initializeApp(firebaseConfig,"hsb-staff-provisioning");const staffAuth=getAuth(staffApp);const credential=await createUserWithEmailAndPassword(staffAuth,email,password);try{await setDoc(doc(db,"users",credential.user.uid),{name,email,role,permissions,courierAccountIds,active:true,createdAt:serverTimestamp(),createdBy:auth.currentUser?.uid||""});}finally{await signOut(staffAuth);}toast("Staff account created successfully.");resetStaffForm();await loadStaff();}}catch(error){console.error("Staff save:",error);const message=error.code==="auth/email-already-in-use"?"This email already has a Firebase login account.":error.code==="auth/weak-password"?"Password is too weak. Use at least 6 characters.":error.code==="permission-denied"?"Firestore blocked this action. Boss access to create/update users must be allowed in Firestore Rules.":(error.message||"Could not save staff member.");$("staffFormError").textContent=message;}finally{button.disabled=false;if(!$("staffUid").value)button.textContent="Create staff account";else button.textContent="Save changes";}});
+$("refreshStaff")?.addEventListener("click",loadStaff);
+$("staffForm")?.addEventListener("submit",async event=>{event.preventDefault();$("staffFormError").textContent="";const uid=$("staffUid").value,name=$("staffName").value.trim(),email=$("staffEmail").value.trim().toLowerCase(),password=$("staffPassword").value,role=$("staffRole").value,permissions=selectedPermissions(),courierAccountIds=selectedStaffCourierIds();if(!name||!email||!role||permissions.length===0){$("staffFormError").textContent="Enter the name, email, role and at least one permission.";return;}if(!uid&&password.length<6){$("staffFormError").textContent="Password must contain at least 6 characters.";return;}const button=$("saveStaffBtn");button.disabled=true;button.textContent=uid?"Saving…":"Creating account…";try{if(uid){await updateDoc(doc(db,"users",uid),{name,role,permissions,courierAccountIds,updatedAt:serverTimestamp()});toast("Staff permissions updated.");resetStaffForm();await loadStaff();}else{const staffApp=getApps().some(item=>item.name==="hsb-staff-provisioning")?getApp("hsb-staff-provisioning"):initializeApp(firebaseConfig,"hsb-staff-provisioning");const staffAuth=getAuth(staffApp);const credential=await createUserWithEmailAndPassword(staffAuth,email,password);try{await setDoc(doc(db,"users",credential.user.uid),{name,email,role,permissions,courierAccountIds,active:true,createdAt:serverTimestamp(),createdBy:auth.currentUser?.uid||""});}finally{await signOut(staffAuth);}toast("Staff account created successfully.");resetStaffForm();await loadStaff();}}catch(error){console.error("Staff save:",error);const message=error.code==="auth/email-already-in-use"?"This email already has a Firebase login account.":error.code==="auth/weak-password"?"Password is too weak. Use at least 6 characters.":error.code==="permission-denied"?"Firestore blocked this action. Boss access to create/update users must be allowed in Firestore Rules.":(error.message||"Could not save staff member.");$("staffFormError").textContent=message;}finally{button.disabled=false;if(!$("staffUid").value)button.textContent="Create staff account";else button.textContent="Save changes";}});
 
 
 
@@ -557,7 +557,7 @@ async function loadTeamDirectory(){
   body.innerHTML='<tr><td colspan="6" class="table-empty">Could not load team members: '+esc(error.message||"Unknown error")+'</td></tr>';
  }
 }
-if($("refreshTeamBtn"))$("refreshTeamBtn").addEventListener("click",loadTeamDirectory);
+if($("refreshTeamBtn"))$("refreshTeamBtn")?.addEventListener("click",loadTeamDirectory);
 function renderTeamDirectory(){
  const body=$("teamTable");if(!body)return;
  $("teamCountText").textContent=teamDirectory.length+" team member"+(teamDirectory.length===1?"":"s");
@@ -701,8 +701,8 @@ async function saveCourierAccount(event){
  }
 }
 if($("courierForm")){
- $("courierForm").addEventListener("submit",saveCourierAccount);
- $("courierProvider").addEventListener("change",syncCourierProvider);
- $("cancelCourierEdit").addEventListener("click",resetCourierForm);
- $("refreshCouriers").addEventListener("click",loadCourierAccounts);
+ $("courierForm")?.addEventListener("submit",saveCourierAccount);
+ $("courierProvider")?.addEventListener("change",syncCourierProvider);
+ $("cancelCourierEdit")?.addEventListener("click",resetCourierForm);
+ $("refreshCouriers")?.addEventListener("click",loadCourierAccounts);
 }

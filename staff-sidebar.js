@@ -29,7 +29,7 @@ if(!embedded){
   const close=()=>{aside.classList.remove("open");overlay.classList.remove("visible");};
   overlay.addEventListener("click",close);
   if(!document.getElementById("staffShellMenu")){const b=document.createElement("button");b.id="staffShellMenu";b.type="button";b.textContent="☰";b.setAttribute("aria-label","Open staff navigation");document.body.append(b);b.addEventListener("click",()=>{aside.classList.add("open");overlay.classList.add("visible");});}
-  if(!document.querySelector(".staff-shared-mobile-nav")){
+  if(!document.querySelector(".staff-shared-mobile-nav")&&!document.querySelector(".staff-bottom-nav")){
    const nav=document.createElement("nav");nav.className="staff-shared-mobile-nav";const picks=[allowed.find(m=>m.id==="order-entry"),allowed.find(m=>m.id==="my-orders"),allowed.find(m=>m.id==="dashboard"),allowed.find(m=>m.id==="orders"),allowed.find(m=>m.id==="products")];
    nav.innerHTML=picks.map((m,i)=>m?'<a href="'+m.url+'" data-staff-page="'+m.id+'" class="'+(i===2?"home ":"")+(m.id===active?"active":"")+'"><span>'+(i===2?"⌂":m.icon)+'</span>'+(i===2?"Home":m.label)+'</a>':'<span></span>').join("");document.body.append(nav);
   }

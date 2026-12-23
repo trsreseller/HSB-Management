@@ -10,7 +10,7 @@
 @media(max-width:700px){.ov-top{height:62px;padding:0 14px}.ov-brand{font-size:17px}.ov-btn{padding:9px 10px;font-size:11px}.ov-wrap{padding:21px 13px 40px}.ov-heading{align-items:flex-start}.ov-heading h1{font-size:25px}.ov-grid{grid-template-columns:1fr;gap:11px}.ov-card{padding:15px;border-radius:14px}.ov-info{gap:12px}.ov-item{align-items:flex-start;padding:9px;gap:9px}.ov-item img,.ov-placeholder{width:56px;height:56px;flex-basis:56px}.ov-item-main strong{font-size:11px}.ov-line-total{font-size:12px}}
 @media(max-width:390px){.ov-info{grid-template-columns:1fr}.ov-info .wide{grid-column:auto}.ov-line-total{white-space:normal}}
 </style>
-<link rel="stylesheet" href="staff-shared.css?v=20261223-04">
+<link rel="stylesheet" href="staff-shared.css?v=20261223-05">
 </head>
 <body>
 <header class="ov-top"><a class="ov-brand" href="staff.html">HSB<span>.</span> STAFF</a><a class="ov-btn" href="my-orders.html">← My Orders</a></header>
@@ -19,6 +19,8 @@
 import {initializeApp} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js";
 import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
 import {getFirestore,doc,getDoc} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
+if(new URLSearchParams(location.search).get("embedded")==="1"){
+
 const config={apiKey:"AIzaSyD0uAKrik-YSl6NJW28f186XIDhNExqB9I",authDomain:"hsb-management.firebaseapp.com",projectId:"hsb-management",storageBucket:"hsb-management.firebasestorage.app",messagingSenderId:"43962072905",appId:"1:43962072905:web:66441eab2e4ddd79afe498"};
 const app=initializeApp(config),auth=getAuth(app),db=getFirestore(app),target=document.getElementById("orderViewContent"),orderId=new URLSearchParams(location.search).get("order");
 function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -32,6 +34,9 @@ function render(o){
  target.className="";target.innerHTML='<div class="ov-heading"><div><span class="ov-eyebrow">ORDER DETAILS</span><h1>'+safe(o.orderNumber||o.id)+'</h1><div style="font-size:11px;color:#8994a5">Submitted '+dateText(o.createdAt)+'</div></div><span class="ov-status">'+safe(o.status||"pending")+'</span></div><div class="ov-grid"><section class="ov-card"><h2>Customer information</h2><div class="ov-info">'+info("Customer name",name,true)+info("Phone number",phone)+info("Order date",dateText(o.createdAt))+info("Delivery address",address,true)+'</div>'+(note?'<div class="ov-note"><b>Customer note</b><br>'+safe(note)+'</div>':'')+'</section><section class="ov-card"><h2>Order submitted by</h2><div class="ov-info">'+info("Staff name",o.staffName||o.moderatorName,true)+info("Staff email",o.moderatorEmail||"",true)+info("Staff UID",o.staffUid||o.moderatorUid,true)+'</div></section><section class="ov-card" style="grid-column:1/-1"><h2>Products ordered ('+items.length+')</h2><div class="ov-items">'+itemMarkup+'</div><div class="ov-totals"><div class="ov-total-row"><span>Subtotal</span><strong>'+money(subtotal)+'</strong></div><div class="ov-total-row"><span>Delivery charge</span><strong>'+money(delivery)+'</strong></div><div class="ov-total-row grand"><span>Grand total</span><strong>'+money(total)+'</strong></div></div></section><section class="ov-card" style="grid-column:1/-1"><h2>Courier booking</h2><div class="ov-info">'+info("Provider",o.courierBooking?.provider||"Not sent")+info("Booking status",o.courierBooking?.courierStatus||o.courierBooking?.status||"—")+info("Consignment ID",o.courierBooking?.consignmentId||"—")+info("Tracking code",o.courierBooking?.trackingCode||"—")+info("Merchant account",o.courierBooking?.accountName||"—",true)+'</div>'+(o.courierBooking?.error?'<div class="ov-note">'+safe(o.courierBooking.error)+'</div>':'')+'</section></div>';
 }
 onAuthStateChanged(auth,async user=>{if(!user){location.replace("login.html");return;}if(!orderId){target.textContent="Order ID is missing.";return;}try{const profile=await getDoc(doc(db,"users",user.uid));if(!profile.exists()||profile.data().active!==true||profile.data().role==="boss"||!["orders.create","orders.view","orders.update"].some(x=>(profile.data().permissions||[]).includes(x))){await signOut(auth);location.replace("login.html?error=no-access");return;}const snap=await getDoc(doc(db,"orders",orderId));if(!snap.exists()){target.textContent="Order not found or you do not have access.";return;}const o={id:snap.id,...snap.data()};if(o.staffUid!==user.uid&&o.moderatorUid!==user.uid){target.textContent="You can only view orders submitted from your own staff account.";return;}render(o);}catch(e){console.error(e);target.innerHTML='<div class="ov-loading">Order details could not be loaded. Check your Firestore Orders read permission.</div>';}});
+
+}
 </script>
 <script type="module" src="staff-shared-sidebar.js?v=20261223-04"></script>
+<script src="staff-shell.js?v=20261223-01"></script>
 </body></html>

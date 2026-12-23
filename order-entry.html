@@ -427,7 +427,7 @@ $("bookSteadfastBtn").addEventListener("click",async()=>{
 $("entryQtyMinus").addEventListener("click",()=>{$("entryQuantity").value=String(Math.max(1,(Number($("entryQuantity").value)||1)-1));});
 $("entryQtyPlus").addEventListener("click",()=>{$("entryQuantity").value=String(Math.max(1,(Number($("entryQuantity").value)||1)+1));});
 $("entryNewOrder").addEventListener("click",()=>{$("entrySuccessNotice").hidden=true;$("entryProductSearch").value="";$("entryProduct").value="";$("entryQuantity").value="1";$("entrySellingPrice").value="";$("entryOrderError").textContent="";renderEntryProductOptions("");goEntryStep(1,false);});
-$("staffLogout").addEventListener("click",()=>location.href="staff.html");
+$("staffLogout").addEventListener("click",()=>signOut(auth).then(()=>location.replace("login.html")).catch(e=>{console.error(e);$("entryOrderError").textContent="Could not sign out. Please try again.";}));
 onAuthStateChanged(auth,async user=>{if(!user){location.replace("login.html");return;}try{const snap=await getDoc(doc(db,"users",user.uid));if(!snap.exists()||snap.data().active!==true||snap.data().role==="boss"||!Array.isArray(snap.data().permissions)||!snap.data().permissions.includes("orders.create")){location.replace("staff.html?error=no-order-entry-access");return;}currentProfile=snap.data();currentUser=user;entryDraftKey="hsb_order_draft_"+user.uid;restoreEntryDraft();await loadEntryProducts();}catch(e){console.error(e);$("entryOrderError").textContent="Unable to verify your staff profile. Please contact the Boss."; }});
 
 }

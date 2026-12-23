@@ -72,9 +72,14 @@ function esc(value) {
 }
 const adminPageFiles={dashboard:"index.html",statement:"statement.html",team:"index.html",staffProfile:"index.html",staffHistory:"index.html",products:"products.html",productForm:"add-product.html",orders:"orders.html",orderDetail:"order-details.html",users:"users.html",couriers:"courier-integrations.html"};
 function currentAdminFile(){return location.pathname.split("/").pop()||"index.html";}
+function navigateAdminPage(target){
+  const url=new URL(target,location.href);
+  if(new URLSearchParams(location.search).get("embedded")==="1")url.searchParams.set("embedded","1");
+  location.href=url.pathname.split("/").pop()+url.search+url.hash;
+}
 function showPage(page) {
   const target=adminPageFiles[page]||"index.html";
-  if(currentAdminFile()!==target){location.href=target+(page==="team"?"?view=team":"");return;}
+  if(currentAdminFile()!==target){navigateAdminPage(target+(page==="team"?"?view=team":""));return;}
   document.querySelectorAll(".page-view").forEach(el => el.classList.toggle("active",el.id === page+"Page"));
   document.querySelectorAll("[data-page]").forEach(el => el.classList.toggle("active",el.dataset.page === page));
   $("pageCrumb").textContent = page==="productForm"?"Add Product":page==="orderDetail"?"Order Details":page.charAt(0).toUpperCase()+page.slice(1);
@@ -294,7 +299,7 @@ function renderGalleryPreview(){
   wrap.querySelectorAll("[data-gallery-remove]").forEach(btn=>btn.addEventListener("click",()=>{existingGalleryImages.splice(Number(btn.dataset.galleryRemove),1);renderGalleryPreview();renderVariantGroups();}));
 }
 function openProductPage(p){
-  if(currentAdminFile()!=="add-product.html"){location.href="add-product.html"+(p?.id?"?edit="+encodeURIComponent(p.id):"");return;}
+  if(currentAdminFile()!=="add-product.html"){navigateAdminPage("add-product.html"+(p?.id?"?edit="+encodeURIComponent(p.id):""));return;}
   $("productForm").reset();$("editProductId").value=p?.id||"";
   existingGalleryImages=Array.isArray(p?.imageUrls)?[...p.imageUrls]:(p?.imageUrl||p?.image?[p.imageUrl||p.image]:[]);
   const savedGroups=Array.isArray(p?.variants)&&p.variants.some(v=>v&&typeof v==="object")?p.variants.map(g=>({name:g.name||"",options:(Array.isArray(g.options)?g.options:[]).map(o=>({value:o.value||"",sku:o.sku||"",price:o.price??"",stock:o.stock??"",imageUrl:o.imageUrl||o.image||""}))})):((Array.isArray(p?.variants)?p.variants:(p?.variants||"").split(",")).map(v=>String(v).trim()).filter(Boolean).length?[{name:"Variant",options:(Array.isArray(p?.variants)?p.variants:(p?.variants||"").split(",")).map(v=>String(v).trim()).filter(Boolean).map(value=>({value,sku:"",price:"",stock:"",imageUrl:""}))}]:[]);
@@ -559,7 +564,7 @@ $("printFactoryOrders")?.addEventListener("click",()=>printFilteredOrders(false)
 $("printOrdersWithCustomer")?.addEventListener("click",()=>printFilteredOrders(true));
 
 function openOrder(id){
-  if(currentAdminFile()!=="order-details.html"){location.href="order-details.html?order="+encodeURIComponent(id);return;}
+  if(currentAdminFile()!=="order-details.html"){navigateAdminPage("order-details.html?order="+encodeURIComponent(id));return;}
   const o=orders.find(x=>x.id===id);if(!o)return;
   const c=o.customer||{},name=o.customerName||c.name||o.name||"Customer",phone=o.customerPhone||c.phone||o.phone||"—",address=o.customerAddress||c.address||o.address||"—",note=o.customerNote||c.note||o.note||"",items=Array.isArray(o.items)?o.items:[];
   $("orderModalTitle").textContent="Order #"+(o.orderNumber||o.id.slice(0,8));
@@ -703,7 +708,7 @@ function renderStaffHistory(){
   return '<article class="team-history-card"><div class="team-history-card-top"><div><strong>Order '+esc(o.orderNumber||o.id.slice(0,10))+'</strong><small>'+teamDate(o.createdAt,true)+'</small></div><span class="status-pill '+(status==="cancelled"?"cancelled":status==="confirmed"||status==="delivered"?"confirmed":"pending")+'">'+esc(status)+'</span></div><div class="team-history-meta"><span>Customer: <strong>'+esc(customer)+'</strong></span><span>Phone: <strong>'+esc(o.customerPhone||o.phone||"—")+'</strong></span><span>Items: <strong>'+(Array.isArray(o.items)?o.items.length:0)+'</strong></span><span>Total: <strong>'+money(o.total||o.totalAmount)+'</strong></span></div><button type="button" class="row-actions" data-history-order="'+esc(o.id)+'">Open order details →</button></article>';
  }).join(""):'<div class="empty-state">No order activity has been recorded for this staff member yet.</div>')+'</div>';
  target.querySelector("[data-profile-back]")?.addEventListener("click",()=>showPage("staffProfile"));
- target.querySelectorAll("[data-history-order]").forEach(btn=>btn.addEventListener("click",()=>{location.href="order-details.html?order="+encodeURIComponent(btn.dataset.historyOrder);}));
+ target.querySelectorAll("[data-history-order]").forEach(btn=>btn.addEventListener("click",()=>{navigateAdminPage("order-details.html?order="+encodeURIComponent(btn.dataset.historyOrder));}));
 }
 
 /* Courier account management: multiple accounts per provider */

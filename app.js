@@ -19,6 +19,15 @@ const CLOUDINARY_CLOUD_NAME = "tjemmmjp";
 const CLOUDINARY_UPLOAD_PRESET = "hsb_product_gallery";
 let existingGalleryImages = [], variantGroups = [];
 const $ = id => document.getElementById(id);
+// Courier save is bound at module startup (capture phase), independently of later page initializers.
+document.addEventListener("click",event=>{
+ const button=event.target instanceof Element?event.target.closest("#saveCourierBtn"):null;
+ if(!button)return;
+ event.preventDefault();
+ event.stopImmediatePropagation();
+ saveCourierAccount(event);
+},true);
+
 const BOSS_WORKSPACE_API="https://hsb-steadfast-api.homestylebd37.workers.dev/admin/workspace";
 async function fetchBossWorkspace(){
  const user=auth.currentUser;
@@ -693,7 +702,6 @@ async function saveCourierAccount(event){
 }
 if($("courierForm")){
  $("courierForm").addEventListener("submit",saveCourierAccount);
- $("saveCourierBtn").addEventListener("click",saveCourierAccount);
  $("courierProvider").addEventListener("change",syncCourierProvider);
  $("cancelCourierEdit").addEventListener("click",resetCourierForm);
  $("refreshCouriers").addEventListener("click",loadCourierAccounts);

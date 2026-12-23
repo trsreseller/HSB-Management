@@ -74,7 +74,7 @@ const adminPageFiles={dashboard:"index.html",statement:"statement.html",team:"in
 function currentAdminFile(){return location.pathname.split("/").pop()||"index.html";}
 function navigateAdminPage(target){
   const url=new URL(target,location.href);
-  if(new URLSearchParams(location.search).get("embedded")==="1")url.searchParams.set("embedded","1");
+  if(window.self!==window.top||new URLSearchParams(location.search).get("embedded")==="1")url.searchParams.set("embedded","1");
   location.href=url.pathname.split("/").pop()+url.search+url.hash;
 }
 function showPage(page) {

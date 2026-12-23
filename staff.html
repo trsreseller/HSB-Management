@@ -185,7 +185,7 @@ body{margin:0;width:100%;overflow-x:hidden;background:#f5f7fb;color:#172235}
 .staff-orders-list{display:grid;gap:11px}.staff-my-order{border:1px solid #e9edf3;border-radius:13px;padding:15px;background:#fff;min-width:0}.staff-my-order-top,.staff-my-order-bottom{display:flex;align-items:center;justify-content:space-between;gap:10px}.staff-my-order-top>div{min-width:0}.staff-my-order-top strong,.staff-my-order-top small{display:block}.staff-my-order-top strong{font-size:13px;color:#273349;overflow-wrap:anywhere}.staff-my-order-top small{font-size:10px;color:#929cac;margin-top:4px}.staff-my-order-status{flex:none;background:#f1efff;color:#6558e8;border-radius:20px;padding:6px 9px;font-size:10px;font-weight:800;text-transform:capitalize}.staff-my-order-customer{display:flex;justify-content:space-between;gap:10px;margin-top:13px;font-size:11px}.staff-my-order-customer strong{color:#364258}.staff-my-order-customer span{color:#7d899b}.staff-my-order-items{font-size:11px;line-height:1.6;color:#7c8798;margin:10px 0}.staff-my-order-bottom{border-top:1px solid #eef1f5;padding-top:10px;font-size:10px;color:#8994a5}.staff-my-order-bottom strong{font-size:15px;color:#273349}@media(max-width:520px){.staff-my-order{padding:13px}.staff-my-order-customer{flex-direction:column;gap:4px}.staff-my-order-top strong{font-size:12px}.staff-my-order-bottom strong{font-size:16px}}
 </style>
 
-<link rel="stylesheet" href="staff-shared.css?v=20261223-05">
+<link rel="stylesheet" href="staff-shared.css?v=20261223-06">
 </head>
 <body>
 <div class="staff-app">
@@ -245,6 +245,6 @@ function render(p,user){
 $("staffLogout").addEventListener("click",()=>signOut(auth).then(()=>location.replace("login.html")));
 onAuthStateChanged(auth,async user=>{if(!user){location.replace("login.html");return;}try{const snap=await getDoc(doc(db,"users",user.uid));if(!snap.exists()||snap.data().active!==true||snap.data().role==="boss"){await signOut(auth);location.replace("login.html?error=no-access");return;}render(snap.data(),user);}catch(e){console.error(e);$("staffActivity").textContent="Unable to verify your staff profile. Please contact the Boss.";}}); 
 </script>
-<script type="module" src="staff-shared-sidebar.js?v=20261223-04"></script>
-<script src="staff-shell.js?v=20261223-01"></script>
+<script type="module" src="staff-sidebar.js?v=20261223-01"></script>
+<script src="staff-shell.js?v=20261223-02"></script>
 </body></html>

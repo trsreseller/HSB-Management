@@ -157,7 +157,7 @@ async function handle(request, env) {
     if(url.pathname==="/admin/workspace" && request.method==="GET") {
       if(claims.sub!=="5RIWtGLhz1ayeR2Fpgyx28XnVIA3" || user.role!=="boss" || user.active!==true) return json({error:"Boss access required"},403,cors);
       const [staff,courierAccounts,orders]=await Promise.all([firestoreList("users",token),firestoreList("courierIntegrations",token),firestoreList("orders",token)]);
-      return json({staff:staff.filter(member=>member.id!==claims.sub),courierAccounts,orders},200,cors);
+      return json({staff:staff.filter(member=>member.id!==claims.sub),courierAccounts:courierAccounts.map(({id,provider,accountName,enabled,merchantId})=>({id,provider,accountName,enabled,merchantId})),orders},200,cors);
     }
     if(url.pathname==="/admin/courier-accounts") {
       if(claims.sub!=="5RIWtGLhz1ayeR2Fpgyx28XnVIA3" || user.role!=="boss" || user.active!==true) return json({error:"Boss access required"},403,cors);
@@ -204,9 +204,9 @@ async function handle(request, env) {
       if(existing.consignmentId) return json({error:"This order has already been booked",booking:existing},409,cors);
       if(existing.status==="processing") return json({error:"A Steadfast booking is already processing for this order. Refresh Orders before retrying."},409,cors);
       if(!order.customerName||!order.customerPhone||!order.customerAddress||!Array.isArray(order.items)||!order.items.length) return json({error:"Order is missing required delivery details or items"},400,cors);
-      const rawPhone=String(order.customerPhone).replace(/\\D/g,"");
+      const rawPhone=String(order.customerPhone).replace(/\D/g,"");
       const phone=rawPhone.startsWith("880")&&rawPhone.length===13?"0"+rawPhone.slice(3):rawPhone;
-      if(!/^01[3-9]\\d{8}$/.test(phone)) return json({error:"Customer phone must be a valid 11-digit Bangladesh mobile number"},400,cors);
+      if(!/^01[3-9]\d{8}$/.test(phone)) return json({error:"Customer phone must be a valid 11-digit Bangladesh mobile number"},400,cors);
       const cod=Number(order.total??order.totalAmount??0);
       if(!Number.isFinite(cod)||cod<0) return json({error:"Invalid cash-on-delivery amount"},400,cors);
       const booking={status:"processing",provider:"Steadfast",accountId,accountName:account.accountName||"",merchantId:account.merchantId||"",requestedAt:new Date().toISOString(),requestedBy:claims.sub};

@@ -11,6 +11,8 @@ if(params.get("embedded")==="1"){
 const app=document.getElementById("appShell"),main=document.querySelector("#appShell .main-area");
 if(!app||!main)return;
 app.classList.remove("hidden");
+const mobileButton=document.createElement("button");mobileButton.id="adminShellMobileMenu";mobileButton.type="button";mobileButton.setAttribute("aria-label","Open navigation");mobileButton.textContent="☰";document.body.appendChild(mobileButton);
+mobileButton.addEventListener("click",()=>{const sidebar=document.getElementById("sidebar"),overlay=document.getElementById("sidebarOverlay");const open=!sidebar.classList.contains("open");sidebar.classList.toggle("open",open);overlay.classList.toggle("visible",open);mobileButton.setAttribute("aria-expanded",String(open));});
 const host=document.createElement("div");host.id="adminFrameHost";
 const frame=document.createElement("iframe");frame.id="adminContentFrame";frame.title="HSB Management workspace";host.appendChild(frame);main.replaceChildren(host);
 function clean(input){const u=new URL(input,location.href);u.searchParams.delete("embedded");return u.pathname+u.search+u.hash;}

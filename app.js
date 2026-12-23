@@ -89,7 +89,6 @@ function showPage(page) {
 }
 document.querySelectorAll("[data-page]").forEach(el=>el.addEventListener("click",()=>showPage(el.dataset.page)));
 document.querySelectorAll("[data-goto]").forEach(el=>el.addEventListener("click",()=>showPage(el.dataset.goto)));
-$("mobileMenu")?.addEventListener("click",()=>$("sidebar").classList.toggle("open"));
 $("mobileMore")?.addEventListener("click",()=>$("sidebar").classList.toggle("open"));
 $("logoutBtn")?.addEventListener("click",()=>signOut(auth));
 $("todayDate").textContent=new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});

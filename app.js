@@ -634,6 +634,27 @@ function renderCourierAccounts(){
     const fields=courierFields.filter(k=>String(a[k]||"").trim()).length;
     return '<article class="courier-account-card"><div class="courier-account-top"><div><span class="courier-provider">'+esc(a.provider||"Courier")+'</span><h3>'+esc(a.accountName||"Unnamed account")+'</h3><small>'+"API credentials saved"+'</small></div><span class="status-pill '+(a.enabled?"confirmed":"cancelled")+'">'+(a.enabled?"Enabled":"Disabled")+'</span></div><div class="courier-account-meta"><span>'+fields+' credential field'+(fields===1?"":"s")+' saved</span><span>Account ID: '+esc(a.id.slice(0,8))+'…</span></div><div class="courier-account-actions"><button type="button" class="btn btn-soft" data-edit-courier="'+esc(a.id)+'">Edit account</button><button type="button" class="btn btn-soft" data-toggle-courier="'+esc(a.id)+'">'+(a.enabled?"Disable":"Enable")+'</button><button type="button" class="btn btn-danger-soft" data-delete-courier="'+esc(a.id)+'">Remove</button></div></article>';
   }).join("");
+  // Bind each rendered action button directly; avoid relying on document-level delegation.
+  $("courierAccountsList").querySelectorAll("[data-edit-courier]").forEach(button=>{
+    button.addEventListener("click",event=>{event.preventDefault();editCourierAccount(button.dataset.editCourier);});
+  });
+  $("courierAccountsList").querySelectorAll("[data-toggle-courier]").forEach(button=>{
+    button.addEventListener("click",async event=>{
+      event.preventDefault();const account=courierAccounts.find(item=>item.id===button.dataset.toggleCourier);if(!account)return;
+      button.disabled=true;button.textContent="Updating…";
+      try{await adminCourierRequest("PATCH",{enabled:account.enabled!==true},account.id);await loadCourierAccounts();toast(account.enabled?"Courier account disabled.":"Courier account enabled.");}
+      catch(error){console.error("Courier status update failed:",error);alert("Status update failed: "+(error.message||"Unknown error"));button.disabled=false;button.textContent=account.enabled?"Disable":"Enable";}
+    });
+  });
+  $("courierAccountsList").querySelectorAll("[data-delete-courier]").forEach(button=>{
+    button.addEventListener("click",async event=>{
+      event.preventDefault();const account=courierAccounts.find(item=>item.id===button.dataset.deleteCourier);if(!account)return;
+      if(!confirm("Remove courier account "+(account.accountName||account.provider)+"? This cannot be undone."))return;
+      button.disabled=true;button.textContent="Removing…";
+      try{await adminCourierRequest("DELETE",{},account.id);courierAccounts=courierAccounts.filter(item=>item.id!==account.id);renderCourierAccounts();toast("Courier account removed.");}
+      catch(error){console.error("Courier delete failed:",error);alert("Delete failed: "+(error.message||"Unknown error"));button.disabled=false;button.textContent="Remove";}
+    });
+  });
 }
 function editCourierAccount(id){
   const a=courierAccounts.find(x=>x.id===id);if(!a)return;
@@ -646,33 +667,6 @@ if($("courierForm")){
 $("courierProvider").addEventListener("change",syncCourierProvider);
 $("cancelCourierEdit").addEventListener("click",resetCourierForm);
 $("refreshCouriers").addEventListener("click",loadCourierAccounts);
-// Capture courier action clicks at document level so card actions work even if nested UI handlers change.
-document.addEventListener("click",async event=>{
- const target=event.target instanceof Element?event.target:null;
- if(!target)return;
- const edit=target.closest("[data-edit-courier]");
- const toggle=target.closest("[data-toggle-courier]");
- const remove=target.closest("[data-delete-courier]");
- if(!edit&&!toggle&&!remove)return;
- event.preventDefault();
- event.stopPropagation();
- if(edit){editCourierAccount(edit.dataset.editCourier);return;}
- if(toggle){
-  const account=courierAccounts.find(item=>item.id===toggle.dataset.toggleCourier);
-  if(!account)return;
-  toggle.disabled=true;
-  try{await adminCourierRequest("PATCH",{enabled:account.enabled!==true},account.id);await loadCourierAccounts();toast(account.enabled?"Courier account disabled.":"Courier account enabled.");}
-  catch(error){console.error("Courier status update failed:",error);alert("Status update failed: "+(error.message||"Unknown error"));}
-  finally{toggle.disabled=false;}
-  return;
- }
- const account=courierAccounts.find(item=>item.id===remove.dataset.deleteCourier);
- if(!account||!confirm("Remove courier account "+(account.accountName||account.provider)+"? This cannot be undone."))return;
- remove.disabled=true;
- try{await adminCourierRequest("DELETE",{},account.id);courierAccounts=courierAccounts.filter(item=>item.id!==account.id);renderCourierAccounts();toast("Courier account removed.");}
- catch(error){console.error("Courier delete failed:",error);alert("Delete failed: "+(error.message||"Unknown error"));}
- finally{remove.disabled=false;}
-},true);
 $("courierForm").addEventListener("submit",async event=>{
   event.preventDefault();$("courierFormError").textContent="";
   const providerSelect=courierValue("courierProvider"),provider=providerSelect==="Other"?courierValue("courierCustomProvider"):providerSelect,accountName=courierValue("courierAccountName");

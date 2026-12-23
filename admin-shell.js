@@ -3,7 +3,13 @@
 const params=new URLSearchParams(location.search);
 if(params.get("embedded")==="1"){
  document.body.classList.add("admin-embedded");
- /* Keep embedded sidebar markup for app.js profile references; CSS hides it visually. */
+ /* Keep sidebar DOM for app.js references, but force-hide its visual container in the iframe. */
+ const embeddedSidebar=document.getElementById("sidebarMount");
+ if(embeddedSidebar)embeddedSidebar.style.setProperty("display","none","important");
+ const embeddedOverlay=document.getElementById("sidebarOverlay");
+ if(embeddedOverlay)embeddedOverlay.style.setProperty("display","none","important");
+ const embeddedMenu=document.getElementById("mobileMenu");
+ if(embeddedMenu)embeddedMenu.style.setProperty("display","none","important");
  const page=location.pathname.split("/").pop()||"index.html";
  if(page==="statement.html") import("./statement.js?v=20261223-03");
  else import("./app.js?v=20261223-15");

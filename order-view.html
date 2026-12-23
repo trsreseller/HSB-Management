@@ -10,6 +10,7 @@
 @media(max-width:700px){.ov-top{height:62px;padding:0 14px}.ov-brand{font-size:17px}.ov-btn{padding:9px 10px;font-size:11px}.ov-wrap{padding:21px 13px 40px}.ov-heading{align-items:flex-start}.ov-heading h1{font-size:25px}.ov-grid{grid-template-columns:1fr;gap:11px}.ov-card{padding:15px;border-radius:14px}.ov-info{gap:12px}.ov-item{align-items:flex-start;padding:9px;gap:9px}.ov-item img,.ov-placeholder{width:56px;height:56px;flex-basis:56px}.ov-item-main strong{font-size:11px}.ov-line-total{font-size:12px}}
 @media(max-width:390px){.ov-info{grid-template-columns:1fr}.ov-info .wide{grid-column:auto}.ov-line-total{white-space:normal}}
 </style>
+<link rel="stylesheet" href="staff-shared.css?v=20261223-03">
 </head>
 <body>
 <header class="ov-top"><a class="ov-brand" href="staff.html">HSB<span>.</span> STAFF</a><a class="ov-btn" href="my-orders.html">← My Orders</a></header>
@@ -32,4 +33,5 @@ function render(o){
 }
 onAuthStateChanged(auth,async user=>{if(!user){location.replace("login.html");return;}if(!orderId){target.textContent="Order ID is missing.";return;}try{const profile=await getDoc(doc(db,"users",user.uid));if(!profile.exists()||profile.data().active!==true||profile.data().role==="boss"||!["orders.create","orders.view","orders.update"].some(x=>(profile.data().permissions||[]).includes(x))){await signOut(auth);location.replace("login.html?error=no-access");return;}const snap=await getDoc(doc(db,"orders",orderId));if(!snap.exists()){target.textContent="Order not found or you do not have access.";return;}const o={id:snap.id,...snap.data()};if(o.staffUid!==user.uid&&o.moderatorUid!==user.uid){target.textContent="You can only view orders submitted from your own staff account.";return;}render(o);}catch(e){console.error(e);target.innerHTML='<div class="ov-loading">Order details could not be loaded. Check your Firestore Orders read permission.</div>';}});
 </script>
+<script type="module" src="staff-shared-sidebar.js?v=20261223-03"></script>
 </body></html>

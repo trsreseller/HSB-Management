@@ -531,3 +531,6 @@ td{font-size:13px;padding:16px 19px}
 body.admin-embedded #sidebarMount,body.admin-embedded #sidebarOverlay,body.admin-embedded .sidebar{display:none!important}
 body.admin-embedded .main-area{margin-left:0!important;width:100%!important;min-height:100vh!important}
 body.admin-embedded .app-shell{min-height:100vh!important}
+
+#adminShellMobileMenu{display:none;position:fixed;left:14px;top:14px;z-index:35;width:42px;height:42px;border:1px solid #e5e8ef;border-radius:12px;background:#fff;color:#29344a;font-size:20px;box-shadow:0 5px 18px #18243a18}
+@media(max-width:700px){#adminShellMobileMenu{display:grid;place-items:center}body:not(.admin-embedded) #adminFrameHost{padding-top:0}}

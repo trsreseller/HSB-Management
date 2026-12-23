@@ -5,7 +5,7 @@ if(!mount)return;
 
 /* The parent admin shell owns the only visible navigation.
    Embedded pages receive only hidden compatibility elements required by app.js. */
-if(new URLSearchParams(location.search).get("embedded")==="1"){
+if(window.self!==window.top||new URLSearchParams(location.search).get("embedded")==="1"){
  mount.innerHTML='<aside id="sidebar" aria-hidden="true" style="display:none!important"><span id="sidebarEmail">Administrator</span></aside>';
  document.getElementById("sidebarOverlay")?.remove();
  document.getElementById("mobileMenu")?.remove();

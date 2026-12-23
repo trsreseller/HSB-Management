@@ -144,29 +144,64 @@ async function loadOrders(){
     toast("Could not load orders: "+(error.message||"Unknown error"));
   }
 }
-function updateDashboard(){
- const setText=(id,value)=>{const el=$(id);if(el)el.textContent=value;};
- setText("statOrders",orders.length);
- setText("statProducts",products.length);
- const total=orders.reduce((sum,o)=>sum+Number(o.total||o.totalAmount||0),0);
- setText("statValue",money(total));
- setText("statPending",orders.filter(o=>(o.status||"pending").toLowerCase()==="pending").length);
- setText("orderNavCount",orders.length);
- setText("productCountText",products.length+" product"+(products.length===1?"":"s"));
- setText("orderCountText",orders.length+" order"+(orders.length===1?"":"s"));
- renderRecentOrders();
+let dashboardRange={from:"",to:"",label:"All time"};
+function dashboardDate(value){if(!value)return null;const d=value.toDate?value.toDate():new Date(value);return Number.isNaN(d.getTime())?null:d;}
+function dashboardItems(o){return Array.isArray(o.items)?o.items:[];}
+function dashboardItemSales(o){return dashboardItems(o).reduce((s,i)=>s+Number(i.subtotal??Number(i.price||i.sellingPrice||0)*Number(i.quantity||1)),0);}
+function dashboardOrderTotal(o){return Number(o.total??o.totalAmount??(dashboardItemSales(o)+Number(o.deliveryCharge||0)));}
+function dashboardCost(o){const rows=dashboardItems(o);if(!rows.length)return {complete:false,cost:0};const complete=rows.every(i=>i.costPriceSnapshot!==null&&i.costPriceSnapshot!==undefined&&i.costPriceSnapshot!==""&&Number.isFinite(Number(i.costPriceSnapshot)));return {complete,cost:complete?rows.reduce((s,i)=>s+Number(i.costPriceSnapshot)*Number(i.quantity||1),0):0};}
+function dashboardStatus(o){return String(o.status||"pending").toLowerCase();}
+function dashboardStaffId(o){return o.staffUid||o.moderatorUid||"";}
+function dashboardSetRange(type){
+ const now=new Date(),start=new Date(now),end=new Date(now);
+ if(type==="today"){}else if(type==="7")start.setDate(start.getDate()-6);else if(type==="month")start.setDate(1);else if(type==="lastmonth"){start.setMonth(start.getMonth()-1,1);end.setDate(0);}else if(type==="year")start.setMonth(0,1);else{dashboardRange={from:"",to:"",label:"All time"};$("dashboardFrom").value="";$("dashboardTo").value="";document.querySelectorAll("[data-dash-range]").forEach(b=>b.classList.toggle("active",b.dataset.dashRange==="all"));updateDashboard();return;}
+ const key=d=>d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+ dashboardRange={from:key(start),to:key(end),label:type==="today"?"Today":type==="7"?"Last 7 days":type==="month"?"This month":type==="lastmonth"?"Last month":"This year"};
+ $("dashboardFrom").value=dashboardRange.from;$("dashboardTo").value=dashboardRange.to;document.querySelectorAll("[data-dash-range]").forEach(b=>b.classList.toggle("active",b.dataset.dashRange===type));updateDashboard();
 }
-function renderRecentOrders(){
- const target=$("recentOrders");
- if(!target)return;
- if(!orders.length){target.innerHTML='<div class="empty-state compact">No orders have been submitted yet.</div>';return;}
- target.innerHTML=orders.slice(0,5).map(o=>{
-  const customer=o.customer||{},name=o.customerName||customer.name||o.name||"Customer";
-  const count=Array.isArray(o.items)?o.items.length:1;
-  return '<button class="quick-action recent-order" data-order-id="'+esc(o.id)+'"><span class="quick-icon mint">▤</span><span><strong>'+esc(name)+'</strong><small>'+esc(o.orderNumber||o.id.slice(0,8))+' · '+count+' item(s)</small></span><b>'+money(o.total||o.totalAmount)+'</b></button>';
- }).join("");
+function dashboardFilteredOrders(){return orders.filter(o=>{const d=dashboardDate(o.createdAt);if(!dashboardRange.from&&!dashboardRange.to)return true;if(!d)return false;const k=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");return(!dashboardRange.from||k>=dashboardRange.from)&&(!dashboardRange.to||k<=dashboardRange.to);});}
+function updateDashboard(){
+ const setText=(id,value)=>{const el=$(id);if(el)el.textContent=value;},rows=dashboardFilteredOrders(),delivered=rows.filter(o=>dashboardStatus(o)==="delivered"),pending=rows.filter(o=>["pending","confirmed","processing"].includes(dashboardStatus(o))),completeCost=delivered.filter(o=>dashboardCost(o).complete),sum=(arr,fn)=>arr.reduce((s,x)=>s+fn(x),0);
+ const totalValue=sum(rows,dashboardOrderTotal),deliveredSales=sum(delivered,dashboardOrderTotal),productSales=sum(delivered,dashboardItemSales),delivery=sum(delivered,o=>Number(o.deliveryCharge||0)),cost=sum(completeCost,o=>dashboardCost(o).cost),profit=sum(completeCost,o=>dashboardItemSales(o)-dashboardCost(o).cost);
+ setText("statOrders",rows.length);setText("statProducts",products.length);setText("statValue",money(totalValue));setText("statDeliveredSales",money(deliveredSales));setText("statPending",pending.length);setText("statProductSales",money(productSales));setText("statDeliveryCharge",money(delivery));setText("statProductCost",money(cost));setText("statGrossProfit",money(profit));setText("orderNavCount",orders.length);setText("productCountText",products.length+" product"+(products.length===1?"":"s"));setText("orderCountText",orders.length+" order"+(orders.length===1?"":"s"));setText("dashboardRangeLabel",dashboardRange.label+(dashboardRange.from?" · "+dashboardRange.from+(dashboardRange.to?" to "+dashboardRange.to:""):""));setText("dashboardMetricCaption",dashboardRange.label);
+ renderRecentOrders(rows);renderDashboardStatus(rows);renderDashboardStaff(rows);renderDashboardProducts(delivered);renderDashboardChart();renderDashboardAlerts(rows,delivered,completeCost);
+}
+function renderRecentOrders(source=dashboardFilteredOrders()){
+ const target=$("recentOrders");if(!target)return;if(!source.length){target.innerHTML='<div class="empty-state compact">No orders found in this period.</div>';return;}
+ target.innerHTML=source.slice().sort((a,b)=>(dashboardDate(b.createdAt)?.getTime()||0)-(dashboardDate(a.createdAt)?.getTime()||0)).slice(0,6).map(o=>{const customer=o.customer||{},name=o.customerName||customer.name||o.name||"Customer",count=dashboardItems(o).length,status=dashboardStatus(o);return '<button class="quick-action recent-order" data-order-id="'+esc(o.id)+'"><span class="quick-icon mint">▤</span><span><strong>'+esc(name)+'</strong><small>'+esc(o.orderNumber||String(o.id||"").slice(0,8))+' · '+count+' item(s) · '+esc(status)+'</small></span><b>'+money(dashboardOrderTotal(o))+'</b></button>';}).join("");
  target.querySelectorAll("[data-order-id]").forEach(btn=>btn.addEventListener("click",()=>openOrder(btn.dataset.orderId)));
 }
+function renderDashboardStatus(rows){
+ const el=$("dashboardStatusSummary");if(!el)return;const states=[["pending","Pending"],["confirmed","Confirmed"],["processing","Processing"],["delivered","Delivered"],["cancelled","Cancelled"],["returned","Returned"]],max=Math.max(1,...states.map(([key])=>rows.filter(o=>dashboardStatus(o)===key).length));
+ el.innerHTML=states.map(([key,label])=>{const count=rows.filter(o=>dashboardStatus(o)===key).length;return '<div class="dashboard-status-row"><div><span>'+label+'</span><strong>'+count+'</strong></div><div class="dashboard-status-track"><i class="status-'+key+'" style="width:'+Math.round(count/max*100)+'%"></i></div></div>';}).join("");
+}
+function renderDashboardStaff(rows){
+ const el=$("dashboardStaffRows");if(!el)return;const people=(staffMembers||[]).filter(s=>s.id).map(s=>{const own=rows.filter(o=>dashboardStaffId(o)===s.id),done=own.filter(o=>dashboardStatus(o)==="delivered");return {s,orders:own.length,delivered:done.length,sales:done.reduce((n,o)=>n+dashboardOrderTotal(o),0)};}).filter(x=>x.orders).sort((a,b)=>b.sales-a.sales).slice(0,6);
+ el.innerHTML=people.length?people.map(x=>'<tr><td><strong>'+esc(x.s.name||x.s.email||"Staff")+'</strong></td><td>'+x.orders+'</td><td>'+x.delivered+'</td><td><strong>'+money(x.sales)+'</strong></td></tr>').join(""):'<tr><td colspan="4" class="table-empty">No staff orders in this period.</td></tr>';
+}
+function renderDashboardProducts(delivered){
+ const el=$("dashboardTopProducts");if(!el)return;const map=new Map();delivered.forEach(o=>dashboardItems(o).forEach(i=>{const key=i.productId||i.name||"unknown",x=map.get(key)||{name:i.name||"Unnamed product",qty:0,sales:0};x.qty+=Number(i.quantity||1);x.sales+=Number(i.subtotal??Number(i.price||i.sellingPrice||0)*Number(i.quantity||1));map.set(key,x);}));
+ const list=[...map.values()].sort((a,b)=>b.sales-a.sales).slice(0,6);el.innerHTML=list.length?list.map((x,i)=>'<div class="dashboard-product-row"><span class="dashboard-product-rank">'+(i+1)+'</span><div><strong>'+esc(x.name)+'</strong><small>'+x.qty+' unit(s) sold</small></div><b>'+money(x.sales)+'</b></div>').join(""):'<div class="empty-state compact">No delivered product sales in this period.</div>';
+}
+function renderDashboardChart(){
+ const el=$("dashboardSalesChart");if(!el)return;const now=new Date(),days=[];for(let n=6;n>=0;n--){const d=new Date(now);d.setHours(0,0,0,0);d.setDate(d.getDate()-n);const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");days.push({key,label:d.toLocaleDateString("en-GB",{weekday:"short"}),sales:0});}
+ orders.filter(o=>dashboardStatus(o)==="delivered").forEach(o=>{const d=dashboardDate(o.createdAt);if(!d)return;const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"),day=days.find(x=>x.key===key);if(day)day.sales+=dashboardOrderTotal(o);});
+ const max=Math.max(1,...days.map(d=>d.sales)),total=days.reduce((s,d)=>s+d.sales,0);$("dashboard7DayTotal").textContent=money(total);el.innerHTML='<div class="dashboard-chart-bars">'+days.map(d=>'<div class="dashboard-chart-day"><div class="dashboard-chart-bar-wrap"><i style="height:'+Math.max(d.sales?5:2,Math.round(d.sales/max*100))+'%" title="'+money(d.sales)+'"></i></div><strong>'+money(d.sales)+'</strong><small>'+d.label+'</small></div>').join("")+'</div>';
+}
+function renderDashboardAlerts(rows,delivered,completeCost){
+ const el=$("dashboardAlerts");if(!el)return;const alerts=[],pending=rows.filter(o=>["pending","confirmed","processing"].includes(dashboardStatus(o))).length,missing=delivered.length-completeCost.length;
+ if(pending)alerts.push({type:"warning",title:pending+" order(s) need attention",desc:"Review pending, confirmed or processing orders.",link:"orders",label:"Review orders"});
+ if(missing)alerts.push({type:"info",title:missing+" delivered order(s) missing cost data",desc:"Profit excludes orders without complete saved cost snapshots.",link:"statement",label:"Open statement"});
+ const low=products.filter(p=>{const values=[p.stock,...(Array.isArray(p.variants)?p.variants.flatMap(g=>(g.options||[]).map(o=>o.stock)):[])].filter(v=>v!==null&&v!==undefined&&v!==""&&Number.isFinite(Number(v)));return values.length&&Math.min(...values)<=5;});
+ if(low.length)alerts.push({type:"warning",title:low.length+" product(s) have low stock",desc:"At least one recorded stock balance is 5 or below.",link:"products",label:"Check products"});
+ if(!alerts.length)alerts.push({type:"success",title:"No urgent alerts",desc:"There are no pending tasks or recorded low-stock warnings."});
+ el.innerHTML=alerts.map(a=>'<div class="dashboard-alert '+a.type+'"><span class="dashboard-alert-dot"></span><div><strong>'+esc(a.title)+'</strong><small>'+esc(a.desc)+'</small>'+(a.link?'<button type="button" data-goto="'+a.link+'">'+a.label+' →</button>':'')+'</div></div>').join("");
+ el.querySelectorAll("[data-goto]").forEach(b=>b.addEventListener("click",()=>showPage(b.dataset.goto)));
+}
+document.querySelectorAll("[data-dash-range]").forEach(b=>b.addEventListener("click",()=>dashboardSetRange(b.dataset.dashRange)));
+$("applyDashboardRange")?.addEventListener("click",()=>{const from=$("dashboardFrom").value,to=$("dashboardTo").value;if(from&&to&&from>to){toast("From date cannot be after To date.");return;}dashboardRange={from,to,label:"Custom range"};document.querySelectorAll("[data-dash-range]").forEach(b=>b.classList.remove("active"));updateDashboard();});
+$("clearDashboardRange")?.addEventListener("click",()=>dashboardSetRange("all"));
+$("refreshDashboard")?.addEventListener("click",async()=>{const b=$("refreshDashboard");b.disabled=true;b.textContent="Refreshing…";try{await loadWorkspace();toast("Dashboard data refreshed.");}finally{b.disabled=false;b.textContent="↻ Refresh data";}});
 
 async function loadCategories(){
  try{const snap=await getDocs(collection(db,"categories"));categories=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(a.name||"").localeCompare(b.name||""));renderCategoryList();renderProductCategoryOptions($("productCategory")?.value||"");}

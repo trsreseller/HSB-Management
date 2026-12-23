@@ -316,7 +316,7 @@ $("addOrderItem").addEventListener("click",()=>{
  if(!Number.isInteger(qty)||qty<1){$("entryOrderError").textContent="Enter a valid whole-number quantity (minimum 1).";return;}
  if(variant.error){$("entryOrderError").textContent=variant.error;return;}
  if(!Number.isFinite(price)||price<minimum){$("entryOrderError").textContent="Selling price cannot be below the Boss-set minimum of "+entryMoney(minimum)+".";return;}
- entryItems.push({productId:p.id,name:p.name||"Product",sku:variant.sku||p.sku||"",imageUrl:variant.imageUrl||entryProductImage(p),variant:variant.label,quantity:qty,price,minimumOrderAmount:minimum,subtotal:qty*price});
+ entryItems.push({productId:p.id,name:p.name||"Product",sku:variant.sku||p.sku||"",imageUrl:variant.imageUrl||entryProductImage(p),variant:variant.label,quantity:qty,price,costPriceSnapshot:p.costPrice!==undefined&&p.costPrice!==null&&p.costPrice!==""&&Number.isFinite(Number(p.costPrice))?Number(p.costPrice):null,minimumOrderAmount:minimum,subtotal:qty*price});
  $("entryOrderError").textContent="";$("entryQuantity").value="1";$("entrySellingPrice").value="";renderEntryItems();saveEntryDraft();
 });
 $("staffOrderForm").addEventListener("submit",async e=>{

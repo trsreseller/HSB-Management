@@ -16,6 +16,7 @@ function build(profile){
   shell?.prepend(aside);
   aside.innerHTML='<a class="staff-shared-brand" href="staff.html"><span class="brand-mark">H</span><span><strong>HSB<span style="color:#6558e8">.</span></strong><small>MANAGEMENT</small></span></a><div class="staff-shared-label">MY WORKSPACE</div><nav class="staff-shared-links">'+allowed.map(m=>'<a href="'+m.url+'" class="'+(m.id===active?"active":"")+'"><span class="nav-icon">'+m.icon+'</span>'+m.label+'</a>').join("")+'</nav><div class="staff-shared-user"><div class="staff-shared-avatar">'+esc((profile.name||"S").trim().charAt(0).toUpperCase())+'</div><div><strong>'+esc(profile.name||"Staff")+'</strong><small>'+esc(profile.role||"Staff")+'</small></div></div>';
  }
+ aside.classList.add("staff-shared-sidebar");
  document.body.classList.add("staff-shared-ready");
  const content=document.querySelector(".staff-main,.mo-wrap,.ov-wrap");if(content)content.classList.add("staff-shared-content");
  const header=document.querySelector(".staff-topbar,.mo-top,.ov-top");

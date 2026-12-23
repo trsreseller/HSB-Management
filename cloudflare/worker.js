@@ -144,7 +144,7 @@ async function handle(request, env) {
   const cors=ALLOWED_ORIGINS.has(origin)?origin:"";
   const url=new URL(request.url);
   if(url.pathname==="/health" && request.method==="GET") return json({ok:true,service:"hsb-steadfast-api"},200,cors);
-  if(!["/accounts","/book","/status","/admin/workspace","/admin/courier-accounts"].includes(url.pathname)) return json({error:"Not found"},404,cors);
+  if(!["/accounts","/book","/status","/admin/workspace","/admin/courier-accounts","/admin/book"].includes(url.pathname)) return json({error:"Not found"},404,cors);
   const auth=request.headers.get("Authorization")||"";
   if(!auth.startsWith("Bearer ")) return json({error:"Please sign in again"},401,cors);
   let claims;
@@ -188,6 +188,44 @@ async function handle(request, env) {
         return json({success:true},200,cors);
       }
       return json({error:"Method not allowed"},405,cors);
+    }
+    if(url.pathname==="/admin/book" && request.method==="POST") {
+      if(claims.sub!=="5RIWtGLhz1ayeR2Fpgyx28XnVIA3" || user.role!=="boss" || user.active!==true) return json({error:"Boss access required"},403,cors);
+      const body=await request.json();
+      const orderId=String(body.orderId||"").trim(),accountId=String(body.accountId||"").trim();
+      if(!orderId||!accountId||orderId.includes("/")||accountId.includes("/")) return json({error:"Valid order and courier account are required"},400,cors);
+      const accountDoc=await firestoreGet("courierIntegrations/"+accountId,token);
+      if(!accountDoc) return json({error:"Courier account not found"},404,cors);
+      const account=decodeDoc(accountDoc);
+      if(account.enabled!==true||!String(account.provider||"").toLowerCase().includes("steadfast")||!account.apiKey||!account.appSecret) return json({error:"Selected Steadfast account is disabled or credentials are incomplete"},400,cors);
+      const orderDoc=await firestoreGet("orders/"+orderId,token);
+      if(!orderDoc) return json({error:"Order not found"},404,cors);
+      const order=decodeDoc(orderDoc),existing=order.courierBooking||{};
+      if(existing.consignmentId) return json({error:"This order has already been booked",booking:existing},409,cors);
+      if(existing.status==="processing") return json({error:"A Steadfast booking is already processing for this order. Refresh Orders before retrying."},409,cors);
+      if(!order.customerName||!order.customerPhone||!order.customerAddress||!Array.isArray(order.items)||!order.items.length) return json({error:"Order is missing required delivery details or items"},400,cors);
+      const rawPhone=String(order.customerPhone).replace(/\\D/g,"");
+      const phone=rawPhone.startsWith("880")&&rawPhone.length===13?"0"+rawPhone.slice(3):rawPhone;
+      if(!/^01[3-9]\\d{8}$/.test(phone)) return json({error:"Customer phone must be a valid 11-digit Bangladesh mobile number"},400,cors);
+      const cod=Number(order.total??order.totalAmount??0);
+      if(!Number.isFinite(cod)||cod<0) return json({error:"Invalid cash-on-delivery amount"},400,cors);
+      const booking={status:"processing",provider:"Steadfast",accountId,accountName:account.accountName||"",merchantId:account.merchantId||"",requestedAt:new Date().toISOString(),requestedBy:claims.sub};
+      await firestorePatch("orders/"+orderId,booking,token,orderDoc.updateTime);
+      const description=order.items.map(it=>[it.name||it.productName,it.variant,it.quantity?"Qty "+it.quantity:""].filter(Boolean).join(" - ")).join(", ").slice(0,240);
+      const payload={invoice:String(order.orderNumber||orderId).slice(0,50),recipient_name:String(order.customerName).slice(0,100),recipient_phone:phone,recipient_address:String(order.customerAddress).slice(0,250),cod_amount:cod,item_description:description,note:String(order.customer?.note||"").slice(0,200),delivery_type:0,item_quantity:order.items.reduce((sum,it)=>sum+Math.max(1,Number(it.quantity)||1),0)};
+      try{
+        const r=await fetch("https://portal.packzy.com/api/v1/create_order",{method:"POST",headers:{"api-key":account.apiKey,"secret-key":account.appSecret,"content-type":"application/json","accept":"application/json"},body:JSON.stringify(payload)});
+        const response=await r.json();
+        if(!r.ok||response.status===400||response.status===401||response.status===422||!response.consignment?.consignment_id) throw new Error(response.message||"Steadfast rejected the booking");
+        const c=response.consignment;
+        const saved={...booking,status:"booked",consignmentId:String(c.consignment_id),trackingCode:String(c.tracking_code||""),invoice:String(c.invoice||payload.invoice),courierStatus:String(c.status||"in_review"),bookedAt:new Date().toISOString()};
+        await firestorePatch("orders/"+orderId,saved,token);
+        return json({success:true,booking:saved},200,cors);
+      }catch(error){
+        const failed={...booking,status:"failed",error:String(error.message||"Courier request failed").slice(0,180),failedAt:new Date().toISOString()};
+        await firestorePatch("orders/"+orderId,failed,token);
+        return json({error:failed.error,booking:failed},502,cors);
+      }
     }
     if(user.active!==true || user.role==="boss" || !Array.isArray(user.permissions) || !["orders.create","orders.view","orders.update"].some(p=>user.permissions.includes(p))) return json({error:"Active staff order access is required"},403,cors);
     const assigned=Array.isArray(user.courierAccountIds)?user.courierAccountIds:[];

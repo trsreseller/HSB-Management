@@ -164,7 +164,11 @@ function updateDashboard(){
  const setText=(id,value)=>{const el=$(id);if(el)el.textContent=value;},rows=dashboardFilteredOrders(),delivered=rows.filter(o=>dashboardStatus(o)==="delivered"),pending=rows.filter(o=>["pending","confirmed","processing"].includes(dashboardStatus(o))),completeCost=delivered.filter(o=>dashboardCost(o).complete),sum=(arr,fn)=>arr.reduce((s,x)=>s+fn(x),0);
  const totalValue=sum(rows,dashboardOrderTotal),deliveredSales=sum(delivered,dashboardOrderTotal),productSales=sum(delivered,dashboardItemSales),delivery=sum(delivered,o=>Number(o.deliveryCharge||0)),cost=sum(completeCost,o=>dashboardCost(o).cost),profit=sum(completeCost,o=>dashboardItemSales(o)-dashboardCost(o).cost);
  setText("statOrders",rows.length);setText("statProducts",products.length);setText("statValue",money(totalValue));setText("statDeliveredSales",money(deliveredSales));setText("statPending",pending.length);setText("statProductSales",money(productSales));setText("statDeliveryCharge",money(delivery));setText("statProductCost",money(cost));setText("statGrossProfit",money(profit));setText("orderNavCount",orders.length);setText("productCountText",products.length+" product"+(products.length===1?"":"s"));setText("orderCountText",orders.length+" order"+(orders.length===1?"":"s"));setText("dashboardRangeLabel",dashboardRange.label+(dashboardRange.from?" · "+dashboardRange.from+(dashboardRange.to?" to "+dashboardRange.to:""):""));setText("dashboardMetricCaption",dashboardRange.label);
- renderRecentOrders(rows);renderDashboardStatus(rows);renderDashboardStaff(rows);renderDashboardProducts(delivered);renderDashboardChart();renderDashboardAlerts(rows,delivered,completeCost);
+ renderRecentOrders(rows);renderDashboardStatus(rows);renderDashboardStaff(rows);renderDashboardProducts(delivered);renderDashboardChart();renderDashboardAlerts(rows,delivered,completeCost);replayDashboardMotion();
+}
+function replayDashboardMotion(){
+ const targets=document.querySelectorAll("#dashboardPage .stat-card, #dashboardPage .dashboard-chart-bar-wrap i, #dashboardPage .dashboard-status-track i, #dashboardPage .dashboard-product-row, #dashboardPage .dashboard-alert");
+ targets.forEach(el=>{el.classList.remove("dashboard-motion");void el.offsetWidth;el.classList.add("dashboard-motion");});
 }
 function renderRecentOrders(source=dashboardFilteredOrders()){
  const target=$("recentOrders");if(!target)return;if(!source.length){target.innerHTML='<div class="empty-state compact">No orders found in this period.</div>';return;}

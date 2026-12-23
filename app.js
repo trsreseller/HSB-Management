@@ -95,13 +95,24 @@ $("todayDate").textContent=new Date().toLocaleDateString("en-GB",{weekday:"long"
 
 onAuthStateChanged(auth,async user=>{
   if(!user){location.replace("login.html");return;}
+  let profile;
   try{
-    const profile=await getDoc(doc(db,"users",user.uid));
-    if(!profile.exists()||profile.data().role!=="boss"||profile.data().active!==true){
+    const profileSnap=await getDoc(doc(db,"users",user.uid));
+    if(!profileSnap.exists()||profileSnap.data().role!=="boss"||profileSnap.data().active!==true){
       await signOut(auth);location.replace("login.html?error=no-access");return;
     }
-    $("sidebarEmail").textContent=user.email||"Administrator";
-    $("appShell").classList.remove("hidden");
+    profile=profileSnap.data();
+  }catch(error){
+    console.error("Admin profile verification failed:",error);
+    $("toast") && ($("toast").textContent="Admin profile verification failed: "+(error.message||"Check Firestore Rules."));
+    location.replace("login.html?error=profile");return;
+  }
+
+  $("sidebarEmail").textContent=user.email||"Administrator";
+  $("appShell").classList.remove("hidden");
+
+  /* Workspace loading/rendering errors must never sign out a verified administrator. */
+  try{
     await loadWorkspace();
     const current=currentAdminFile();
     if(current==="add-product.html"){
@@ -116,7 +127,8 @@ onAuthStateChanged(auth,async user=>{
       showPage(requestedView==="team"?"team":page==="productForm"?"products":page==="orderDetail"?"orders":page);
     }
   }catch(error){
-    console.error(error);await signOut(auth);location.replace("login.html?error=profile");
+    console.error("Admin workspace initialization failed (session retained):",error);
+    toast("Workspace could not fully load: "+(error.message||"Please refresh."));
   }
 });
 

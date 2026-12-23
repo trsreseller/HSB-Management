@@ -70,7 +70,7 @@ function dateText(value) {
 function esc(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
-const adminPageFiles={dashboard:"index.html",team:"index.html",staffProfile:"index.html",staffHistory:"index.html",products:"products.html",productForm:"add-product.html",orders:"orders.html",orderDetail:"order-details.html",users:"users.html",couriers:"courier-integrations.html"};
+const adminPageFiles={dashboard:"index.html",statement:"statement.html",team:"index.html",staffProfile:"index.html",staffHistory:"index.html",products:"products.html",productForm:"add-product.html",orders:"orders.html",orderDetail:"order-details.html",users:"users.html",couriers:"courier-integrations.html"};
 function currentAdminFile(){return location.pathname.split("/").pop()||"index.html";}
 function showPage(page) {
   const target=adminPageFiles[page]||"index.html";

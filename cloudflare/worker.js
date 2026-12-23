@@ -49,6 +49,7 @@ function decodeDoc(doc) {
 function fsString(v) { return {stringValue:String(v ?? "")}; }
 function fsNum(v) { return {doubleValue:Number(v || 0)}; }
 function fsMap(obj) { return {mapValue:{fields:Object.fromEntries(Object.entries(obj).map(([k,v]) => [k,typeof v === "number" ? fsNum(v) : typeof v === "boolean" ? {booleanValue:v} : fsString(v)]))}}; }
+function fsFields(obj) { return Object.fromEntries(Object.entries(obj).map(([k,v]) => [k,typeof v === "number" ? fsNum(v) : typeof v === "boolean" ? {booleanValue:v} : fsString(v)])); }
 
 async function getServiceToken(env) {
   const sa = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
@@ -165,7 +166,7 @@ async function handle(request, env) {
         const body=await request.json();
         const fields={provider:String(body.provider||""),accountName:String(body.accountName||""),enabled:body.enabled===true,merchantId:String(body.merchantId||""),apiKey:String(body.apiKey||""),appSecret:String(body.appSecret||""),createdBy:claims.sub,createdAt:new Date().toISOString(),updatedAt:new Date().toISOString()};
         if(!fields.provider||!fields.accountName) return json({error:"Provider and account name are required"},400,cors);
-        const r=await fetch(collectionUrl,{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({fields:fsMap(fields)})});
+        const r=await fetch(collectionUrl,{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({fields:fsFields(fields)})});
         const d=await r.json();if(!r.ok)throw new Error(d.error?.message||"Could not create courier account");
         return json({account:{id:d.name.split("/").pop(),...fields}},201,cors);
       }
@@ -177,7 +178,7 @@ async function handle(request, env) {
         for(const key of ["provider","accountName","enabled","merchantId","apiKey","appSecret"])if(key in body)fields[key]=key==="enabled"?body[key]===true:String(body[key]??"");
         fields.updatedAt=new Date().toISOString();
         const target=new URL(docUrl);for(const key of Object.keys(fields))target.searchParams.append("updateMask.fieldPaths",key);
-        const r=await fetch(target,{method:"PATCH",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({fields:fsMap(fields)})});
+        const r=await fetch(target,{method:"PATCH",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({fields:fsFields(fields)})});
         const d=await r.json();if(!r.ok)throw new Error(d.error?.message||"Could not update courier account");
         return json({success:true},200,cors);
       }

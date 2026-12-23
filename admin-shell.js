@@ -12,7 +12,7 @@ if(params.get("embedded")==="1"){
  if(embeddedMenu)embeddedMenu.style.setProperty("display","none","important");
  const page=location.pathname.split("/").pop()||"index.html";
  if(page==="statement.html") import("./statement.js?v=20261223-03");
- else import("./app.js?v=20261223-15");
+ else import("./app.js?v=20261223-16");
  return;
 }
 const app=document.getElementById("appShell"),main=document.querySelector("#appShell .main-area");

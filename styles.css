@@ -544,3 +544,35 @@ body.admin-embedded .app-shell{min-height:100vh!important}
 @media(max-width:700px){#adminShellMobileMenu{display:grid;place-items:center}body:not(.admin-embedded) #adminFrameHost{padding-top:0}}
 
 body.admin-embedded .mobile-menu{display:none!important}
+
+
+/* HSB Admin Sidebar v2 — independent navigation component */
+.hsb-admin-sidebar{position:fixed!important;inset:0 auto 0 0!important;width:260px!important;height:100vh!important;z-index:70!important;display:flex!important;flex-direction:column!important;padding:24px 16px 16px!important;background:#fff!important;color:#263247!important;border-right:1px solid #e8ebf2!important;box-shadow:4px 0 24px rgba(26,39,64,.035)!important;overflow-y:auto!important}
+.hsb-admin-sidebar .hsb-brand{display:flex;align-items:center;gap:12px;padding:0 8px 30px;text-decoration:none;color:#1e293b}
+.hsb-admin-sidebar .hsb-brand-mark{width:46px;height:46px;display:grid;place-items:center;border-radius:15px;background:linear-gradient(145deg,#8b7cf6,#6254dc);color:#fff;font:800 25px Manrope;box-shadow:0 8px 18px rgba(99,83,220,.2)}
+.hsb-admin-sidebar .hsb-brand-copy strong{display:block;font:800 20px Manrope;letter-spacing:-.5px}
+.hsb-admin-sidebar .hsb-brand-copy small{display:block;margin-top:2px;color:#929bad;font-size:8px;letter-spacing:2px}
+.hsb-admin-sidebar .hsb-nav-caption{padding:0 12px 12px;color:#a0a8b6;font-size:9px;font-weight:800;letter-spacing:1.8px}
+.hsb-admin-sidebar .hsb-nav{display:grid;gap:6px}
+.hsb-admin-sidebar .hsb-nav-link{height:47px;display:flex;align-items:center;gap:13px;padding:0 13px;border-radius:11px;text-decoration:none;color:#647084;font-size:12px;font-weight:700;transition:background .16s,color .16s}
+.hsb-admin-sidebar .hsb-nav-link:hover{background:#f6f5ff;color:#6254d8}
+.hsb-admin-sidebar .hsb-nav-link.active{background:#f0efff;color:#6254d8;box-shadow:inset 3px 0 #7466e8}
+.hsb-admin-sidebar .hsb-nav-icon{width:20px;text-align:center;font-size:17px}
+.hsb-admin-sidebar .hsb-nav-count{margin-left:auto;min-width:22px;padding:3px 7px;border-radius:20px;background:#ebe9ff;color:#6254d8;text-align:center;font-size:10px}
+.hsb-admin-sidebar .hsb-sidebar-bottom{margin-top:auto;padding-top:24px}
+.hsb-admin-sidebar .hsb-help-card{padding:15px;border:1px solid #ecebfa;border-radius:14px;background:linear-gradient(145deg,#faf9ff,#f3f2ff)}
+.hsb-admin-sidebar .hsb-help-card strong{display:block;color:#344054;font-size:11px}
+.hsb-admin-sidebar .hsb-help-card p{margin:6px 0 0;color:#8993a5;font-size:10px;line-height:1.6}
+.hsb-admin-sidebar .hsb-profile{display:flex;align-items:center;gap:10px;margin-top:16px;padding:15px 4px 0;border-top:1px solid #edf0f5}
+.hsb-admin-sidebar .hsb-profile-avatar{width:34px;height:34px;display:grid;place-items:center;border-radius:12px;background:#eeeaff;color:#6254d8;font-size:12px;font-weight:800}
+.hsb-admin-sidebar .hsb-profile-info strong{display:block;color:#344054;font-size:11px}
+.hsb-admin-sidebar .hsb-profile-info small{display:block;max-width:165px;overflow:hidden;text-overflow:ellipsis;color:#929bad;font-size:9px}
+.hsb-admin-sidebar .hsb-sidebar-foot{padding:16px 4px 0;color:#a1a8b5;font-size:8px;letter-spacing:1.2px}
+#hsbAdminSidebarOverlay{display:none}
+#adminShellMobileMenu{left:12px!important;top:10px!important}
+@media(max-width:700px){
+ .hsb-admin-sidebar{width:min(300px,86vw)!important;transform:translateX(-105%);transition:transform .22s ease;box-shadow:18px 0 48px rgba(30,42,65,.15)!important}
+ .hsb-admin-sidebar.open{transform:translateX(0)}
+ #hsbAdminSidebarOverlay{display:block;position:fixed;inset:0;z-index:65;border:0;border-radius:0;background:rgba(22,30,48,.35);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,visibility .2s}
+ #hsbAdminSidebarOverlay.visible{opacity:1;visibility:visible;pointer-events:auto}
+}

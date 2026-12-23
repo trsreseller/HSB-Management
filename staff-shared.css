@@ -111,3 +111,48 @@ body.staff-shell-embedded .ov-wrap{margin:0!important;padding-left:20px!importan
  .staff-shared-mobile-nav a.home span{width:53px;height:53px;display:grid;place-items:center;border-radius:19px;background:linear-gradient(145deg,#8175f4,#5749dc);color:#fff;font-size:29px;border:4px solid #fff;box-shadow:0 7px 18px rgba(91,78,220,.3)}
  body.staff-shell-embedded .staff-main,body.staff-shell-embedded .staff-content,body.staff-shell-embedded .staff-shared-content,body.staff-shell-embedded .mo-wrap,body.staff-shell-embedded .ov-wrap{margin:0!important;padding-left:14px!important;padding-right:14px!important;width:100%!important}
 }
+
+/* Staff layout hardening: embedded pages, desktop workspace and small screens */
+html,body{max-width:100%;overflow-x:hidden}
+.staff-app,.staff-main,.staff-content,.staff-page,.mo-wrap,.ov-wrap{box-sizing:border-box;min-width:0}
+.staff-content{width:100%;max-width:1600px;margin-inline:auto}
+.staff-panels{grid-template-columns:minmax(0,1.5fr) minmax(240px,.8fr)}
+.staff-stat,.staff-panel,.staff-access-card,.mo-card,.ov-card{min-width:0;overflow-wrap:anywhere}
+.staff-table-wrap,.mo-list,.ov-items{max-width:100%;overflow-x:auto;overscroll-behavior-x:contain}
+.staff-field input,.staff-field select,.staff-field textarea{box-sizing:border-box;max-width:100%;min-width:0}
+.staff-shortcut,.entry-item-row,.entry-review-product{min-width:0}
+.staff-shortcut>span:nth-child(2),.entry-item-info,.entry-product-info{min-width:0;overflow-wrap:anywhere}
+body.staff-shell-embedded .staff-sidebar,body.staff-shell-embedded .staff-shared-sidebar,body.staff-shell-embedded .staff-shared-overlay,body.staff-shell-embedded .staff-shared-mobile-nav,body.staff-shell-embedded .staff-bottom-nav,body.staff-shell-embedded #staffShellMenu{display:none!important}
+body.staff-shell-embedded .staff-app{display:block!important;width:100%!important;max-width:100%!important;min-height:100vh!important;margin:0!important;overflow-x:hidden!important}
+body.staff-shell-embedded .staff-main,body.staff-shell-embedded .staff-content,body.staff-shell-embedded .staff-shared-content,body.staff-shell-embedded .mo-wrap,body.staff-shell-embedded .ov-wrap{position:relative!important;left:auto!important;right:auto!important;float:none!important;transform:none!important;margin:0!important;margin-left:0!important;width:100%!important;max-width:100%!important;min-width:0!important;box-sizing:border-box!important}
+body.staff-shell-embedded .staff-main{padding-bottom:0!important}
+body.staff-shell-embedded .staff-topbar,body.staff-shell-embedded .mo-top,body.staff-shell-embedded .ov-top{width:100%!important;max-width:100%!important;box-sizing:border-box!important}
+@media(min-width:701px){
+ body.staff-shell-embedded .staff-content{padding:28px clamp(18px,2.5vw,38px)!important}
+ body.staff-shell-embedded .staff-panels{grid-template-columns:minmax(0,1.5fr) minmax(240px,.8fr)!important}
+}
+@media(max-width:900px){
+ .staff-panels{grid-template-columns:minmax(0,1fr)!important}
+ .staff-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+}
+@media(max-width:700px){
+ body.staff-shell-embedded .staff-main,body.staff-shell-embedded .staff-content,body.staff-shell-embedded .mo-wrap,body.staff-shell-embedded .ov-wrap{padding:18px 14px 24px!important}
+ body.staff-shell-embedded .staff-topbar,body.staff-shell-embedded .mo-top,body.staff-shell-embedded .ov-top{padding:0 14px!important}
+ body.staff-shell-embedded .staff-panels,body.staff-shell-embedded .staff-order-grid,body.staff-shell-embedded .staff-access-grid{grid-template-columns:minmax(0,1fr)!important}
+ body.staff-shell-embedded .staff-stats{grid-template-columns:repeat(2,minmax(0,1fr))!important}
+ .staff-heading h1,.mo-heading h1,.ov-heading h1{overflow-wrap:anywhere}
+ .mo-card,.ov-card{padding:15px!important}
+ .mo-card-head,.ov-heading{gap:10px;flex-wrap:wrap}
+ .mo-courier-controls{flex-wrap:wrap}
+ .mo-courier-controls select,.mo-courier-controls button{min-height:46px;max-width:100%}
+ .ov-info{grid-template-columns:minmax(0,1fr)!important}
+ .ov-item{align-items:flex-start;gap:10px}
+ .ov-item-main{min-width:0;overflow-wrap:anywhere}
+ .ov-line-total{white-space:nowrap}
+}
+@media(max-width:380px){
+ body.staff-shell-embedded .staff-content,body.staff-shell-embedded .mo-wrap,body.staff-shell-embedded .ov-wrap{padding-left:11px!important;padding-right:11px!important}
+ .staff-stats{gap:8px!important}
+ .staff-stat{padding:12px 10px!important}
+ .mo-order-no{overflow-wrap:anywhere}
+}

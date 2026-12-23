@@ -663,25 +663,38 @@ function editCourierAccount(id){
   $("courierEnabled").checked=a.enabled===true;$("courierFormTitle").textContent="Edit courier account";$("saveCourierBtn").textContent="Update courier account";$("cancelCourierEdit").hidden=false;$("courierFormError").textContent="";
   window.scrollTo({top:0,behavior:"smooth"});
 }
+async function saveCourierAccount(event){
+ if(event){event.preventDefault();event.stopPropagation();}
+ const form=$("courierForm"),errorBox=$("courierFormError"),button=$("saveCourierBtn");
+ if(!form||!button)return;
+ errorBox.textContent="";
+ const providerSelect=courierValue("courierProvider");
+ const provider=providerSelect==="Other"?courierValue("courierCustomProvider"):providerSelect;
+ const accountName=courierValue("courierAccountName");
+ if(!provider||!accountName){errorBox.textContent="Select a courier provider and enter an account name.";return;}
+ const payload={provider,accountName,enabled:$("courierEnabled").checked};
+ for(const key of courierFields)payload[key]=courierValue("courier"+key.charAt(0).toUpperCase()+key.slice(1));
+ if(!payload.apiKey||!payload.appSecret){errorBox.textContent="API Key and Secret Key are required.";return;}
+ const id=$("courierEditId").value;
+ button.disabled=true;button.textContent=id?"Updating…":"Saving…";
+ try{
+  const result=id?await adminCourierRequest("PATCH",payload,id):await adminCourierRequest("POST",payload);
+  if(result&&result.error)throw new Error(result.error);
+  resetCourierForm();
+  await loadCourierAccounts();
+  toast(id?"Courier account updated.":"Courier account saved.");
+ }catch(error){
+  console.error("Courier save failed:",error);
+  errorBox.textContent=error.message||"Could not save courier account.";
+ }finally{
+  button.disabled=false;
+  button.textContent=$("courierEditId").value?"Update courier account":"Save courier account";
+ }
+}
 if($("courierForm")){
-$("courierProvider").addEventListener("change",syncCourierProvider);
-$("cancelCourierEdit").addEventListener("click",resetCourierForm);
-$("refreshCouriers").addEventListener("click",loadCourierAccounts);
-$("courierForm").addEventListener("submit",async event=>{
-  event.preventDefault();$("courierFormError").textContent="";
-  const providerSelect=courierValue("courierProvider"),provider=providerSelect==="Other"?courierValue("courierCustomProvider"):providerSelect,accountName=courierValue("courierAccountName");
-  if(!provider||!accountName){$("courierFormError").textContent="Select a courier provider and enter an account name.";return;}
-  const payload={provider,accountName,enabled:$("courierEnabled").checked,updatedAt:serverTimestamp()};
-  for(const key of courierFields)payload[key]=courierValue("courier"+key.charAt(0).toUpperCase()+key.slice(1));
-  const id=$("courierEditId").value,button=$("saveCourierBtn");button.disabled=true;button.textContent=id?"Updating…":"Saving…";
-  try{
-    if(id){await adminCourierRequest("PATCH",payload,id);toast("Courier account updated.");}
-    else{await adminCourierRequest("POST",payload);toast("Courier account saved.");}
-    resetCourierForm();await loadCourierAccounts();
-  }catch(error){
-    console.error("Courier save:",error);
-    $("courierFormError").textContent=error.message||"Could not save courier account.";
-  }finally{button.disabled=false;button.textContent=$("courierEditId").value?"Update courier account":"Save courier account";}
-});
-
+ $("courierForm").addEventListener("submit",saveCourierAccount);
+ $("saveCourierBtn").addEventListener("click",saveCourierAccount);
+ $("courierProvider").addEventListener("change",syncCourierProvider);
+ $("cancelCourierEdit").addEventListener("click",resetCourierForm);
+ $("refreshCouriers").addEventListener("click",loadCourierAccounts);
 }

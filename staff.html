@@ -222,7 +222,7 @@ const modules=[
 ];
 const roleNames={moderator:"Moderator",order_manager:"Order Manager",product_manager:"Product Manager",support_staff:"Support Staff",custom_staff:"Custom Staff"};
 function allowed(m,permissions){return m.always||m.perms?.some(p=>permissions.includes(p));}
-function showPage(id){if(id==="order-entry"){location.href="order-entry.html";return;}if(id==="my-orders"){location.href="my-orders.html";return;}const m=modules.find(x=>x.id===id)||modules[0];document.querySelectorAll(".staff-page").forEach(x=>x.classList.remove("active"));$(m.page).classList.add("active");$("staffCrumb").textContent=m.label;document.querySelectorAll("[data-staff-page]").forEach(x=>x.classList.toggle("active",x.dataset.staffPage===id));window.scrollTo({top:0,behavior:"smooth"});}
+function showPage(id){if(id==="order-entry"||id==="my-orders"){const path=id==="order-entry"?"order-entry.html":"my-orders.html";if(window.self!==window.top){window.parent.postMessage({type:"HSB_STAFF_NAVIGATE",path},"*");}else{location.href=path;}return;}const m=modules.find(x=>x.id===id)||modules[0];document.querySelectorAll(".staff-page").forEach(x=>x.classList.remove("active"));$(m.page).classList.add("active");$("staffCrumb").textContent=m.label;document.querySelectorAll("[data-staff-page]").forEach(x=>x.classList.toggle("active",x.dataset.staffPage===id));if(window.self!==window.top){window.parent.postMessage({type:"HSB_STAFF_VIEW",view:id},"*");}window.scrollTo({top:0,behavior:"smooth"});}
 window.__HSB_STAFF_SHOW_PAGE=showPage;
 function safeText(v){return String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function money(v){return "৳"+Number(v||0).toLocaleString("en-BD",{maximumFractionDigits:2});}

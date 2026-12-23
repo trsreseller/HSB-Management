@@ -15,13 +15,14 @@ function start(){
   document.querySelectorAll(".staff-shared-sidebar [data-staff-page],.staff-shared-mobile-nav [data-staff-page]").forEach(el=>el.classList.toggle("active",el.dataset.staffPage===key));
   document.querySelectorAll(".staff-shared-sidebar a[href]").forEach(el=>{const p=new URL(el.href,location.href).pathname.split("/").pop();el.classList.toggle("active",p===page&&["order-entry.html","my-orders.html"].includes(p));});
  }
- function navigate(input,push){const u=new URL(input,location.href);if(u.origin!==location.origin)return;const path=clean(u.href);if(push)history.pushState({},"",path);const dest=new URL(path,location.origin);dest.searchParams.set("embedded","1");frame.src=dest.href;active(path);}
- frame.addEventListener("load",()=>{try{const u=new URL(frame.contentWindow.location.href);if(u.pathname.split("/").pop()==="login.html"){location.replace(u.pathname+u.search);return;}const path=clean(u.href);if(path!==location.pathname+location.search+location.hash)history.replaceState({},"",path);active(path);}catch(e){}});
+ let pendingModule="";
+ function navigate(input,push){const u=new URL(input,location.href);if(u.origin!==location.origin)return;const path=clean(u.href);if(push)history.pushState({},"",path);const dest=new URL(path,location.origin);dest.searchParams.set("embedded","1");pendingModule=dest.searchParams.get("view")||"";frame.src=dest.href;active(path);}
+ frame.addEventListener("load",()=>{try{const u=new URL(frame.contentWindow.location.href);if(u.pathname.split("/").pop()==="login.html"){location.replace(u.pathname+u.search);return;}const path=clean(u.href);if(path!==location.pathname+location.search+location.hash)history.replaceState({},"",path);active(path);const view=pendingModule||u.searchParams.get("view");pendingModule="";if(view&&frame.contentWindow.__HSB_STAFF_SHOW_PAGE)frame.contentWindow.__HSB_STAFF_SHOW_PAGE(view);}catch(e){}});
  document.addEventListener("click",e=>{
   const link=e.target.closest(".staff-shared-sidebar a[href],.staff-shared-mobile-nav a[href]");
   if(link&&!e.metaKey&&!e.ctrlKey&&!e.shiftKey&&!e.altKey){const u=new URL(link.href,location.href);if(u.origin===location.origin){e.preventDefault();navigate(u.href,true);}return;}
   const item=e.target.closest("[data-staff-page]");
-  if(item){const id=item.dataset.staffPage;if(id==="order-entry"||id==="my-orders"){e.preventDefault();navigate(id==="order-entry"?"order-entry.html":"my-orders.html",true);return;}if(id==="dashboard"&&item.tagName==="A"){e.preventDefault();navigate("staff.html",true);return;}if(frame.contentWindow.__HSB_STAFF_SHOW_PAGE){e.preventDefault();frame.contentWindow.__HSB_STAFF_SHOW_PAGE(id);active("staff.html?view="+id);}}
+  if(item){const id=item.dataset.staffPage;if(id==="order-entry"||id==="my-orders"){e.preventDefault();navigate(id==="order-entry"?"order-entry.html":"my-orders.html",true);return;}if(id==="dashboard"&&item.tagName==="A"){e.preventDefault();navigate("staff.html",true);return;}if(frame.contentWindow.__HSB_STAFF_SHOW_PAGE){e.preventDefault();frame.contentWindow.__HSB_STAFF_SHOW_PAGE(id);active("staff.html?view="+id);}else{e.preventDefault();navigate("staff.html?view="+id,true);}}
  },true);
  window.addEventListener("popstate",()=>navigate(location.href,false));
  navigate(location.href,false);return true;

@@ -316,9 +316,104 @@ async function uploadCloudinaryFile(file,folder,onProgress){
 function prepareVariantData(){
   return variantGroups.map(group=>({name:group.name.trim()||"Variant",options:group.options.map(option=>{
     const value=option.value.trim();if(!value)throw new Error("Every variant option must have a name.");
-    const booking=o.courierBooking||{};
-   const courierAction=booking.consignmentId?'<span class="status-pill confirmed" title="Steadfast consignment '+esc(booking.consignmentId)+'">Sent · '+esc(booking.consignmentId)+'</span>':booking.status==="processing"?'<button type="button" class="row-actions" disabled>Booking…</button>':'<button type="button" class="row-actions" data-admin-book-order="'+esc(o.id)+'">'+(booking.status==="failed"?"Retry Steadfast":"Send to Steadfast")+'</button>';
-   return '<tr><td><strong>#'+esc(o.orderNumber||o.id.slice(0,8))+'</strong><small style="display:block;color:#9aa4b2;margin-top:4px">'+dateText(o.createdAt)+'</small></td><td><strong>'+esc(name)+'</strong><small style="display:block;color:#9aa4b2;margin-top:4px">'+esc(phone)+'</small></td><td>'+esc(orderStaffLabel(o))+'</td><td>'+count+' item(s)</td><td><strong>'+money(o.total||o.totalAmount)+'</strong></td><td><span class="status-pill '+(status==="confirmed"||status==="delivered"?"confirmed":status==="cancelled"?"cancelled":"")+'">'+esc(status)+'</span></td><td><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button type="button" class="row-actions" data-view-order="'+esc(o.id)+'">View</button>'+courierAction+'</div></td></tr>';
+    return {value,sku:option.sku.trim(),price:option.price===""?null:Number(option.price),stock:option.stock===""?null:Number(option.stock),imageUrl:option.imageUrl||""};
+  })})).filter(group=>group.options.length);
+}
+async function toggleProduct(id){const p=products.find(x=>x.id===id);if(!p)return;try{await updateDoc(doc(db,"products",id),{active:p.active===false,updatedAt:serverTimestamp()});p.active=p.active===false?true:false;renderProducts();toast(p.active?"Product enabled.":"Product disabled.");}catch(error){console.error(error);toast("Could not update product status.");}}
+function editProduct(id){const p=products.find(x=>x.id===id);if(p)openProductPage(p);}
+async function removeProduct(id){
+  const p=products.find(x=>x.id===id); if(!p||!confirm('Delete "'+p.name+'" from the catalogue?'))return;
+  try{await deleteDoc(doc(db,"products",id));products=products.filter(x=>x.id!==id);renderProducts();updateDashboard();toast("Product deleted.");}
+  catch(error){console.error(error);toast("Could not delete product.");}
+}
+$("productForm")?.addEventListener("submit",async event=>{
+  event.preventDefault();
+  const id=$("editProductId").value;
+  
+  const existing=products.find(p=>p.id===id);
+  const selectedCategory=categories.find(c=>c.id===$("productCategory").value);
+  const payload={name:$("productName").value.trim(),sku:$("productSku").value.trim(),categoryId:selectedCategory?.id||"",categoryName:selectedCategory?.name||"",minimumOrderAmount:Number($("productMinAmount").value),active:existing?existing.active!==false:true,updatedAt:serverTimestamp()};
+  if(!payload.name||!Number.isFinite(payload.minimumOrderAmount)||payload.minimumOrderAmount<0){$("productFormError").textContent="Enter a valid product name and minimum order amount.";return;}
+  const btn=$("saveProductBtn");btn.disabled=true;btn.textContent="Saving…";
+  try{
+    payload.imageUrls=[...existingGalleryImages];
+    payload.imageUrl=payload.imageUrls[0]||"";
+    payload.variants=prepareVariantData();
+    if(id){await updateDoc(doc(db,"products",id),payload);toast("Product updated successfully.");}
+    else{payload.createdAt=serverTimestamp();await addDoc(collection(db,"products"),payload);toast("Product added successfully.");}
+    showPage("products");await loadProducts();
+  }catch(error){console.error(error);$("productFormError").textContent=error.message||"Could not save product. Check your connection and Firestore Rules.";}
+  finally{btn.disabled=false;btn.textContent="Save product";}
+});
+
+function orderCreatedDate(order){
+ const value=order.createdAt;
+ if(!value)return null;
+ const date=value.toDate?value.toDate():new Date(value);
+ return Number.isNaN(date.getTime())?null:date;
+}
+function orderStaffId(order){return order.staffUid||order.moderatorUid||"";}
+function orderStaffLabel(order){
+ const uid=orderStaffId(order),member=staffMembers.find(m=>m.id===uid);
+ return order.moderatorName||order.staffName||member?.name||order.moderatorEmail||member?.email||"Unknown staff";
+}
+function orderProductCategories(order){
+ const ids=new Set(),names=new Set();
+ (Array.isArray(order.items)?order.items:[]).forEach(item=>{
+  const product=products.find(p=>p.id===(item.productId||item.id));
+  const id=item.categoryId||product?.categoryId||"";
+  const name=item.categoryName||product?.categoryName||categories.find(c=>c.id===id)?.name||"";
+  if(id)ids.add(id);if(name)names.add(name.toLowerCase());
+ });
+ return {ids,names};
+}
+function renderOrderFilterOptions(){
+ const staffSelect=$("orderStaffFilter"),categorySelect=$("orderCategoryFilter");
+ if(staffSelect){
+  const selected=staffSelect.value;
+  const people=[...staffMembers].sort((a,b)=>(a.name||a.email||"").localeCompare(b.name||b.email||""));
+  staffSelect.innerHTML='<option value="">All staff members</option>'+people.map(m=>'<option value="'+esc(m.id)+'">'+esc(m.name||m.email||"Unnamed staff")+'</option>').join("");
+  staffSelect.value=people.some(m=>m.id===selected)?selected:"";
+ }
+ if(categorySelect){
+  const selected=categorySelect.value;
+  categorySelect.innerHTML='<option value="">All categories</option>'+categories.map(c=>'<option value="'+esc(c.id)+'">'+esc(c.name||"Unnamed category")+'</option>').join("");
+  categorySelect.value=categories.some(c=>c.id===selected)?selected:"";
+ }
+}
+function resetOrderFilters(){
+ $("orderSearch").value="";$("orderStaffFilter").value="";$("orderCategoryFilter").value="";
+ $("orderDateFrom").value="";$("orderDateTo").value="";activeFilter="all";
+ document.querySelectorAll("[data-filter]").forEach(b=>b.classList.toggle("active",b.dataset.filter==="all"));
+ renderOrders();
+}
+function getFilteredOrders(){
+ const term=($("orderSearch").value||"").trim().toLowerCase();
+ const staffId=$("orderStaffFilter")?.value||"",categoryId=$("orderCategoryFilter")?.value||"";
+ const from=$("orderDateFrom")?.value||"",to=$("orderDateTo")?.value||"";
+ const filtered=orders.filter(o=>{
+  const c=o.customer||{},name=o.customerName||c.name||o.name||"",phone=o.customerPhone||c.phone||o.phone||"",number=o.orderNumber||o.id,status=(o.status||"pending").toLowerCase();
+  const match=[name,phone,number,orderStaffLabel(o)].join(" ").toLowerCase().includes(term);
+  const staffMatch=!staffId||orderStaffId(o)===staffId;
+  const cats=orderProductCategories(o),categoryMatch=!categoryId||cats.ids.has(categoryId)||cats.names.has((categories.find(x=>x.id===categoryId)?.name||"").toLowerCase());
+  const date=orderCreatedDate(o),day=date?new Date(date.getFullYear(),date.getMonth(),date.getDate()):null;
+  const fromDate=from?new Date(from+"T00:00:00"):null,toDate=to?new Date(to+"T23:59:59.999"):null;
+  const dateMatch=(!fromDate||(day&&day>=fromDate))&&(!toDate||(day&&day<=toDate));
+  return match&&staffMatch&&categoryMatch&&dateMatch&&(activeFilter==="all"||status===activeFilter);
+ });
+ return filtered;
+}
+function renderOrders(){
+ const staffId=$("orderStaffFilter")?.value||"",categoryId=$("orderCategoryFilter")?.value||"",from=$("orderDateFrom")?.value||"",to=$("orderDateTo")?.value||"";
+ const filtered=getFilteredOrders();
+ const countEl=$("orderCountText");if(countEl)countEl.textContent="Showing "+filtered.length+" of "+orders.length+" orders";
+ const summaryEl=$("orderFilterSummary");if(summaryEl)summaryEl.textContent="Showing "+filtered.length+" of "+orders.length+" orders"+(staffId?" · Staff: "+(staffMembers.find(m=>m.id===staffId)?.name||"Selected"):"")+(categoryId?" · Category: "+(categories.find(c=>c.id===categoryId)?.name||"Selected"):"")+(from?" · From: "+from:"")+(to?" · To: "+to:"");
+ const tableEl=$("ordersTable");if(!tableEl)return;
+ tableEl.innerHTML=filtered.length?filtered.map(o=>{
+  const c=o.customer||{},name=o.customerName||c.name||o.name||"Customer",phone=o.customerPhone||c.phone||o.phone||"—",status=(o.status||"pending").toLowerCase(),count=Array.isArray(o.items)?o.items.length:0;
+  const booking=o.courierBooking||{};
+  const courierAction=booking.consignmentId?'<span class="status-pill confirmed" title="Steadfast consignment '+esc(booking.consignmentId)+'">Sent · '+esc(booking.consignmentId)+'</span>':booking.status==="processing"?'<button type="button" class="row-actions" disabled>Booking…</button>':'<button type="button" class="row-actions" data-admin-book-order="'+esc(o.id)+'">'+(booking.status==="failed"?"Retry Steadfast":"Send to Steadfast")+'</button>';
+  return '<tr><td><strong>#'+esc(o.orderNumber||o.id.slice(0,8))+'</strong><small style="display:block;color:#9aa4b2;margin-top:4px">'+dateText(o.createdAt)+'</small></td><td><strong>'+esc(name)+'</strong><small style="display:block;color:#9aa4b2;margin-top:4px">'+esc(phone)+'</small></td><td>'+esc(orderStaffLabel(o))+'</td><td>'+count+' item(s)</td><td><strong>'+money(o.total||o.totalAmount)+'</strong></td><td><span class="status-pill '+(status==="confirmed"||status==="delivered"?"confirmed":status==="cancelled"?"cancelled":"")+'">'+esc(status)+'</span></td><td><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button type="button" class="row-actions" data-view-order="'+esc(o.id)+'">View</button>'+courierAction+'</div></td></tr>';
  }).join(""):'<tr><td colspan="7" class="table-empty">No orders match the selected filters.</td></tr>';
  tableEl.querySelectorAll("[data-view-order]").forEach(b=>b.addEventListener("click",()=>openOrder(b.dataset.viewOrder)));
 }

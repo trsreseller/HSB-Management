@@ -142,7 +142,8 @@ async function loadProducts(){
   try{
     const snap=await getDocs(collection(db,"products"));
     products=snap.docs.map(d=>Object.assign({id:d.id},d.data()));
-    renderProducts();updateDashboard();
+    if($("productsTable"))renderProducts();
+    updateDashboard();
   }catch(error){console.error("Products:",error);toast("Could not load products. Check Firestore Rules.");}
 }
 async function loadOrders(){

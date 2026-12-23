@@ -516,3 +516,11 @@ td{font-size:13px;padding:16px 19px}
  #dashboardPage .stat-card>small{font-size:10px!important}
  #dashboardPage .dashboard-range-buttons{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+
+/* Keep the shared admin sidebar visually continuous during page-to-page navigation. */
+@view-transition { navigation: auto; }
+.sidebar { view-transition-name: hsb-admin-sidebar; }
+::view-transition-group(hsb-admin-sidebar) { z-index: 30; }
+::view-transition-old(hsb-admin-sidebar),
+::view-transition-new(hsb-admin-sidebar) { animation: none; }

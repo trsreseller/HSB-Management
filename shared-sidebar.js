@@ -2,6 +2,17 @@
 "use strict";
 const mount=document.getElementById("sidebarMount");
 if(!mount)return;
+
+/* The parent admin shell owns the only visible navigation.
+   Embedded pages receive only hidden compatibility elements required by app.js. */
+if(new URLSearchParams(location.search).get("embedded")==="1"){
+ mount.innerHTML='<aside id="sidebar" aria-hidden="true" style="display:none!important"><span id="sidebarEmail">Administrator</span></aside>';
+ document.getElementById("sidebarOverlay")?.remove();
+ document.getElementById("mobileMenu")?.remove();
+ document.querySelector(".mobile-bottom-nav")?.remove();
+ return;
+}
+
 const items=[
  ["dashboard","▦","Dashboard","index.html"],
  ["orders","▤","Orders","orders.html"],

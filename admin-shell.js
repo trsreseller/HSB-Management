@@ -1,7 +1,7 @@
 (function(){
 "use strict";
 const params=new URLSearchParams(location.search);
-if(params.get("embedded")==="1"){
+if(window.self!==window.top||params.get("embedded")==="1"){
  document.body.classList.add("admin-embedded");
  /* Keep sidebar DOM for app.js references, but force-hide its visual container in the iframe. */
  const embeddedSidebar=document.getElementById("sidebarMount");
@@ -12,7 +12,7 @@ if(params.get("embedded")==="1"){
  if(embeddedMenu)embeddedMenu.style.setProperty("display","none","important");
  const page=location.pathname.split("/").pop()||"index.html";
  if(page==="statement.html") import("./statement.js?v=20261223-03");
- else import("./app.js?v=20261223-16");
+ else import("./app.js?v=20261223-17");
  return;
 }
 const app=document.getElementById("appShell"),main=document.querySelector("#appShell .main-area");

@@ -576,3 +576,6 @@ body.admin-embedded .mobile-menu{display:none!important}
  #hsbAdminSidebarOverlay{display:block;position:fixed;inset:0;z-index:65;border:0;border-radius:0;background:rgba(22,30,48,.35);opacity:0;visibility:hidden;pointer-events:none;transition:opacity .2s,visibility .2s}
  #hsbAdminSidebarOverlay.visible{opacity:1;visibility:visible;pointer-events:auto}
 }
+
+body:not(.admin-embedded) #appShell>.main-area{margin-left:260px!important;width:calc(100% - 260px)!important}
+@media(max-width:700px){body:not(.admin-embedded) #appShell>.main-area{margin-left:0!important;width:100%!important}}

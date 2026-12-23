@@ -15,6 +15,14 @@ const app=document.getElementById("appShell"),main=app?.querySelector(".main-are
 if(!app||!main)return;
 app.classList.remove("hidden");
 const menu=document.createElement("button");menu.id="adminShellMobileMenu";menu.type="button";menu.setAttribute("aria-label","Open navigation");menu.setAttribute("aria-expanded","false");menu.textContent="☰";document.body.appendChild(menu);
+const persistentSidebar=document.getElementById("sidebar");
+const sidebarOverlay=document.getElementById("hsbAdminSidebarOverlay");
+function togglePersistentSidebar(){const open=!persistentSidebar?.classList.contains("open");persistentSidebar?.classList.toggle("open",open);sidebarOverlay?.classList.toggle("visible",open);menu.setAttribute("aria-expanded",String(open));}
+function closePersistentSidebar(){persistentSidebar?.classList.remove("open");sidebarOverlay?.classList.remove("visible");menu.setAttribute("aria-expanded","false");}
+menu.addEventListener("click",togglePersistentSidebar);
+sidebarOverlay?.addEventListener("click",closePersistentSidebar);
+document.addEventListener("keydown",event=>{if(event.key==="Escape")closePersistentSidebar();});
+document.addEventListener("click",event=>{if(event.target.closest("#sidebar a"))closePersistentSidebar();});
 const host=document.createElement("div");host.id="adminFrameHost";
 const frame=document.createElement("iframe");frame.id="adminContentFrame";frame.title="HSB Management workspace";host.appendChild(frame);main.replaceChildren(host);
 function clean(input){const u=new URL(input,location.href);u.searchParams.delete("embedded");return u.pathname+u.search+u.hash;}

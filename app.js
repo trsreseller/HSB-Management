@@ -492,7 +492,7 @@ function resetOrderFilters(){
  renderOrders();
 }
 function getFilteredOrders(){
- const term=($("orderSearch").value||"").trim().toLowerCase();
+ const term=($("orderSearch")?.value||"").trim().toLowerCase();
  const staffId=$("orderStaffFilter")?.value||"",categoryId=$("orderCategoryFilter")?.value||"";
  const from=$("orderDateFrom")?.value||"",to=$("orderDateTo")?.value||"";
  const filtered=orders.filter(o=>{

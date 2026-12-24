@@ -55,6 +55,26 @@
 .staff-user-meta strong{color:#34415a!important}.staff-user-meta small{color:#929caf!important}
 @media(max-width:900px){.staff-sidebar{box-shadow:8px 0 28px rgba(32,45,70,.08)}}
 
+
+.entry-ai-assist{background:linear-gradient(135deg,#f6f4ff,#fff 65%);border:1px solid #e2defe;border-radius:18px;padding:20px;margin:0 0 20px}
+.entry-ai-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;margin-bottom:15px}
+.entry-ai-head h3{font:800 19px Manrope;margin:5px 0;color:#263149}
+.entry-ai-head p{font-size:12px;color:#78849a;margin:0;line-height:1.6}
+.entry-ai-mark{width:40px;height:40px;border-radius:13px;background:#eae7ff;color:#6356df;display:grid;place-items:center;font-size:22px;flex:none}
+.entry-ai-grid{display:grid;grid-template-columns:1.4fr 1fr;gap:14px}
+.entry-ai-text,.entry-ai-upload{display:grid;gap:8px;font-size:12px;font-weight:700;color:#3b465a}
+.entry-ai-text textarea{width:100%;min-height:104px;resize:vertical;padding:12px;border:1px solid #dfe3ed;border-radius:11px;font:inherit;background:#fff;color:#263149}
+.entry-ai-upload input{width:100%;padding:10px;border:1px dashed #c9c5ed;border-radius:11px;background:#fff;font-size:11px}
+.entry-ai-upload small{font-size:10px;color:#8791a2;font-weight:500}
+.entry-ai-preview{min-height:48px;border:1px dashed #dfe3ed;border-radius:10px;padding:7px;color:#8b95a5;font-size:11px;display:flex;align-items:center;justify-content:center;overflow:hidden}
+.entry-ai-preview img{max-width:100%;max-height:150px;object-fit:contain;border-radius:7px}
+.entry-ai-actions{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:14px}
+.entry-ai-actions button{min-height:42px}
+#entryAiStatus{font-size:11px;color:#675bd9}
+.entry-ai-result{font-size:12px;line-height:1.6;color:#4c5870;margin-top:9px}
+.entry-ai-result:empty{display:none}
+.entry-ai-result .ai-warning{color:#9a6200}
+@media(max-width:700px){.entry-ai-assist{padding:15px}.entry-ai-grid{grid-template-columns:1fr}.entry-ai-head h3{font-size:17px}}
 </style>
 <style>
 /* Staff app-like larger typography and upgraded bottom navigation */
@@ -204,6 +224,15 @@ body{margin:0;width:100%;overflow-x:hidden;background:#f5f7fb;color:#172235}
 <header class="staff-topbar"><div class="staff-breadcrumb"><a href="staff.html" style="color:inherit;text-decoration:none">Staff Workspace</a><b>/</b><strong>Order Entry</strong></div><div class="staff-top-actions"><span class="staff-online"><i></i> System online</span><button class="staff-logout" id="staffLogout">Back to Staff Panel</button></div></header>
 <main class="staff-content"><section class="staff-page active" id="staffOrderEntry"><div class="staff-heading"><div><span class="eyebrow accent">ORDER ENTRY</span><h1>Create customer order</h1><p>Add products, enter your selling price and delivery charge, then submit the order.</p></div></div>
 <div class="entry-wizard">
+<section class="entry-ai-assist" id="entryAiAssist">
+ <div class="entry-ai-head"><div><span class="eyebrow accent">SMART ORDER ENTRY</span><h3>AI Assist</h3><p>Paste customer details or upload an order screenshot. AI will prepare the form for review.</p></div><span class="entry-ai-mark">✦</span></div>
+ <div class="entry-ai-grid">
+  <label class="entry-ai-text">Customer & order details<textarea id="entryAiText" rows="4" placeholder="Example: Name: Rahim, Phone: 017..., Address: Mirpur 10, Product: ..."></textarea></label>
+  <div class="entry-ai-upload"><label for="entryAiScreenshot">Order screenshot</label><input id="entryAiScreenshot" type="file" accept="image/png,image/jpeg,image/webp"><small>PNG, JPG or WEBP · Maximum 6 MB</small><div id="entryAiImagePreview" class="entry-ai-preview">No screenshot selected</div></div>
+ </div>
+ <div class="entry-ai-actions"><button type="button" class="btn btn-primary" id="entryAiAnalyze">✦ Analyze & fill form</button><span id="entryAiStatus" role="status" aria-live="polite"></span></div>
+ <div id="entryAiResult" class="entry-ai-result" role="status" aria-live="polite"></div>
+</section>
 <div class="entry-wizard-head"><div><span class="entry-step-kicker" id="entryStepKicker">STEP 1 OF 4</span><h2 id="entryStepTitle">Add products</h2><p id="entryStepDescription">Search and add all products for this customer.</p></div><span class="entry-draft-status" id="entryDraftStatus">Draft saves automatically</span></div>
 <div class="entry-progress" aria-label="Order progress"><span class="active" data-progress="1"></span><span data-progress="2"></span><span data-progress="3"></span><span data-progress="4"></span></div>
 <div class="entry-step-labels"><span class="current" data-step-label="1">Products</span><span data-step-label="2">Customer</span><span data-step-label="3">Delivery</span><span data-step-label="4">Review</span></div>
@@ -314,6 +343,81 @@ function renderEntryProductOptions(query=""){
  }
  updateEntryMinimum();
 }
+
+async function entryAiReadScreenshot(file){
+ if(!file)return null;
+ if(!["image/jpeg","image/png","image/webp"].includes(file.type))throw new Error("Please choose a JPG, PNG or WEBP screenshot.");
+ if(file.size>6*1024*1024)throw new Error("Screenshot must be 6 MB or smaller.");
+ return await new Promise((resolve,reject)=>{const reader=new FileReader();reader.onload=()=>resolve({mimeType:file.type,data:String(reader.result).split(",")[1]||""});reader.onerror=()=>reject(new Error("Could not read the screenshot."));reader.readAsDataURL(file);});
+}
+function entryAiSetStatus(message){$("entryAiStatus").textContent=message||"";}
+function entryAiMatchProduct(item){
+ const requestedId=String(item.productId||"");
+ if(requestedId){const exact=entryProducts.find(p=>p.id===requestedId);if(exact)return exact;}
+ const sku=String(item.sku||"").trim().toLowerCase(),name=String(item.productName||"").trim().toLowerCase();
+ if(sku){const matches=entryProducts.filter(p=>String(p.sku||"").trim().toLowerCase()===sku);if(matches.length===1)return matches[0];}
+ if(name){const matches=entryProducts.filter(p=>String(p.name||"").trim().toLowerCase()===name);if(matches.length===1)return matches[0];}
+ return null;
+}
+function entryAiBuildVariant(product,requested=[]){
+ const groups=Array.isArray(product.variants)?product.variants.filter(g=>g&&typeof g==="object"&&Array.isArray(g.options)&&g.options.length):[];
+ if(!groups.length)return {label:"",sku:"",imageUrl:entryProductImage(product),complete:true};
+ const parts=[],skus=[],images=[];
+ for(const group of groups){
+  const req=requested.find(v=>String(v.groupName||"").trim().toLowerCase()===String(group.name||"").trim().toLowerCase());
+  const value=String(req?.value||"").trim().toLowerCase();
+  const matches=group.options.map((o,i)=>({o,i})).filter(x=>String(x.o.value||"").trim().toLowerCase()===value);
+  if(matches.length!==1)return {complete:false,missing:group.name||"Variant"};
+  const option=matches[0].o;parts.push((group.name||"Variant")+": "+(option.value||""));if(option.sku)skus.push(option.sku);if(option.imageUrl)images.push(option.imageUrl);
+ }
+ return {label:parts.join(" / "),sku:skus.join(" / "),imageUrl:images[0]||entryProductImage(product),complete:true};
+}
+async function runEntryAiAssist(){
+ const button=$("entryAiAnalyze"),textInput=$("entryAiText"),file=$("entryAiScreenshot").files?.[0]||null,typed=String(textInput.value||"").trim();
+ if(!typed&&!file){$("entryAiResult").textContent="Enter customer/order details or select a screenshot first.";return;}
+ button.disabled=true;button.textContent="Analyzing…";entryAiSetStatus("AI is reading the details…");$("entryAiResult").textContent="";
+ try{
+  const image=await entryAiReadScreenshot(file),token=await currentUser.getIdToken();
+  const products=entryProducts.map(p=>({id:p.id,name:p.name||"",sku:p.sku||"",variants:(Array.isArray(p.variants)?p.variants:[]).map(g=>({name:g.name||"",options:(Array.isArray(g.options)?g.options:[]).map(o=>({value:o.value||"",sku:o.sku||""}))}))}));
+  const response=await fetch(COURIER_WORKER_URL+"/staff/ai-order-extract",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json",Accept:"application/json"},body:JSON.stringify({text:typed,image,products}),signal:AbortSignal.timeout(65000)});
+  let result={};try{result=await response.json()}catch{}
+  if(!response.ok)throw new Error(result.error||"AI could not read the order details.");
+  const data=result.data||{};
+  if(data.customerName)$("orderCustomerName").value=String(data.customerName).slice(0,120);
+  if(data.phone)$("orderCustomerPhone").value=String(data.phone).slice(0,25);
+  if(data.address)$("orderCustomerAddress").value=String(data.address).slice(0,500);
+  if(data.note)$("entryCustomerNote").value=String(data.note).slice(0,500);
+  if(data.deliveryCharge!==null&&data.deliveryCharge!==undefined&&Number.isFinite(Number(data.deliveryCharge))&&Number(data.deliveryCharge)>=0)$("entryDeliveryCharge").value=String(Number(data.deliveryCharge));
+  const added=[],pending=[];
+  for(const item of Array.isArray(data.items)?data.items:[]){
+   const product=entryAiMatchProduct(item);
+   if(!product){pending.push("Could not match product: "+String(item.productName||item.sku||"Unnamed product"));continue;}
+   const quantity=Number(item.quantity),price=Number(item.sellingPrice),minimum=Number(product.minimumOrderAmount??product.minimumAmount??0),variant=entryAiBuildVariant(product,Array.isArray(item.variants)?item.variants:[]);
+   if(!Number.isInteger(quantity)||quantity<1){pending.push(product.name+": quantity needs checking.");continue;}
+   if(!Number.isFinite(price)||price<minimum){pending.push(product.name+": selling price is missing or below the minimum ("+entryMoney(minimum)+").");continue;}
+   if(!variant.complete){pending.push(product.name+": choose "+variant.missing+".");continue;}
+   const orderItem={productId:product.id,name:product.name||"Product",sku:variant.sku||product.sku||"",imageUrl:variant.imageUrl||entryProductImage(product),variant:variant.label,quantity,price,costPriceSnapshot:product.costPrice!==undefined&&product.costPrice!==null&&product.costPrice!==""&&Number.isFinite(Number(product.costPrice))?Number(product.costPrice):null,minimumOrderAmount:minimum,subtotal:quantity*price};
+   entryItems.push(orderItem);added.push(product.name+" × "+quantity);
+  }
+  renderEntryItems();saveEntryDraft();
+  ["orderCustomerName","orderCustomerPhone","orderCustomerAddress","entryCustomerNote","entryDeliveryCharge"].forEach(id=>$(id).dispatchEvent(new Event("input",{bubbles:true})));
+  goEntryStep(1,false);
+  const messages=[];
+  if(added.length)messages.push("Added to order: "+added.join(", "));
+  if(pending.length)messages.push("Needs your attention: "+pending.join(" "));
+  if(!added.length&&!pending.length)messages.push("Customer details were extracted. No order items were identified.");
+  $("entryAiResult").innerHTML="<strong>AI filled the available fields.</strong><br>"+messages.map(x=>escapeEntryText(x)).join("<br>")+"<br><span class='ai-warning'>Please verify every field, product, variant, price and delivery charge before submitting. AI has not submitted the order.</span>";
+  entryAiSetStatus("Review the filled form below.");
+ }catch(error){console.error("AI order assist:",error);entryAiSetStatus("");$("entryAiResult").textContent=error.message||"AI Assist failed. Please try again.";}
+ finally{button.disabled=false;button.textContent="✦ Analyze & fill form";}
+}
+$("entryAiAnalyze")?.addEventListener("click",runEntryAiAssist);
+$("entryAiScreenshot")?.addEventListener("change",event=>{
+ const file=event.target.files?.[0],preview=$("entryAiImagePreview");
+ if(!file){preview.textContent="No screenshot selected";return;}
+ if(!["image/jpeg","image/png","image/webp"].includes(file.type)){preview.textContent="Unsupported image format";return;}
+ const url=URL.createObjectURL(file);preview.innerHTML="<img src='"+url+"' alt='Selected order screenshot'>";
+});
 async function loadEntryProducts(){
  const select=$("entryProduct");select.innerHTML='<option value="">Loading products…</option>';
  try{const snap=await getDocs(collection(db,"products"));entryProducts=snap.docs.map(d=>({id:d.id,...d.data()})).filter(p=>p.active!==false);renderEntryProductOptions($("entryProductSearch").value);if(!entryProducts.length)select.innerHTML='<option value="">No active products available</option>';}

@@ -14,7 +14,7 @@ if(window.self!==window.top||new URLSearchParams(location.search).get("embedded"
 }
 
 const items=[
- ["dashboard","▦","Dashboard","index.html"],
+ ["dashboard","▦","Dashboard","index.html"],\n ["ai","✦","AI Assistant","index.html?view=ai"],
  ["orders","▤","Orders","orders.html"],
  ["statement","▥","Statement","statement.html"],
  ["products","◫","Products","products.html"],
@@ -24,7 +24,7 @@ const items=[
 ];
 const current=location.pathname.split("/").pop()||"index.html";
 const view=new URLSearchParams(location.search).get("view");
-const active=current==="statement.html"?"statement":current==="orders.html"?"orders":current==="products.html"||current==="add-product.html"?"products":current==="users.html"?"users":current==="courier-integrations.html"?"couriers":view==="team"?"team":"dashboard";
+const active=view==="ai"?"ai":current==="statement.html"?"statement":current==="orders.html"?"orders":current==="products.html"||current==="add-product.html"?"products":current==="users.html"?"users":current==="courier-integrations.html"?"couriers":view==="team"?"team":"dashboard";
 const links=items.map(([key,icon,label,url])=>'<a class="nav-link '+(active===key?"active":"")+'" href="'+url+'" data-page="'+key+'" '+(active===key?'aria-current="page"':"")+'><span class="nav-icon" aria-hidden="true">'+icon+'</span><span class="nav-label">'+label+'</span>'+(key==="orders"?'<span class="nav-count" id="orderNavCount">0</span>':"")+'</a>').join("");
 mount.innerHTML='<aside class="sidebar" id="sidebar" aria-label="Main navigation"><a class="sidebar-brand" href="index.html"><span class="brand-mark">H</span><span class="brand-copy"><strong>HSB<span>.</span></strong><small>MANAGEMENT</small></span></a><div class="sidebar-section-label">WORKSPACE</div><nav class="side-nav">'+links+'</nav><div class="sidebar-bottom"><div class="sidebar-help"><span class="help-icon">✦</span><strong>Stay organised</strong><p>Your business overview, all in one place.</p></div><div class="profile-mini"><span class="avatar">A</span><span class="profile-info"><strong>Main Admin</strong><small id="sidebarEmail">Administrator</small></span><span class="profile-status" title="Administrator account active"></span></div><div class="sidebar-footer">HSB MANAGEMENT <span>ADMIN WORKSPACE</span></div></div></aside>';
 let overlay=document.getElementById("sidebarOverlay");

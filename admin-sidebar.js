@@ -14,7 +14,7 @@ const items=[
  ["statement","▥","Statement","statement.html"],
  ["products","◫","Products","products.html"],
  ["users","♙","Users & Permissions","users.html"],
- ["team","☷","Team Name","index.html?view=team"],
+ ["team","☷","Team Members","index.html?view=team"],
  ["couriers","⇄","Courier Integration","courier-integrations.html"]
 ];
 const p=location.pathname.split("/").pop()||"index.html",v=new URLSearchParams(location.search).get("view");

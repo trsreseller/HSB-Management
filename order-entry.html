@@ -75,6 +75,26 @@
 .entry-ai-result:empty{display:none}
 .entry-ai-result .ai-warning{color:#9a6200}
 @media(max-width:700px){.entry-ai-assist{padding:15px}.entry-ai-grid{grid-template-columns:1fr}.entry-ai-head h3{font-size:17px}}
+
+.entry-ai-launch-row{display:flex;justify-content:flex-start;margin:0 0 18px}
+.entry-ai-launch{display:flex;align-items:center;gap:12px;padding:12px 17px;border:1px solid #ded9ff;border-radius:14px;background:linear-gradient(110deg,#f1efff,#fff);color:#453bb4;cursor:pointer;text-align:left;box-shadow:0 5px 16px rgba(89,75,200,.08);transition:.18s}
+.entry-ai-launch:hover{transform:translateY(-1px);box-shadow:0 8px 22px rgba(89,75,200,.14)}
+.entry-ai-launch-icon{width:38px;height:38px;border-radius:12px;background:#6659e8;color:white;display:grid;place-items:center;font-size:20px}
+.entry-ai-launch strong,.entry-ai-launch small{display:block}
+.entry-ai-launch strong{font-size:13px;font-weight:800}
+.entry-ai-launch small{font-size:10px;color:#7c8499;margin-top:3px}
+.entry-ai-launch-arrow{font-size:18px;margin-left:8px}
+.entry-ai-modal{display:none;position:fixed;inset:0;z-index:10050;align-items:center;justify-content:center;padding:20px}
+.entry-ai-modal.is-open{display:flex}
+.entry-ai-backdrop{position:absolute;inset:0;background:rgba(18,24,42,.58);backdrop-filter:blur(3px)}
+.entry-ai-dialog{position:relative;z-index:1;width:min(680px,100%);max-height:min(88vh,780px);overflow-y:auto;background:#fff;border:1px solid #e6e8f0;border-radius:20px;padding:22px;box-shadow:0 24px 80px rgba(12,18,40,.25);animation:entryAiPop .18s ease-out}
+@keyframes entryAiPop{from{opacity:0;transform:translateY(8px) scale(.985)}to{opacity:1;transform:translateY(0) scale(1)}}
+.entry-ai-close{width:36px;height:36px;border:0;border-radius:11px;background:#f2f3f8;color:#4c5569;font-size:24px;cursor:pointer;flex:none}
+.entry-ai-dialog .entry-ai-head{align-items:flex-start}
+.entry-ai-dialog .entry-ai-grid{grid-template-columns:1.2fr 1fr}
+.entry-ai-dialog .entry-ai-result{padding:10px 12px;background:#f8f8fc;border-radius:10px}
+body.entry-ai-modal-open{overflow:hidden}
+@media(max-width:620px){.entry-ai-modal{padding:10px;align-items:flex-end}.entry-ai-dialog{max-height:92vh;border-radius:19px 19px 12px 12px;padding:17px}.entry-ai-dialog .entry-ai-grid{grid-template-columns:1fr}.entry-ai-launch{width:100%}}
 </style>
 <style>
 /* Staff app-like larger typography and upgraded bottom navigation */
@@ -224,15 +244,22 @@ body{margin:0;width:100%;overflow-x:hidden;background:#f5f7fb;color:#172235}
 <header class="staff-topbar"><div class="staff-breadcrumb"><a href="staff.html" style="color:inherit;text-decoration:none">Staff Workspace</a><b>/</b><strong>Order Entry</strong></div><div class="staff-top-actions"><span class="staff-online"><i></i> System online</span><button class="staff-logout" id="staffLogout">Back to Staff Panel</button></div></header>
 <main class="staff-content"><section class="staff-page active" id="staffOrderEntry"><div class="staff-heading"><div><span class="eyebrow accent">ORDER ENTRY</span><h1>Create customer order</h1><p>Add products, enter your selling price and delivery charge, then submit the order.</p></div></div>
 <div class="entry-wizard">
-<section class="entry-ai-assist" id="entryAiAssist">
- <div class="entry-ai-head"><div><span class="eyebrow accent">SMART ORDER ENTRY</span><h3>AI Assist</h3><p>Paste customer details or upload an order screenshot. AI will prepare the form for review.</p></div><span class="entry-ai-mark">✦</span></div>
- <div class="entry-ai-grid">
-  <label class="entry-ai-text">Customer & order details<textarea id="entryAiText" rows="4" placeholder="Example: Name: Rahim, Phone: 017..., Address: Mirpur 10, Product: ..."></textarea></label>
-  <div class="entry-ai-upload"><label for="entryAiScreenshot">Order screenshot</label><input id="entryAiScreenshot" type="file" accept="image/png,image/jpeg,image/webp"><small>PNG, JPG or WEBP · Maximum 6 MB</small><div id="entryAiImagePreview" class="entry-ai-preview">No screenshot selected</div></div>
- </div>
- <div class="entry-ai-actions"><button type="button" class="btn btn-primary" id="entryAiAnalyze">✦ Analyze & fill form</button><span id="entryAiStatus" role="status" aria-live="polite"></span></div>
- <div id="entryAiResult" class="entry-ai-result" role="status" aria-live="polite"></div>
-</section>
+<div class="entry-ai-launch-row">
+ <button type="button" class="entry-ai-launch" id="entryAiOpen"><span class="entry-ai-launch-icon">✦</span><span><strong>AI Assist</strong><small>Fill order details using text or screenshot</small></span><span class="entry-ai-launch-arrow">↗</span></button>
+</div>
+<div class="entry-ai-modal" id="entryAiModal" aria-hidden="true">
+ <div class="entry-ai-backdrop" data-entry-ai-close></div>
+ <section class="entry-ai-dialog" role="dialog" aria-modal="true" aria-labelledby="entryAiTitle">
+  <div class="entry-ai-head"><div><span class="eyebrow accent">SMART ORDER ENTRY</span><h3 id="entryAiTitle">AI Assist</h3><p>Paste customer details or upload an order screenshot. AI will prepare the form for review.</p></div><button type="button" class="entry-ai-close" id="entryAiClose" aria-label="Close AI Assist">×</button></div>
+  <div class="entry-ai-grid">
+   <label class="entry-ai-text">Customer & order details<textarea id="entryAiText" rows="4" placeholder="Example: Name: Rahim, Phone: 017..., Address: Mirpur 10, Product: ..."></textarea></label>
+   <div class="entry-ai-upload"><label for="entryAiScreenshot">Order screenshot</label><input id="entryAiScreenshot" type="file" accept="image/png,image/jpeg,image/webp"><small>PNG, JPG or WEBP · Maximum 6 MB</small><div id="entryAiImagePreview" class="entry-ai-preview">No screenshot selected</div></div>
+  </div>
+  <div class="entry-ai-actions"><button type="button" class="btn btn-primary" id="entryAiAnalyze">✦ Analyze & fill form</button><span id="entryAiStatus" role="status" aria-live="polite"></span></div>
+  <div id="entryAiResult" class="entry-ai-result" role="status" aria-live="polite"></div>
+ </section>
+</div>
+
 <div class="entry-wizard-head"><div><span class="entry-step-kicker" id="entryStepKicker">STEP 1 OF 4</span><h2 id="entryStepTitle">Add products</h2><p id="entryStepDescription">Search and add all products for this customer.</p></div><span class="entry-draft-status" id="entryDraftStatus">Draft saves automatically</span></div>
 <div class="entry-progress" aria-label="Order progress"><span class="active" data-progress="1"></span><span data-progress="2"></span><span data-progress="3"></span><span data-progress="4"></span></div>
 <div class="entry-step-labels"><span class="current" data-step-label="1">Products</span><span data-step-label="2">Customer</span><span data-step-label="3">Delivery</span><span data-step-label="4">Review</span></div>
@@ -411,6 +438,13 @@ async function runEntryAiAssist(){
  }catch(error){console.error("AI order assist:",error);entryAiSetStatus("");$("entryAiResult").textContent=error.message||"AI Assist failed. Please try again.";}
  finally{button.disabled=false;button.textContent="✦ Analyze & fill form";}
 }
+const entryAiModal=$("entryAiModal");
+function openEntryAiModal(){entryAiModal?.classList.add("is-open");entryAiModal?.setAttribute("aria-hidden","false");document.body.classList.add("entry-ai-modal-open");setTimeout(()=>$("entryAiText")?.focus(),80);}
+function closeEntryAiModal(){entryAiModal?.classList.remove("is-open");entryAiModal?.setAttribute("aria-hidden","true");document.body.classList.remove("entry-ai-modal-open");}
+$("entryAiOpen")?.addEventListener("click",openEntryAiModal);
+$("entryAiClose")?.addEventListener("click",closeEntryAiModal);
+entryAiModal?.querySelectorAll("[data-entry-ai-close]").forEach(el=>el.addEventListener("click",closeEntryAiModal));
+document.addEventListener("keydown",event=>{if(event.key==="Escape"&&entryAiModal?.classList.contains("is-open"))closeEntryAiModal();});
 $("entryAiAnalyze")?.addEventListener("click",runEntryAiAssist);
 $("entryAiScreenshot")?.addEventListener("change",event=>{
  const file=event.target.files?.[0],preview=$("entryAiImagePreview");

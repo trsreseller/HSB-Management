@@ -8,7 +8,8 @@ if(embedded){
  return;
 }
 const items=[
- ["dashboard","▦","Dashboard","index.html"],\n ["ai","✦","AI Assistant","index.html?view=ai"],
+ ["dashboard","▦","Dashboard","index.html"],
+ ["ai","✦","AI Assistant","index.html?view=ai"],
  ["orders","▤","Orders","orders.html"],
  ["statement","▥","Statement","statement.html"],
  ["products","◫","Products","products.html"],

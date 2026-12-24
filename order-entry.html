@@ -419,7 +419,7 @@ async function runEntryAiAssist(){
   for(const item of Array.isArray(data.items)?data.items:[]){
    const product=entryAiMatchProduct(item);
    if(!product){pending.push("Could not match product: "+String(item.productName||item.sku||"Unnamed product"));continue;}
-   const quantity=Number(item.quantity),price=Number(item.sellingPrice),minimum=Number(product.minimumOrderAmount??product.minimumAmount??0),variant=entryAiBuildVariant(product,Array.isArray(item.variants)?item.variants:[]);
+   const quantityRaw=item.quantity,quantity=quantityRaw===null||quantityRaw===undefined||String(quantityRaw).trim()===""?1:Number(quantityRaw),price=Number(item.sellingPrice),minimum=Number(product.minimumOrderAmount??product.minimumAmount??0),variant=entryAiBuildVariant(product,Array.isArray(item.variants)?item.variants:[]);
    if(!Number.isInteger(quantity)||quantity<1){pending.push(product.name+": quantity needs checking.");continue;}
    if(!Number.isFinite(price)||price<minimum){pending.push(product.name+": selling price is missing or below the minimum ("+entryMoney(minimum)+").");continue;}
    if(!variant.complete){pending.push(product.name+": choose "+variant.missing+".");continue;}

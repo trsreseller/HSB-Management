@@ -45,7 +45,39 @@ async function adminCourierRequest(method,body={},id=""){
  if(!response.ok)throw new Error(data.error||("Courier request failed ("+response.status+")"));
  return data;
 }
-let products = [], orders = [], staffMembers = [], categories = [], activeFilter = "all", toastTimer;
+
+const HSB_AI_ENDPOINT="https://hsb-steadfast-api.homestylebd37.workers.dev/admin/ai-chat";
+let hsbAiHistory=[],hsbAiInitialized=false,hsbAiBusy=false;
+function aiAddMessage(role,text,isError=false){
+ const host=$("aiChatMessages");if(!host)return;
+ host.querySelector(".ai-welcome")?.remove();
+ const row=document.createElement("div");row.className="ai-message "+role+(isError?" error":"");
+ const bubble=document.createElement("div");bubble.className="ai-message-bubble";bubble.textContent=text;
+ row.appendChild(bubble);host.appendChild(row);host.scrollTop=host.scrollHeight;
+}
+async function askHsbAi(question){
+ const input=$("aiChatInput"),send=$("aiSendBtn");if(hsbAiBusy||!question.trim())return;
+ hsbAiBusy=true;if(send)send.disabled=true;if(input)input.disabled=true;
+ aiAddMessage("user",question);
+ const pending=document.createElement("div");pending.className="ai-typing";pending.textContent="Gemini is checking your HSB records…";$("aiChatMessages")?.appendChild(pending);
+ try{
+  const user=auth.currentUser;if(!user)throw new Error("Please sign in again.");
+  const response=await fetch(HSB_AI_ENDPOINT,{method:"POST",headers:{Authorization:"Bearer "+await user.getIdToken(),Accept:"application/json","Content-Type":"application/json"},body:JSON.stringify({message:question,history:hsbAiHistory}),cache:"no-store"});
+  let data={};try{data=await response.json()}catch{}
+  if(!response.ok)throw new Error(data.error||("AI request failed ("+response.status+")"));
+  const answer=String(data.answer||"No answer returned.");
+  hsbAiHistory.push({role:"user",text:question},{role:"model",text:answer});hsbAiHistory=hsbAiHistory.slice(-8);
+  pending.remove();aiAddMessage("model",answer+(data.truncated?"\n\nNote: Only the latest 3,500 orders were included in this response.":""));
+ }catch(error){pending.remove();aiAddMessage("model",error.message||"Could not connect to Gemini.",true);}
+ finally{hsbAiBusy=false;if(send)send.disabled=false;if(input){input.disabled=false;input.value="";input.focus();}}
+}
+function initAiAssistant(){
+ if(hsbAiInitialized)return;hsbAiInitialized=true;
+ $("aiChatForm")?.addEventListener("submit",event=>{event.preventDefault();const value=$("aiChatInput")?.value||"";askHsbAi(value);});
+ $("aiChatMessages")?.addEventListener("click",event=>{const button=event.target.closest("[data-ai-prompt]");if(button)askHsbAi(button.dataset.aiPrompt||"");});
+ $("aiClearChat")?.addEventListener("click",()=>{hsbAiHistory=[];const host=$("aiChatMessages");if(host)host.innerHTML='<div class="ai-welcome"><div class="ai-welcome-icon">✦</div><h2>What would you like to know?</h2><p>Ask in Bangla, Banglish or English. Answers are based on your HSB Management records.</p><div class="ai-suggestions"><button type="button" data-ai-prompt="আজকে Staff-রা মোট কত টাকার Delivered Sales করেছে?">আজকের মোট Sales কত?</button><button type="button" data-ai-prompt="গত মাসের মোট Delivered Sales কত ছিল? Staff-wise breakdown দাও।">গত মাসের Sales Report</button><button type="button" data-ai-prompt="এই মাসে কোন Staff সবচেয়ে বেশি Delivered Sales করেছে?">Top Staff এই মাসে</button><button type="button" data-ai-prompt="এখন কতগুলো Pending Order আছে এবং মোট Pending Value কত?">Pending Orders</button></div></div>';});
+}
+\nlet products = [], orders = [], staffMembers = [], categories = [], activeFilter = "all", toastTimer;
 let teamDirectory = [], selectedTeamStaffId = "";
 let courierAccounts = [], staffCourierAccounts = [];
 const courierFields = ["merchantId","apiKey","appSecret"];
@@ -70,7 +102,7 @@ function dateText(value) {
 function esc(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
-const adminPageFiles={dashboard:"index.html",statement:"statement.html",team:"index.html",staffProfile:"index.html",staffHistory:"index.html",products:"products.html",productForm:"add-product.html",orders:"orders.html",orderDetail:"order-details.html",users:"users.html",couriers:"courier-integrations.html"};
+const adminPageFiles={dashboard:"index.html",ai:"index.html",statement:"statement.html",team:"index.html",staffProfile:"index.html",staffHistory:"index.html",products:"products.html",productForm:"add-product.html",orders:"orders.html",orderDetail:"order-details.html",users:"users.html",couriers:"courier-integrations.html"};
 function currentAdminFile(){return location.pathname.split("/").pop()||"index.html";}
 function navigateAdminPage(target){
   const url=new URL(target,location.href);
@@ -84,7 +116,7 @@ function showPage(page) {
   document.querySelectorAll("[data-page]").forEach(el => el.classList.toggle("active",el.dataset.page === page));
   $("pageCrumb").textContent = page==="productForm"?"Add Product":page==="orderDetail"?"Order Details":page.charAt(0).toUpperCase()+page.slice(1);
   $("sidebar").classList.remove("open");
-  if(page==="products") renderProducts();
+  if(page==="ai") initAiAssistant();\n  if(page==="products") renderProducts();
   if(page==="orders") renderOrders();
   if(page==="users") loadStaff();
   if(page==="couriers") loadCourierAccounts();
@@ -129,7 +161,7 @@ onAuthStateChanged(auth,async user=>{
     }else{
       const requestedView=new URLSearchParams(location.search).get("view");
       const page=document.body.dataset.adminPage||"dashboard";
-      showPage(requestedView==="team"?"team":page==="productForm"?"products":page==="orderDetail"?"orders":page);
+      showPage(requestedView==="ai"?"ai":requestedView==="team"?"team":page==="productForm"?"products":page==="orderDetail"?"orders":page);
     }
   }catch(error){
     console.error("Admin workspace initialization failed (session retained):",error);

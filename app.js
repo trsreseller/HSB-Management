@@ -778,18 +778,44 @@ async function loadTeamDirectory(){
  }
 }
 if($("refreshTeamBtn"))$("refreshTeamBtn")?.addEventListener("click",loadTeamDirectory);
-function renderTeamDirectory(){
- const body=$("teamTable");if(!body)return;
- $("teamCountText").textContent=teamDirectory.length+" team member"+(teamDirectory.length===1?"":"s");
- body.innerHTML=teamDirectory.length?teamDirectory.map((m,index)=>{
-  const count=teamOrdersFor(m.id).length;
-  const photo=m.profilePictureUrl||m.photoURL||"";
-  const initial=(m.name||"S").trim().charAt(0).toUpperCase()||"S";
-  const avatar=photo?'<span class="team-list-avatar"><img src="'+esc(photo)+'" alt="'+esc(m.name||"Staff")+' profile picture" loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'"><span class="team-list-avatar-fallback" style="display:none">'+esc(initial)+'</span></span>':'<span class="team-list-avatar"><span class="team-list-avatar-fallback">'+esc(initial)+'</span></span>';
-  return '<tr><td><strong>#'+(index+1)+'</strong></td><td><button type="button" class="team-person-link" data-team-profile="'+esc(m.id)+'"><span class="team-person-identity">'+avatar+'<span class="team-person-copy"><strong>'+esc(m.name||"Unnamed staff")+'</strong><small>'+esc(m.email||"")+'</small></span></span></button></td><td>'+esc(teamRoleNames[m.role]||m.role||"Staff")+'</td><td><span class="status-pill '+(m.active===true?"confirmed":"cancelled")+'">'+(m.active===true?"Active":"Inactive")+'</span></td><td>'+count+'</td><td><button type="button" class="row-actions" data-team-profile="'+esc(m.id)+'">View profile →</button></td></tr>';
- }).join(""):'<tr><td colspan="6" class="table-empty">No staff members found.</td></tr>';
- body.querySelectorAll("[data-team-profile]").forEach(btn=>btn.addEventListener("click",()=>{selectedTeamStaffId=btn.dataset.teamProfile;showPage("staffProfile");}));
+function teamFilteredMembers(){
+ const q=($("teamSearchInput")?.value||"").trim().toLowerCase(),status=$("teamStatusFilter")?.value||"all",role=$("teamRoleFilter")?.value||"all";
+ return teamDirectory.filter(m=>{
+  const hay=[m.name,m.email,m.phone,m.role].join(" ").toLowerCase();
+  return (!q||hay.includes(q))&&(status==="all"||(status==="active"?m.active===true:m.active!==true))&&(role==="all"||m.role===role);
+ });
 }
+function renderTeamDirectory(){
+ const body=$("teamTable"),cards=$("teamCardGrid");if(!body)return;
+ const active=teamDirectory.filter(m=>m.active===true).length,now=Date.now(),recent=teamDirectory.filter(m=>{const d=m.createdAt?.toDate?.()||new Date(m.createdAt||0);return !Number.isNaN(d.getTime())&&now-d.getTime()<=30*86400000&&now>=d.getTime();}).length;
+ if($("teamTotalCount"))$("teamTotalCount").textContent=teamDirectory.length;
+ if($("teamActiveCount"))$("teamActiveCount").textContent=active;
+ if($("teamInactiveCount"))$("teamInactiveCount").textContent=teamDirectory.length-active;
+ if($("teamRecentCount"))$("teamRecentCount").textContent=recent;
+ const roles=[...new Set(teamDirectory.map(m=>m.role).filter(Boolean))];
+ const roleSelect=$("teamRoleFilter");
+ if(roleSelect){const current=roleSelect.value;roleSelect.innerHTML='<option value="all">All roles</option>'+roles.map(r=>'<option value="'+esc(r)+'">'+esc(teamRoleNames[r]||r)+'</option>').join("");roleSelect.value=roles.includes(current)?current:"all";}
+ const filtered=teamFilteredMembers();
+ if($("teamCountText"))$("teamCountText").textContent=filtered.length+" of "+teamDirectory.length+" team member"+(teamDirectory.length===1?"":"s");
+ const rowHtml=filtered.map(m=>{
+  const index=teamDirectory.indexOf(m),count=teamOrdersFor(m.id).length,photo=m.profilePictureUrl||m.photoURL||"",initial=(m.name||"S").trim().charAt(0).toUpperCase()||"S";
+  const avatar=photo?'<span class="team-list-avatar"><img src="'+esc(photo)+'" alt="" loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'"><span class="team-list-avatar-fallback" style="display:none">'+esc(initial)+'</span></span>':'<span class="team-list-avatar"><span class="team-list-avatar-fallback">'+esc(initial)+'</span></span>';
+  return '<tr><td><strong>#'+String(index+1).padStart(2,"0")+'</strong></td><td><button type="button" class="team-person-link" data-team-profile="'+esc(m.id)+'"><span class="team-person-identity">'+avatar+'<span class="team-person-copy"><strong>'+esc(m.name||"Unnamed staff")+'</strong><small>'+esc(m.email||m.phone||"")+'</small></span></span></button></td><td>'+esc(teamRoleNames[m.role]||m.role||"Staff")+'</td><td><span class="status-pill '+(m.active===true?"confirmed":"cancelled")+'">'+(m.active===true?"Active":"Inactive")+'</span></td><td>'+count+'</td><td><button type="button" class="row-actions" data-team-profile="'+esc(m.id)+'">View profile →</button></td></tr>';
+ }).join("");
+ body.innerHTML=rowHtml||'<tr><td colspan="6" class="table-empty">No team members match your search or filters.</td></tr>';
+ if(cards)cards.innerHTML=filtered.map(m=>{
+  const index=teamDirectory.indexOf(m),count=teamOrdersFor(m.id).length,photo=m.profilePictureUrl||m.photoURL||"",initial=(m.name||"S").trim().charAt(0).toUpperCase()||"S";
+  const avatar=photo?'<img src="'+esc(photo)+'" alt="" loading="lazy" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'grid\'"><span class="team-card-avatar-fallback" style="display:none">'+esc(initial)+'</span>':'<span class="team-card-avatar-fallback">'+esc(initial)+'</span>';
+  return '<article class="team-member-card"><div class="team-card-top"><span class="team-card-avatar">'+avatar+'</span><span class="status-pill '+(m.active===true?"confirmed":"cancelled")+'">'+(m.active===true?"Active":"Inactive")+'</span></div><h3>'+esc(m.name||"Unnamed staff")+'</h3><p>'+esc(m.email||m.phone||"No contact details")+'</p><div class="team-card-meta"><span>'+esc(teamRoleNames[m.role]||m.role||"Staff")+'</span><span>#'+String(index+1).padStart(2,"0")+'</span></div><div class="team-card-footer"><span>'+count+' orders</span><button type="button" class="row-actions" data-team-profile="'+esc(m.id)+'">View profile →</button></div></article>';
+ }).join("");
+ if($("teamEmptyState"))$("teamEmptyState").hidden=filtered.length>0;
+ [body,cards].forEach(root=>root?.querySelectorAll("[data-team-profile]").forEach(btn=>btn.addEventListener("click",()=>{selectedTeamStaffId=btn.dataset.teamProfile;showPage("staffProfile");})));
+}
+["teamSearchInput","teamStatusFilter","teamRoleFilter"].forEach(id=>$(id)?.addEventListener(id==="teamSearchInput"?"input":"change",renderTeamDirectory));
+$("teamListViewBtn")?.addEventListener("click",()=>{const list=$("teamListView"),grid=$("teamCardGrid");if(!list||!grid)return;list.hidden=false;grid.hidden=true;$("teamListViewBtn").classList.add("active");$("teamGridViewBtn")?.classList.remove("active");$("teamListViewBtn").setAttribute("aria-pressed","true");$("teamGridViewBtn")?.setAttribute("aria-pressed","false");});
+$("teamGridViewBtn")?.addEventListener("click",()=>{const list=$("teamListView"),grid=$("teamCardGrid");if(!list||!grid)return;list.hidden=true;grid.hidden=false;$("teamGridViewBtn").classList.add("active");$("teamListViewBtn")?.classList.remove("active");$("teamGridViewBtn").setAttribute("aria-pressed","true");$("teamListViewBtn")?.setAttribute("aria-pressed","false");});
+$("teamAddMemberBtn")?.addEventListener("click",()=>{location.href="users.html";});
+$("exportTeamBtn")?.addEventListener("click",()=>{const rows=teamFilteredMembers();const csv=[ ["Serial","Name","Email","Phone","Role","Status","Joining Date"],...rows.map((m,i)=>[i+1,m.name||"",m.email||"",m.phone||"",teamRoleNames[m.role]||m.role||"Staff",m.active===true?"Active":"Inactive",teamDate(m.createdAt)]) ];const quote=v=>'"'+String(v??"").replace(/"/g,'""')+'"';const blob=new Blob(["\\uFEFF"+csv.map(row=>row.map(quote).join(",")).join("\\r\\n")],{type:"text/csv;charset=utf-8"});const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download="HSB-Team-Members.csv";a.click();URL.revokeObjectURL(url);});
 function selectedTeamStaff(){return teamDirectory.find(m=>m.id===selectedTeamStaffId);}
 function renderStaffProfile(){
  const target=$("staffProfileContent"),member=selectedTeamStaff();if(!target)return;

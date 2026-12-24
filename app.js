@@ -62,13 +62,16 @@ async function askHsbAi(question){
  const pending=document.createElement("div");pending.className="ai-typing";pending.textContent="Gemini is checking your HSB records…";$("aiChatMessages")?.appendChild(pending);
  try{
   const user=auth.currentUser;if(!user)throw new Error("Please sign in again.");
-  const response=await fetch(HSB_AI_ENDPOINT,{method:"POST",headers:{Authorization:"Bearer "+await user.getIdToken(),Accept:"application/json","Content-Type":"application/json"},body:JSON.stringify({message:question,history:hsbAiHistory}),cache:"no-store"});
+  const controller=new AbortController(),timeout=setTimeout(()=>controller.abort(),75000);
+  let response;
+  try{response=await fetch(HSB_AI_ENDPOINT,{method:"POST",headers:{Authorization:"Bearer "+await user.getIdToken(),Accept:"application/json","Content-Type":"application/json"},body:JSON.stringify({message:question,history:hsbAiHistory}),cache:"no-store",signal:controller.signal});}
+  finally{clearTimeout(timeout)}
   let data={};try{data=await response.json()}catch{}
   if(!response.ok)throw new Error(data.error||("AI request failed ("+response.status+")"));
   const answer=String(data.answer||"No answer returned.");
   hsbAiHistory.push({role:"user",text:question},{role:"model",text:answer});hsbAiHistory=hsbAiHistory.slice(-8);
   pending.remove();aiAddMessage("model",answer+(data.truncated?"\n\nNote: Only the latest 3,500 orders were included in this response.":""));
- }catch(error){pending.remove();aiAddMessage("model",error.message||"Could not connect to Gemini.",true);}
+ }catch(error){pending.remove();aiAddMessage("model",error.name==="AbortError"?"AI response took too long. Please try again.":(error.message||"Could not connect to Gemini."),true);}
  finally{hsbAiBusy=false;if(send)send.disabled=false;if(input){input.disabled=false;input.value="";input.focus();}}
 }
 function initAiAssistant(){

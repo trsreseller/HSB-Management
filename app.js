@@ -129,7 +129,7 @@ function showPage(page) {
   if(currentAdminFile()!==target){navigateAdminPage(target+(page==="team"?"?view=team":""));return;}
   document.querySelectorAll(".page-view").forEach(el => el.classList.toggle("active",el.id === page+"Page"));
   document.querySelectorAll("[data-page]").forEach(el => el.classList.toggle("active",el.dataset.page === page));
-  $("pageCrumb").textContent = page==="productForm"?"Add Product":page==="orderDetail"?"Order Details":page.charAt(0).toUpperCase()+page.slice(1);
+  $("pageCrumb").textContent = page==="productForm"?"Add Product":page==="orderDetail"?"Order Details":page==="team"?"Team Members":page==="staffProfile"?"Staff Profile":page==="staffHistory"?"Work History":page.charAt(0).toUpperCase()+page.slice(1);
   $("sidebar").classList.remove("open");
   if(page==="ai") initAiAssistant();
   if(page==="products") renderProducts();

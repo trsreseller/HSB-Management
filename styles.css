@@ -579,3 +579,17 @@ body.admin-embedded .mobile-menu{display:none!important}
 
 body:not(.admin-embedded) #appShell>.main-area{margin-left:260px!important;width:calc(100% - 260px)!important}
 @media(max-width:700px){body:not(.admin-embedded) #appShell>.main-area{margin-left:0!important;width:100%!important}}
+
+/* HSB AI Business Assistant */
+.ai-secure-pill{align-self:center;padding:10px 14px;border-radius:999px;background:#f0edff;color:#5d50d6;font-size:12px;font-weight:800}
+.ai-chat-panel{background:#fff;border:1px solid #e8ebf2;border-radius:22px;box-shadow:0 14px 40px rgba(25,38,65,.06);max-width:1120px;min-height:620px;display:flex;flex-direction:column;overflow:hidden}
+.ai-chat-header{display:flex;align-items:center;gap:13px;padding:20px 24px;border-bottom:1px solid #edf0f5}
+.ai-avatar,.ai-welcome-icon{width:44px;height:44px;display:grid;place-items:center;border-radius:15px;background:linear-gradient(135deg,#7668f2,#5546d5);color:#fff;font-size:23px;box-shadow:0 7px 18px rgba(101,88,232,.2)}
+.ai-chat-header>div:nth-child(2){display:grid;gap:4px}.ai-chat-header strong{font-size:15px}.ai-chat-header small{color:#8a94a4;font-size:12px}.ai-chat-header button{margin-left:auto}
+.ai-chat-messages{padding:28px;flex:1;min-height:420px;max-height:62vh;overflow:auto;background:linear-gradient(180deg,#fbfcff,#f8f9fd)}
+.ai-welcome{text-align:center;max-width:600px;margin:35px auto}.ai-welcome-icon{margin:0 auto 16px;width:56px;height:56px;font-size:28px}.ai-welcome h2{font-size:25px;margin:0 0 8px}.ai-welcome p{color:#818b9b;font-size:14px;margin:0 0 24px}
+.ai-suggestions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.ai-suggestions button{border:1px solid #e5e8f0;background:#fff;border-radius:13px;padding:14px;text-align:left;color:#424d61;font-size:13px;font-weight:700}.ai-suggestions button:hover{border-color:#9c92f5;background:#f8f7ff}
+.ai-message{display:flex;margin:0 0 18px;gap:10px;align-items:flex-start}.ai-message.user{justify-content:flex-end}.ai-message-bubble{max-width:min(78%,760px);padding:14px 17px;border-radius:16px;background:#fff;border:1px solid #e8ebf2;color:#263247;font-size:14px;line-height:1.7;white-space:pre-wrap;overflow-wrap:anywhere}.ai-message.user .ai-message-bubble{background:#6558e8;color:#fff;border-color:#6558e8}.ai-message.error .ai-message-bubble{border-color:#f3c5c5;color:#a33}
+.ai-chat-composer{display:flex;gap:12px;align-items:flex-end;padding:16px 20px;border-top:1px solid #edf0f5;background:#fff}.ai-chat-composer textarea{resize:vertical;min-height:48px;max-height:130px;flex:1;border:1px solid #e2e6ef;border-radius:14px;padding:13px 15px;outline:none;font-size:14px}.ai-chat-composer textarea:focus{border-color:#8e83f0}.ai-chat-composer button{width:48px;height:48px;border:0;border-radius:14px;background:#6558e8;color:#fff;font-size:22px}.ai-chat-composer button:disabled{opacity:.55;cursor:wait}.ai-chat-footnote{padding:0 20px 15px;color:#929bab;font-size:11px}
+.ai-typing{color:#7e8797;font-size:13px;padding:0 0 12px}
+@media(max-width:700px){.ai-chat-panel{min-height:calc(100vh - 240px);border-radius:16px}.ai-chat-header{padding:15px}.ai-chat-messages{padding:16px;min-height:360px;max-height:58vh}.ai-welcome{margin:25px auto}.ai-welcome h2{font-size:21px}.ai-suggestions{grid-template-columns:1fr}.ai-message-bubble{max-width:90%;font-size:13px}.ai-chat-composer{padding:12px}.ai-chat-footnote{padding:0 12px 12px;font-size:10px}}

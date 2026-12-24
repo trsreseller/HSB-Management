@@ -77,7 +77,8 @@ function initAiAssistant(){
  $("aiChatMessages")?.addEventListener("click",event=>{const button=event.target.closest("[data-ai-prompt]");if(button)askHsbAi(button.dataset.aiPrompt||"");});
  $("aiClearChat")?.addEventListener("click",()=>{hsbAiHistory=[];const host=$("aiChatMessages");if(host)host.innerHTML='<div class="ai-welcome"><div class="ai-welcome-icon">✦</div><h2>What would you like to know?</h2><p>Ask in Bangla, Banglish or English. Answers are based on your HSB Management records.</p><div class="ai-suggestions"><button type="button" data-ai-prompt="আজকে Staff-রা মোট কত টাকার Delivered Sales করেছে?">আজকের মোট Sales কত?</button><button type="button" data-ai-prompt="গত মাসের মোট Delivered Sales কত ছিল? Staff-wise breakdown দাও।">গত মাসের Sales Report</button><button type="button" data-ai-prompt="এই মাসে কোন Staff সবচেয়ে বেশি Delivered Sales করেছে?">Top Staff এই মাসে</button><button type="button" data-ai-prompt="এখন কতগুলো Pending Order আছে এবং মোট Pending Value কত?">Pending Orders</button></div></div>';});
 }
-\nlet products = [], orders = [], staffMembers = [], categories = [], activeFilter = "all", toastTimer;
+
+let products = [], orders = [], staffMembers = [], categories = [], activeFilter = "all", toastTimer;
 let teamDirectory = [], selectedTeamStaffId = "";
 let courierAccounts = [], staffCourierAccounts = [];
 const courierFields = ["merchantId","apiKey","appSecret"];

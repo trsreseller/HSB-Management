@@ -113,7 +113,7 @@ async function firestoreList(collectionName, token) {
     const url=new URL(API+"/"+collectionName);
     url.searchParams.set("pageSize","1000");
     if(pageToken)url.searchParams.set("pageToken",pageToken);
-    const r=await fetch(url,{headers:{authorization:"Bearer "+token}});
+    const r=await fetch(url,{headers:{authorization:"Bearer "+token},signal:AbortSignal.timeout(15000)});
     const data=await r.json();
     if(!r.ok)throw new Error("Could not read "+collectionName+" from Firestore");
     documents.push(...(data.documents||[]));
@@ -178,7 +178,7 @@ async function handle(request, env) {
       let result=null,ai=null,lastError="";
       for(const model of modelCandidates){
         try{
-          ai=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{method:"POST",headers:{"content-type":"application/json","x-goog-api-key":env.GEMINI_API_KEY},body:JSON.stringify({contents,generationConfig:{temperature:0.2,maxOutputTokens:1200}})});
+          ai=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent",{method:"POST",headers:{"content-type":"application/json","x-goog-api-key":env.GEMINI_API_KEY},body:JSON.stringify({contents,generationConfig:{temperature:0.2,maxOutputTokens:1200,thinkingConfig:{thinkingLevel:"LOW"}}}),signal:AbortSignal.timeout(40000)});
           result=await ai.json();
           if(ai.ok){result._hsbModel=model;break;}
           lastError=result?.error?.message||("Gemini HTTP "+ai.status);

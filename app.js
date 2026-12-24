@@ -144,7 +144,7 @@ document.querySelectorAll("[data-page]").forEach(el=>el.addEventListener("click"
 document.querySelectorAll("[data-goto]").forEach(el=>el.addEventListener("click",()=>showPage(el.dataset.goto)));
 $("mobileMore")?.addEventListener("click",()=>$("sidebar").classList.toggle("open"));
 $("logoutBtn")?.addEventListener("click",()=>signOut(auth));
-$("todayDate").textContent=new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+if($("todayDate"))$("todayDate").textContent=new Date().toLocaleDateString("en-GB",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
 
 onAuthStateChanged(auth,async user=>{
   if(!user){location.replace("login.html");return;}

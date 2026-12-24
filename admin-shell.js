@@ -23,6 +23,83 @@ menu.addEventListener("click",togglePersistentSidebar);
 sidebarOverlay?.addEventListener("click",closePersistentSidebar);
 document.addEventListener("keydown",event=>{if(event.key==="Escape")closePersistentSidebar();});
 document.addEventListener("click",event=>{if(event.target.closest("#sidebar a"))closePersistentSidebar();});
+
+/* Global AI + Calculator launcher */
+const quickStyle=document.createElement("style");
+quickStyle.id="hsbQuickToolsStyle";
+quickStyle.textContent=`
+#hsbQuickTools{position:fixed;right:24px;bottom:26px;z-index:10050;font-family:inherit}
+#hsbQuickToolsToggle{width:60px;height:60px;border:0;border-radius:50%;background:linear-gradient(145deg,#7568f5,#5545d7);color:#fff;font-size:25px;font-weight:800;box-shadow:0 10px 28px #5144d455;cursor:pointer;display:grid;place-items:center}
+#hsbQuickToolsMenu{position:absolute;right:0;bottom:72px;width:205px;padding:9px;background:#fff;border:1px solid #e8eaf2;border-radius:16px;box-shadow:0 16px 45px #17223524;display:none}
+#hsbQuickToolsMenu.open{display:grid;gap:7px}
+.hsb-quick-tool-option{border:0;background:#f7f7fc;border-radius:11px;padding:13px 14px;text-align:left;font:700 14px inherit;color:#25304a;cursor:pointer;display:flex;align-items:center;gap:11px}
+.hsb-quick-tool-option:hover{background:#efedff;color:#594bdc}
+.hsb-quick-tool-icon{width:31px;height:31px;border-radius:9px;background:#e9e6ff;color:#5e50df;display:grid;place-items:center;font-size:17px}
+#hsbCalcBackdrop{position:fixed;inset:0;z-index:10060;background:#11182766;display:none;align-items:center;justify-content:center;padding:16px}
+#hsbCalcBackdrop.open{display:flex}
+#hsbCalcPanel{width:min(370px,100%);background:#fff;border-radius:20px;padding:18px;box-shadow:0 25px 70px #10182744}
+#hsbCalcHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;color:#172235;font-weight:800;font-size:16px}
+#hsbCalcClose{border:0;background:#f0f1f6;border-radius:9px;width:34px;height:34px;font-size:20px;cursor:pointer;color:#445}
+#hsbCalcDisplay{background:#f6f7fb;border:1px solid #e9edf3;border-radius:13px;padding:14px;margin-bottom:12px;text-align:right;min-height:78px;display:flex;flex-direction:column;justify-content:center;gap:6px;overflow:hidden}
+#hsbCalcExpression{font-size:13px;color:#8992a2;min-height:17px;overflow-wrap:anywhere}
+#hsbCalcResult{font-size:29px;font-weight:800;color:#172235;overflow-wrap:anywhere}
+#hsbCalcKeys{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.hsb-calc-key{height:52px;border:0;border-radius:12px;background:#f1f2f7;color:#27334a;font-size:18px;font-weight:700;cursor:pointer}
+.hsb-calc-key:hover{background:#e8e9f2}
+.hsb-calc-key.operator{background:#eeecff;color:#5c4dd8}
+.hsb-calc-key.equal{background:#6254e8;color:#fff}
+.hsb-calc-key.clear{background:#fff0f0;color:#d34b4b}
+@media(max-width:600px){#hsbQuickTools{right:15px;bottom:88px}#hsbQuickToolsToggle{width:55px;height:55px}#hsbCalcPanel{padding:14px}.hsb-calc-key{height:49px}}
+`;
+document.head.appendChild(quickStyle);
+const quickTools=document.createElement("div");quickTools.id="hsbQuickTools";
+quickTools.innerHTML='<div id="hsbQuickToolsMenu"><button class="hsb-quick-tool-option" type="button" data-quick="ai"><span class="hsb-quick-tool-icon">✦</span><span>AI Assistant</span></button><button class="hsb-quick-tool-option" type="button" data-quick="calculator"><span class="hsb-quick-tool-icon">＋</span><span>Calculator</span></button></div><button id="hsbQuickToolsToggle" type="button" aria-label="Open quick tools" aria-expanded="false">✦</button>';
+document.body.appendChild(quickTools);
+const calcBackdrop=document.createElement("div");calcBackdrop.id="hsbCalcBackdrop";
+calcBackdrop.innerHTML='<section id="hsbCalcPanel" role="dialog" aria-modal="true" aria-label="Calculator"><header id="hsbCalcHead"><span>Calculator</span><button id="hsbCalcClose" type="button" aria-label="Close calculator">×</button></header><div id="hsbCalcDisplay"><div id="hsbCalcExpression"></div><div id="hsbCalcResult">0</div></div><div id="hsbCalcKeys">'+[
+["AC","clear"],["⌫","operator"],["%","operator"],["÷","operator"],
+["7",""],["8",""],["9",""],["×","operator"],
+["4",""],["5",""],["6",""],["−","operator"],
+["1",""],["2",""],["3",""],["+","operator"],
+["±","operator"],["0",""],[".",""],["=","equal"]
+].map(([v,k])=>'<button type="button" class="hsb-calc-key '+k+'" data-calc="'+v+'">'+v+'</button>').join("")+'</div></section>';
+document.body.appendChild(calcBackdrop);
+const quickMenu=document.getElementById("hsbQuickToolsMenu"),quickToggle=document.getElementById("hsbQuickToolsToggle");
+function closeQuickMenu(){quickMenu.classList.remove("open");quickToggle.setAttribute("aria-expanded","false");}
+quickToggle.addEventListener("click",()=>{const open=!quickMenu.classList.contains("open");quickMenu.classList.toggle("open",open);quickToggle.setAttribute("aria-expanded",String(open));});
+let calcInput="",calcJustSolved=false;
+const calcExpression=document.getElementById("hsbCalcExpression"),calcResult=document.getElementById("hsbCalcResult");
+function renderCalc(){calcExpression.textContent=calcInput||" ";try{calcResult.textContent=calcInput?formatCalc(evaluateCalc(calcInput)):"0";}catch(e){calcResult.textContent=calcInput?"…":"0";}}
+function formatCalc(n){if(!Number.isFinite(n))throw Error("Invalid");return String(Number(n.toPrecision(12)));}
+function evaluateCalc(source){
+ const s=source.replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-").replace(/%/g,"/100");
+ let pos=0;
+ function expression(){let v=term();while(s[pos]==="+"||s[pos]==="-"){const op=s[pos++],b=term();v=op==="+"?v+b:v-b;}return v;}
+ function term(){let v=factor();while(s[pos]==="*"||s[pos]==="/"){const op=s[pos++],b=factor();if(op==="/"&&b===0)throw Error("Division by zero");v=op==="*"?v*b:v/b;}return v;}
+ function factor(){if(s[pos]==="+"){pos++;return factor();}if(s[pos]==="-"){pos++;return -factor();}if(s[pos]==="("){pos++;const v=expression();if(s[pos++]!==")")throw Error("Bracket");return v;}const start=pos;while(/[0-9.]/.test(s[pos]||"")&&pos<s.length)pos++;if(start===pos)throw Error("Number");const v=Number(s.slice(start,pos));if(!Number.isFinite(v))throw Error("Number");return v;}
+ const value=expression();if(pos!==s.length||!Number.isFinite(value))throw Error("Expression");return value;
+}
+function openCalculator(){closeQuickMenu();calcBackdrop.classList.add("open");calcInput="";calcJustSolved=false;renderCalc();}
+function closeCalculator(){calcBackdrop.classList.remove("open");}
+document.getElementById("hsbCalcClose").addEventListener("click",closeCalculator);
+calcBackdrop.addEventListener("click",e=>{if(e.target===calcBackdrop)closeCalculator();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape")closeCalculator();});
+document.getElementById("hsbCalcKeys").addEventListener("click",e=>{
+ const btn=e.target.closest("[data-calc]");if(!btn)return;const key=btn.dataset.calc;
+ if(key==="AC"){calcInput="";calcJustSolved=false;renderCalc();return;}
+ if(key==="⌫"){calcInput=calcInput.slice(0,-1);calcJustSolved=false;renderCalc();return;}
+ if(key==="="){try{const result=formatCalc(evaluateCalc(calcInput));calcExpression.textContent=calcInput+" =";calcResult.textContent=result;calcInput=result;calcJustSolved=true;}catch(e){calcResult.textContent="Check expression";}return;}
+ if(key==="±"){if(calcInput)calcInput=calcInput.startsWith("-")?calcInput.slice(1):"-("+calcInput+")";calcJustSolved=false;renderCalc();return;}
+ if(key==="%"){calcInput+="%";calcJustSolved=false;renderCalc();return;}
+ if(calcJustSolved&&/[0-9.]/.test(key))calcInput="";
+ calcJustSolved=false;calcInput+=key;renderCalc();
+});
+quickTools.addEventListener("click",e=>{
+ const option=e.target.closest("[data-quick]");if(!option)return;const choice=option.dataset.quick;closeQuickMenu();
+ if(choice==="ai"){navigate("index.html?view=ai",true);}
+ if(choice==="calculator")openCalculator();
+});
+
 const host=document.createElement("div");host.id="adminFrameHost";
 const frame=document.createElement("iframe");frame.id="adminContentFrame";frame.title="HSB Management workspace";host.appendChild(frame);main.replaceChildren(host);
 function clean(input){const u=new URL(input,location.href);u.searchParams.delete("embedded");return u.pathname+u.search+u.hash;}

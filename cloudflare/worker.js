@@ -51,7 +51,7 @@ function fsNum(v) { return {doubleValue:Number(v || 0)}; }
 function fsMap(obj) { return {mapValue:{fields:Object.fromEntries(Object.entries(obj).map(([k,v]) => [k,typeof v === "number" ? fsNum(v) : typeof v === "boolean" ? {booleanValue:v} : fsString(v)]))}}; }
 function fsFields(obj) { return Object.fromEntries(Object.entries(obj).map(([k,v]) => [k,typeof v === "number" ? fsNum(v) : typeof v === "boolean" ? {booleanValue:v} : fsString(v)])); }
 
-async function getServiceToken(env) {
+function encodeValue(v){if(v===null||v===undefined)return {nullValue:null};if(typeof v==="string")return {stringValue:v};if(typeof v==="boolean")return {booleanValue:v};if(typeof v==="number")return Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v};if(Array.isArray(v))return {arrayValue:{values:v.map(encodeValue)}};if(typeof v==="object")return {mapValue:{fields:encodeFields(v)}};return {stringValue:String(v)};}\nfunction encodeFields(obj){return Object.fromEntries(Object.entries(obj).map(([k,v])=>[k,encodeValue(v)]));}\nasync function writeAuditLog(event,token){const fields={...event,createdAt:new Date().toISOString()};const r=await fetch(API+"/auditLogs",{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({fields:encodeFields(fields)})});if(!r.ok)throw new Error("Could not save activity history");}\nasync function getServiceToken(env) {
   const sa = JSON.parse(env.FIREBASE_SERVICE_ACCOUNT_JSON);
   const now = Math.floor(Date.now()/1000);
   const header = b64url(JSON.stringify({alg:"RS256",typ:"JWT"}));
@@ -144,7 +144,7 @@ async function handle(request, env) {
   const cors=ALLOWED_ORIGINS.has(origin)?origin:"";
   const url=new URL(request.url);
   if(url.pathname==="/health" && request.method==="GET") return json({ok:true,service:"hsb-steadfast-api"},200,cors);
-  if(!["/accounts","/book","/status","/admin/workspace","/admin/courier-accounts","/admin/book","/admin/ai-chat"].includes(url.pathname)) return json({error:"Not found"},404,cors);
+  if(!["/accounts","/book","/status","/admin/workspace","/admin/courier-accounts","/admin/book","/admin/ai-chat","/admin/staff-management"].includes(url.pathname)) return json({error:"Not found"},404,cors);
   const auth=request.headers.get("Authorization")||"";
   if(!auth.startsWith("Bearer ")) return json({error:"Please sign in again"},401,cors);
   let claims;
@@ -199,6 +199,54 @@ async function handle(request, env) {
       const answer=(result.candidates||[]).flatMap(c=>c.content?.parts||[]).map(p=>p.text||"").join("\n").trim();
       if(!answer)return json({error:"Gemini returned an empty answer. Please try again."},502,cors);
       return json({answer,source:"HSB Management live Firestore data",model:result._hsbModel,ordersIncluded:dataset.orders.length,truncated:dataset.truncated},200,cors);
+    }
+
+    if(url.pathname==="/admin/staff-management") {
+      if(claims.sub!=="5RIWtGLhz1ayeR2Fpgyx28XnVIA3" || user.role!=="boss" || user.active!==true) return json({error:"Boss access required"},403,cors);
+      const collectionUrl=API+"/staffRoles";
+      const auditUrl=API+"/auditLogs";
+      if(request.method==="GET"){
+        const [roles,activity]=await Promise.all([firestoreList("staffRoles",token),firestoreList("auditLogs",token)]);
+        return json({roles:roles.sort((a,b)=>String(a.name||"").localeCompare(String(b.name||""))),activity:activity.sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||""))).slice(0,200)},200,cors);
+      }
+      if(request.method==="POST"){
+        const body=await request.json(),action=String(body.action||"");
+        if(action==="saveRole"){
+          const id=String(body.id||"").trim(),name=String(body.name||"").trim().replace(/\\s+/g," ").slice(0,50),permissions=Array.isArray(body.permissions)?[...new Set(body.permissions.map(x=>String(x).slice(0,80)))]:[];
+          if(!name||!permissions.length)return json({error:"Role name and at least one permission are required"},400,cors);
+          const roles=await firestoreList("staffRoles",token);
+          if(roles.some(r=>r.name.toLowerCase()===name.toLowerCase()&&r.id!==id))return json({error:"A role with this name already exists"},409,cors);
+          const roleId=id||("role_"+crypto.randomUUID().replace(/-/g,"").slice(0,20));
+          const fields={name,permissions,updatedAt:new Date().toISOString(),updatedBy:claims.sub};
+          if(!id){fields.createdAt=new Date().toISOString();fields.createdBy=claims.sub;}
+          const target=new URL(collectionUrl+"/"+encodeURIComponent(roleId));for(const key of Object.keys(fields))target.searchParams.append("updateMask.fieldPaths",key);
+          const r=await fetch(target,{method:"PATCH",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({fields:encodeFields(fields)})});
+          const d=await r.json();if(!r.ok)throw new Error(d.error?.message||"Could not save role");
+          if(id){
+            const staff=await firestoreList("users",token);
+            for(const member of staff.filter(m=>m.role===id)){
+              const u=new URL(API+"/users/"+encodeURIComponent(member.id));u.searchParams.append("updateMask.fieldPaths","permissions");u.searchParams.append("updateMask.fieldPaths","roleName");
+              await fetch(u,{method:"PATCH",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({fields:encodeFields({permissions,roleName:name})})});
+            }
+          }
+          await writeAuditLog({action:id?"role.updated":"role.created",targetId:roleId,targetName:name,details:id?"Role and assigned staff permissions updated":"New staff role created",actor:claims.sub},token);
+          return json({success:true,role:{id:roleId,...fields}},200,cors);
+        }
+        if(action==="deleteRole"){
+          const id=String(body.id||"").trim();if(!id||id.includes("/"))return json({error:"Valid role is required"},400,cors);
+          const staff=await firestoreList("users",token);if(staff.some(m=>m.role===id))return json({error:"This role is assigned to staff. Reassign those staff members before deleting it."},409,cors);
+          const old=await firestoreGet("staffRoles/"+id,token);if(!old)return json({error:"Role not found"},404,cors);
+          const r=await fetch(collectionUrl+"/"+encodeURIComponent(id),{method:"DELETE",headers:{authorization:"Bearer "+token}});
+          if(!r.ok)throw new Error("Could not delete role");
+          await writeAuditLog({action:"role.deleted",targetId:id,targetName:decodeDoc(old).name||id,details:"Staff role deleted",actor:claims.sub},token);
+          return json({success:true},200,cors);
+        }
+        if(action==="log"){
+          const event={action:String(body.event||"staff.updated").slice(0,80),targetId:String(body.targetId||"").slice(0,120),targetName:String(body.targetName||"").slice(0,120),details:String(body.details||"").slice(0,300),actor:claims.sub};
+          await writeAuditLog(event,token);return json({success:true},200,cors);
+        }
+      }
+      return json({error:"Method not allowed"},405,cors);
     }
     if(url.pathname==="/admin/workspace" && request.method==="GET") {
       if(claims.sub!=="5RIWtGLhz1ayeR2Fpgyx28XnVIA3" || user.role!=="boss" || user.active!==true) return json({error:"Boss access required"},403,cors);

@@ -35,7 +35,7 @@ quickStyle.textContent=`
 .hsb-quick-tool-option{border:0;background:#f7f7fc;border-radius:11px;padding:13px 14px;text-align:left;font:700 14px inherit;color:#25304a;cursor:pointer;display:flex;align-items:center;gap:11px}
 .hsb-quick-tool-option:hover{background:#efedff;color:#594bdc}
 .hsb-quick-tool-icon{width:31px;height:31px;border-radius:9px;background:#e9e6ff;color:#5e50df;display:grid;place-items:center;font-size:17px}
-#hsbCalcBackdrop{position:fixed;inset:0;z-index:10060;background:#11182766;display:none;align-items:center;justify-content:center;padding:16px}
+#hsbAiBackdrop{position:fixed;inset:0;z-index:10055;background:#11182777;display:none;align-items:center;justify-content:center;padding:16px}#hsbAiBackdrop.open{display:flex}#hsbAiPanel{width:min(1100px,100%);height:min(850px,92vh);background:#fff;border-radius:18px;overflow:hidden;box-shadow:0 25px 70px #10182744;display:flex;flex-direction:column}#hsbAiHead{height:52px;flex:none;display:flex;align-items:center;justify-content:space-between;padding:0 16px;border-bottom:1px solid #edf0f5;font-weight:800;color:#172235}#hsbAiClose{border:0;background:#f0f1f6;border-radius:9px;width:34px;height:34px;font-size:20px;cursor:pointer;color:#445}#hsbAiFrame{border:0;width:100%;height:100%;flex:1;min-height:0}#hsbCalcBackdrop{position:fixed;inset:0;z-index:10060;background:#11182766;display:none;align-items:center;justify-content:center;padding:16px}
 #hsbCalcBackdrop.open{display:flex}
 #hsbCalcPanel{width:min(370px,100%);background:#fff;border-radius:20px;padding:18px;box-shadow:0 25px 70px #10182744}
 #hsbCalcHead{display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;color:#172235;font-weight:800;font-size:16px}
@@ -55,6 +55,7 @@ document.head.appendChild(quickStyle);
 const quickTools=document.createElement("div");quickTools.id="hsbQuickTools";
 quickTools.innerHTML='<div id="hsbQuickToolsMenu"><button class="hsb-quick-tool-option" type="button" data-quick="ai"><span class="hsb-quick-tool-icon">✦</span><span>AI Assistant</span></button><button class="hsb-quick-tool-option" type="button" data-quick="calculator"><span class="hsb-quick-tool-icon">＋</span><span>Calculator</span></button></div><button id="hsbQuickToolsToggle" type="button" aria-label="Open quick tools" aria-expanded="false">✦</button>';
 document.body.appendChild(quickTools);
+const aiBackdrop=document.createElement("div");aiBackdrop.id="hsbAiBackdrop";aiBackdrop.innerHTML='<section id="hsbAiPanel" role="dialog" aria-modal="true" aria-label="AI Assistant"><header id="hsbAiHead"><span>HSB AI Assistant</span><button id="hsbAiClose" type="button" aria-label="Close AI Assistant">×</button></header><iframe id="hsbAiFrame" title="HSB AI Assistant"></iframe></section>';document.body.appendChild(aiBackdrop);const aiFrame=document.getElementById("hsbAiFrame");function openAiPopup(){closeQuickMenu();aiBackdrop.classList.add("open");if(!aiFrame.src)aiFrame.src=new URL("index.html?view=ai&embedded=1",location.href).href;}function closeAiPopup(){aiBackdrop.classList.remove("open");}document.getElementById("hsbAiClose").addEventListener("click",closeAiPopup);aiBackdrop.addEventListener("click",e=>{if(e.target===aiBackdrop)closeAiPopup();});
 const calcBackdrop=document.createElement("div");calcBackdrop.id="hsbCalcBackdrop";
 calcBackdrop.innerHTML='<section id="hsbCalcPanel" role="dialog" aria-modal="true" aria-label="Calculator"><header id="hsbCalcHead"><span>Calculator</span><button id="hsbCalcClose" type="button" aria-label="Close calculator">×</button></header><div id="hsbCalcDisplay"><div id="hsbCalcExpression"></div><div id="hsbCalcResult">0</div></div><div id="hsbCalcKeys">'+[
 ["AC","clear"],["⌫","operator"],["%","operator"],["÷","operator"],
@@ -83,7 +84,7 @@ function openCalculator(){closeQuickMenu();calcBackdrop.classList.add("open");ca
 function closeCalculator(){calcBackdrop.classList.remove("open");}
 document.getElementById("hsbCalcClose").addEventListener("click",closeCalculator);
 calcBackdrop.addEventListener("click",e=>{if(e.target===calcBackdrop)closeCalculator();});
-document.addEventListener("keydown",e=>{if(e.key==="Escape")closeCalculator();});
+document.addEventListener("keydown",e=>{if(e.key==="Escape"){closeCalculator();closeAiPopup();}});
 document.getElementById("hsbCalcKeys").addEventListener("click",e=>{
  const btn=e.target.closest("[data-calc]");if(!btn)return;const key=btn.dataset.calc;
  if(key==="AC"){calcInput="";calcJustSolved=false;renderCalc();return;}
@@ -96,7 +97,7 @@ document.getElementById("hsbCalcKeys").addEventListener("click",e=>{
 });
 quickTools.addEventListener("click",e=>{
  const option=e.target.closest("[data-quick]");if(!option)return;const choice=option.dataset.quick;closeQuickMenu();
- if(choice==="ai"){navigate("index.html?view=ai",true);}
+ if(choice==="ai")openAiPopup();
  if(choice==="calculator")openCalculator();
 });
 

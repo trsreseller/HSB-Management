@@ -117,7 +117,8 @@ function showPage(page) {
   document.querySelectorAll("[data-page]").forEach(el => el.classList.toggle("active",el.dataset.page === page));
   $("pageCrumb").textContent = page==="productForm"?"Add Product":page==="orderDetail"?"Order Details":page.charAt(0).toUpperCase()+page.slice(1);
   $("sidebar").classList.remove("open");
-  if(page==="ai") initAiAssistant();\n  if(page==="products") renderProducts();
+  if(page==="ai") initAiAssistant();
+  if(page==="products") renderProducts();
   if(page==="orders") renderOrders();
   if(page==="users") loadStaff();
   if(page==="couriers") loadCourierAccounts();

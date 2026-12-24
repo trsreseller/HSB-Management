@@ -29,6 +29,17 @@ document.addEventListener("click",event=>{
 },true);
 
 const BOSS_WORKSPACE_API="https://hsb-steadfast-api.homestylebd37.workers.dev/admin/workspace";
+const STAFF_MANAGEMENT_API="https://hsb-steadfast-api.homestylebd37.workers.dev/admin/staff-management";
+let staffRoleRecords=[],userActivityRecords=[];
+async function staffManagementRequest(body=null){
+ const user=auth.currentUser;if(!user)throw new Error("Boss login session is missing. Sign in again.");
+ const response=await fetch(STAFF_MANAGEMENT_API,{method:body?"POST":"GET",headers:{Authorization:"Bearer "+await user.getIdToken(),Accept:"application/json","Content-Type":"application/json"},body:body?JSON.stringify(body):undefined,cache:"no-store"});
+ let data={};try{data=await response.json()}catch{}
+ if(!response.ok)throw new Error(data.error||("Staff management request failed ("+response.status+")"));
+ return data;
+}
+async function logStaffActivity(event,targetId,targetName,details){try{await staffManagementRequest({action:"log",event,targetId,targetName,details});}catch(error){console.warn("Activity log could not be saved:",error);}}
+
 async function fetchBossWorkspace(){
  const user=auth.currentUser;
  if(!user)throw new Error("Boss login session is missing. Sign in again.");
@@ -622,7 +633,7 @@ document.addEventListener("click",async event=>{const button=event.target.closes
 /* User roles and permissions */
 function setPermissionChecks(values){document.querySelectorAll("#staffPermissions input[type=checkbox]").forEach(input=>input.checked=values.includes(input.value));}
 function selectedPermissions(){return [...document.querySelectorAll("#staffPermissions input[type=checkbox]:checked")].map(input=>input.value);}
-function addStaffRoleOption(name,select=true){const clean=String(name||"").trim().replace(/\\s+/g," ");if(!clean)return false;const selectEl=$("staffRole");if(!selectEl)return false;const exists=[...selectEl.options].find(option=>option.value.toLowerCase()===clean.toLowerCase());if(exists){if(select)selectEl.value=exists.value;return true;}const option=document.createElement("option");option.value=clean;option.textContent=clean;selectEl.add(option);if(select)selectEl.value=clean;return true;}
+function addStaffRoleOption(name,select=true,valueOverride=null){const clean=String(name||"").trim().replace(/\\s+/g," ");if(!clean)return false;const selectEl=$("staffRole");if(!selectEl)return false;const optionValue=String(valueOverride||clean);const exists=[...selectEl.options].find(option=>option.value.toLowerCase()===optionValue.toLowerCase()||option.textContent.toLowerCase()===clean.toLowerCase());if(exists){if(select)selectEl.value=exists.value;return true;}const option=document.createElement("option");option.value=optionValue;option.textContent=clean;selectEl.add(option);if(select)selectEl.value=clean;return true;}
 $("addStaffRoleBtn")?.addEventListener("click",()=>{const name=prompt("Enter your custom Staff Role Name:");if(name===null)return;const clean=name.trim().replace(/\\s+/g," ");if(!clean){toast("Please enter a role name.");return;}if([...$("staffRole").options].some(option=>option.value.toLowerCase()===clean.toLowerCase())){toast("This role already exists.");$("staffRole").value=[...$("staffRole").options].find(option=>option.value.toLowerCase()===clean.toLowerCase()).value;return;}addStaffRoleOption(clean);setPermissionChecks([]);toast("Custom staff role added. Select permissions and save the staff member.");});
 $("staffRole")?.addEventListener("change",()=>setPermissionChecks(rolePermissions[$("staffRole").value]||[]));
 function resetStaffForm(){$("staffForm").reset();$("staffUid").value="";renderStaffCourierAccess([]);$("staffEmail").disabled=false;$("staffPassword").required=true;$("passwordRequired").hidden=false;$("staffPasswordHint").textContent="Staff member will use this password to sign in. Share it securely.";$("staffFormTitle").textContent="Add staff member";$("saveStaffBtn").textContent="Create staff account";$("cancelStaffEdit").hidden=true;$("staffFormError").textContent="";setPermissionChecks(rolePermissions.moderator);}
@@ -638,6 +649,8 @@ async function loadStaff(){
   const data=await fetchBossWorkspace();
   staffMembers=Array.isArray(data.staff)?data.staff:[];staffMembers.forEach(member=>{if(member.role)addStaffRoleOption(member.role,false);});
   staffCourierAccounts=Array.isArray(data.courierAccounts)?data.courierAccounts:[];
+  try{const management=await staffManagementRequest();staffRoleRecords=Array.isArray(management.roles)?management.roles:[];userActivityRecords=Array.isArray(management.activity)?management.activity:[];staffRoleRecords.forEach(role=>{roleNames[role.id]=role.name;rolePermissions[role.id]=role.permissions||[];addStaffRoleOption(role.name,false,role.id);});renderStaffRoles();renderUserActivity();renderUserSummary();}catch(managementError){console.warn("Role/activity data:",managementError);}
+  renderUserSummary();
   staffCourierAccounts.sort((a,b)=>(a.provider||"").localeCompare(b.provider||"")||(a.accountName||"").localeCompare(b.accountName||""));
   renderStaff();renderStaffCourierAccess();
  }catch(error){
@@ -647,8 +660,76 @@ async function loadStaff(){
   const wrap=$("staffCourierAccess");if(wrap)wrap.innerHTML='<div class="empty-state compact">Could not load courier accounts: '+esc(error.message||"Unknown error")+'</div>';
  }
 }
-function renderStaff(){$("staffCountText").textContent=staffMembers.length+" staff member"+(staffMembers.length===1?"":"s");$("staffTable").innerHTML=staffMembers.length?staffMembers.map(member=>{const active=member.active===true,role=roleNames[member.role]||member.role||"Staff",perms=(member.permissions||[]).map(key=>permissionLabels[key]||key).join(", ")||"No permissions assigned";return '<tr><td><strong>'+esc(member.name||"Unnamed staff")+'</strong><small style="display:block;color:#9aa4b2;margin-top:4px">'+esc(member.email||"")+'</small></td><td>'+esc(role)+'</td><td><div class="staff-permission-text" title="'+esc(perms)+'">'+esc(perms)+'</div></td><td><span class="status-pill '+(active?"confirmed":"cancelled")+'">'+(active?"Active":"Inactive")+'</span></td><td><button class="row-actions" data-edit-staff="'+esc(member.id)+'">Edit</button> <button class="row-actions" data-toggle-staff="'+esc(member.id)+'">'+(active?"Disable":"Enable")+'</button> <button class="row-actions staff-remove-btn" data-remove-staff="'+esc(member.id)+'">Remove</button></td></tr>';}).join(""):'<tr><td colspan="5" class="table-empty">No staff accounts yet. Add your first moderator or staff member.</td></tr>';$("staffTable").querySelectorAll("[data-edit-staff]").forEach(button=>button.addEventListener("click",()=>editStaff(button.dataset.editStaff)));$("staffTable").querySelectorAll("[data-toggle-staff]").forEach(button=>button.addEventListener("click",()=>toggleStaff(button.dataset.toggleStaff)));
+function renderStaff(){renderUserSummary();const term=($("staffSearch")?.value||"").trim().toLowerCase(),statusFilter=$("staffStatusFilter")?.value||"all";const filteredStaff=staffMembers.filter(member=>{const active=member.active===true;return (!term||[member.name,member.email,roleNames[member.role]||member.role].join(" ").toLowerCase().includes(term))&&(statusFilter==="all"||(statusFilter==="active"&&active)||(statusFilter==="inactive"&&!active));});$("staffCountText").textContent=filteredStaff.length+" of "+staffMembers.length+" staff members";$("staffTable").innerHTML=staffMembers.length+" staff member"+(staffMembers.length===1?"":"s");$("staffTable").innerHTML=filteredStaff.length?filteredStaff.map(member=>{const active=member.active===true,role=roleNames[member.role]||member.role||"Staff",perms=(member.permissions||[]).map(key=>permissionLabels[key]||key).join(", ")||"No permissions assigned";return '<tr><td><strong>'+esc(member.name||"Unnamed staff")+'</strong><small style="display:block;color:#9aa4b2;margin-top:4px">'+esc(member.email||"")+'</small></td><td>'+esc(role)+'</td><td><div class="staff-permission-text" title="'+esc(perms)+'">'+esc(perms)+'</div></td><td><span class="status-pill '+(active?"confirmed":"cancelled")+'">'+(active?"Active":"Inactive")+'</span></td><td><button class="row-actions" data-edit-staff="'+esc(member.id)+'">Edit</button> <button class="row-actions" data-toggle-staff="'+esc(member.id)+'">'+(active?"Disable":"Enable")+'</button> <button class="row-actions staff-remove-btn" data-remove-staff="'+esc(member.id)+'">Remove</button></td></tr>';}).join(""):'<tr><td colspan="5" class="table-empty">No staff match these filters. Try changing your search or filters.</td></tr>';$("staffTable").querySelectorAll("[data-edit-staff]").forEach(button=>button.addEventListener("click",()=>editStaff(button.dataset.editStaff)));$("staffTable").querySelectorAll("[data-toggle-staff]").forEach(button=>button.addEventListener("click",()=>toggleStaff(button.dataset.toggleStaff)));
 $("staffTable").querySelectorAll("[data-remove-staff]").forEach(button=>button.addEventListener("click",()=>removeStaff(button.dataset.removeStaff)));}
+
+function renderUserSummary(){
+ const total=staffMembers.length,active=staffMembers.filter(m=>m.active===true).length;
+ if($("userTotalCount"))$("userTotalCount").textContent=String(total);
+ if($("userActiveCount"))$("userActiveCount").textContent=String(active);
+ if($("userInactiveCount"))$("userInactiveCount").textContent=String(total-active);
+ if($("userRoleCount"))$("userRoleCount").textContent=String(staffRoleRecords.length);
+}
+function renderStaffRoles(){
+ const body=$("staffRolesTable");if(!body)return;
+ $("userRoleCount").textContent=String(staffRoleRecords.length);
+ body.innerHTML=staffRoleRecords.length?staffRoleRecords.map(role=>{
+  const assigned=staffMembers.filter(m=>m.role===role.id).length;
+  const perms=(role.permissions||[]).map(p=>permissionLabels[p]||p).join(", ")||"No permissions";
+  return '<tr><td><strong>'+esc(role.name)+'</strong></td><td><div class="staff-permission-text">'+esc(perms)+'</div></td><td>'+assigned+'</td><td><button type="button" class="row-actions" data-edit-role="'+esc(role.id)+'">Edit</button> <button type="button" class="row-actions staff-remove-btn" data-delete-role="'+esc(role.id)+'"'+(assigned?' disabled title="Reassign staff before deleting"':'')+'>Delete</button></td></tr>';
+ }).join(""):'<tr><td colspan="4" class="table-empty">No custom roles yet. Create a role to reuse permissions across staff.</td></tr>';
+ body.querySelectorAll("[data-edit-role]").forEach(b=>b.addEventListener("click",()=>editStaffRole(b.dataset.editRole)));
+ body.querySelectorAll("[data-delete-role]").forEach(b=>b.addEventListener("click",()=>deleteStaffRole(b.dataset.deleteRole)));
+}
+function renderUserActivity(){
+ const body=$("userActivityTable");if(!body)return;
+ body.innerHTML=userActivityRecords.length?userActivityRecords.slice(0,200).map(item=>'<tr><td>'+esc(teamDate(item.createdAt,true))+'</td><td><strong>'+esc(String(item.action||"Activity").replace(/[._]/g," "))+'</strong></td><td>'+esc(item.targetName||item.targetId||"—")+'</td><td>'+esc(item.details||"—")+'</td></tr>').join(""):'<tr><td colspan="4" class="table-empty">No activity recorded yet. New role and staff changes will appear here.</td></tr>';
+}
+function setUserTab(tab){
+ document.querySelectorAll("[data-user-tab]").forEach(b=>b.classList.toggle("active",b.dataset.userTab===tab));
+ document.querySelectorAll(".user-tab-panel").forEach(p=>p.classList.toggle("active",p.id==="userTab"+tab.charAt(0).toUpperCase()+tab.slice(1)));
+ if(tab==="add"&&$("staffEditorMount")&&$("staffEditorPanel")&&$("staffEditorPanel").parentElement!==$("staffEditorMount"))$("staffEditorMount").appendChild($("staffEditorPanel"));
+ if(tab==="users")renderStaff();
+ if(tab==="roles")renderStaffRoles();
+ if(tab==="activity")renderUserActivity();
+}
+document.querySelectorAll("[data-user-tab]").forEach(b=>b.addEventListener("click",()=>setUserTab(b.dataset.userTab)));
+$("openAddStaff")?.addEventListener("click",()=>{resetStaffForm();setUserTab("add");});
+$("staffSearch")?.addEventListener("input",renderStaff);
+$("staffStatusFilter")?.addEventListener("change",renderStaff);
+function openStaffRoleEditor(role=null){
+ const panel=$("staffRoleEditor");if(!panel)return;
+ panel.hidden=false;$("staffRoleId").value=role?.id||"";$("staffRoleName").value=role?.name||"";
+ $("roleEditorTitle").textContent=role?"Edit role":"Create role";$("staffRoleError").textContent="";
+ document.querySelectorAll("#rolePermissionChecks input").forEach(i=>i.checked=(role?.permissions||[]).includes(i.value));
+ panel.scrollIntoView({behavior:"smooth",block:"nearest"});
+}
+function editStaffRole(id){const role=staffRoleRecords.find(r=>r.id===id);if(role)openStaffRoleEditor(role);}
+function resetStaffRoleEditor(){$("staffRoleEditor").hidden=true;$("staffRoleForm").reset();$("staffRoleId").value="";}
+$("newStaffRole")?.addEventListener("click",()=>openStaffRoleEditor());
+$("cancelStaffRole")?.addEventListener("click",resetStaffRoleEditor);
+$("roleSelectAll")?.addEventListener("click",()=>document.querySelectorAll("#rolePermissionChecks input").forEach(i=>i.checked=true));
+$("roleClearAll")?.addEventListener("click",()=>document.querySelectorAll("#rolePermissionChecks input").forEach(i=>i.checked=false));
+$("staffRoleForm")?.addEventListener("submit",async e=>{
+ e.preventDefault();const id=$("staffRoleId").value,name=$("staffRoleName").value.trim(),permissions=[...document.querySelectorAll("#rolePermissionChecks input:checked")].map(i=>i.value);
+ if(!name||!permissions.length){$("staffRoleError").textContent="Enter a role name and select at least one permission.";return;}
+ const btn=$("saveStaffRole");btn.disabled=true;btn.textContent="Saving…";
+ try{const data=await staffManagementRequest({action:"saveRole",id,name,permissions});const index=staffRoleRecords.findIndex(r=>r.id===data.role.id);if(index>=0)staffRoleRecords[index]=data.role;else staffRoleRecords.push(data.role);roleNames[data.role.id]=data.role.name;rolePermissions[data.role.id]=permissions;addStaffRoleOption(data.role.name,false,data.role.id);if(id){staffMembers.forEach(m=>{if(m.role===id)m.permissions=permissions;});toast("Role updated. Assigned staff permissions have also been updated.");}else toast("New staff role created.");resetStaffRoleEditor();renderStaffRoles();renderStaff();await refreshUserManagementData();}
+ catch(error){$("staffRoleError").textContent=error.message||"Could not save role.";}finally{btn.disabled=false;btn.textContent="Save Role";}
+});
+async function deleteStaffRole(id){
+ const role=staffRoleRecords.find(r=>r.id===id);if(!role)return;
+ if(staffMembers.some(m=>m.role===id)){toast("Reassign staff using this role before deleting it.");return;}
+ if(!confirm("Delete the role '"+role.name+"'? This cannot be undone."))return;
+ try{await staffManagementRequest({action:"deleteRole",id});staffRoleRecords=staffRoleRecords.filter(r=>r.id!==id);renderStaffRoles();await refreshUserManagementData();toast("Role deleted.");}catch(error){toast(error.message||"Could not delete role.");}
+}
+async function refreshUserManagementData(){
+ const data=await staffManagementRequest();staffRoleRecords=data.roles||[];userActivityRecords=data.activity||[];
+ staffRoleRecords.forEach(r=>{roleNames[r.id]=r.name;rolePermissions[r.id]=r.permissions||[];addStaffRoleOption(r.name,false,r.id);});
+ renderStaffRoles();renderUserActivity();renderUserSummary();
+}
+$("refreshUserActivity")?.addEventListener("click",async()=>{try{await refreshUserManagementData();toast("Activity refreshed.");}catch(e){toast(e.message);}});
+
 async function removeStaff(uid){
  const member=staffMembers.find(item=>item.id===uid);if(!member)return;
  const confirmed=confirm("Remove "+(member.name||member.email)+" from HSB Management? Their Firestore staff profile and workspace access will be removed. The Firebase Authentication login record itself cannot be deleted from this page.");
@@ -656,6 +737,7 @@ async function removeStaff(uid){
  try{
   await deleteDoc(doc(db,"users",uid));
   staffMembers=staffMembers.filter(item=>item.id!==uid);
+  await logStaffActivity("staff.removed",uid,member.name||member.email,"Staff profile removed; Firebase Auth login remains.");
   renderStaff();
   toast("Staff profile removed. Firebase Auth account still exists; full account deletion requires a secure Admin SDK function.");
  }catch(error){
@@ -663,9 +745,9 @@ async function removeStaff(uid){
   toast("Could not remove staff. Check Firestore Rules.");
  }
 }
-async function toggleStaff(uid){const member=staffMembers.find(item=>item.id===uid);if(!member)return;const next=member.active!==true;if(!confirm((next?"Enable":"Disable")+" access for "+(member.name||member.email)+"?"))return;try{await updateDoc(doc(db,"users",uid),{active:next,updatedAt:serverTimestamp()});member.active=next;renderStaff();toast(next?"Staff access enabled.":"Staff access disabled.");}catch(error){console.error(error);toast("Could not update staff access. Check Firestore Rules.");}}
+async function toggleStaff(uid){const member=staffMembers.find(item=>item.id===uid);if(!member)return;const next=member.active!==true;if(!confirm((next?"Enable":"Disable")+" access for "+(member.name||member.email)+"?"))return;try{await updateDoc(doc(db,"users",uid),{active:next,updatedAt:serverTimestamp()});member.active=next;await logStaffActivity(next?"staff.enabled":"staff.disabled",uid,member.name||member.email,next?"Staff account enabled":"Staff account disabled");renderStaff();toast(next?"Staff access enabled.":"Staff access disabled.");}catch(error){console.error(error);toast("Could not update staff access. Check Firestore Rules.");}}
 $("refreshStaff")?.addEventListener("click",loadStaff);
-$("staffForm")?.addEventListener("submit",async event=>{event.preventDefault();$("staffFormError").textContent="";const uid=$("staffUid").value,name=$("staffName").value.trim(),email=$("staffEmail").value.trim().toLowerCase(),password=$("staffPassword").value,role=$("staffRole").value,permissions=selectedPermissions(),courierAccountIds=selectedStaffCourierIds();if(!name||!email||!role||permissions.length===0){$("staffFormError").textContent="Enter the name, email, role and at least one permission.";return;}if(!uid&&password.length<6){$("staffFormError").textContent="Password must contain at least 6 characters.";return;}const button=$("saveStaffBtn");button.disabled=true;button.textContent=uid?"Saving…":"Creating account…";try{if(uid){await updateDoc(doc(db,"users",uid),{name,role,permissions,courierAccountIds,updatedAt:serverTimestamp()});toast("Staff permissions updated.");resetStaffForm();await loadStaff();}else{const staffApp=getApps().some(item=>item.name==="hsb-staff-provisioning")?getApp("hsb-staff-provisioning"):initializeApp(firebaseConfig,"hsb-staff-provisioning");const staffAuth=getAuth(staffApp);const credential=await createUserWithEmailAndPassword(staffAuth,email,password);try{await setDoc(doc(db,"users",credential.user.uid),{name,email,role,permissions,courierAccountIds,active:true,createdAt:serverTimestamp(),createdBy:auth.currentUser?.uid||""});}finally{await signOut(staffAuth);}toast("Staff account created successfully.");resetStaffForm();await loadStaff();}}catch(error){console.error("Staff save:",error);const message=error.code==="auth/email-already-in-use"?"This email already has a Firebase login account.":error.code==="auth/weak-password"?"Password is too weak. Use at least 6 characters.":error.code==="permission-denied"?"Firestore blocked this action. Boss access to create/update users must be allowed in Firestore Rules.":(error.message||"Could not save staff member.");$("staffFormError").textContent=message;}finally{button.disabled=false;if(!$("staffUid").value)button.textContent="Create staff account";else button.textContent="Save changes";}});
+$("staffForm")?.addEventListener("submit",async event=>{setUserTab("add");event.preventDefault();$("staffFormError").textContent="";const uid=$("staffUid").value,name=$("staffName").value.trim(),email=$("staffEmail").value.trim().toLowerCase(),password=$("staffPassword").value,role=$("staffRole").value,permissions=selectedPermissions(),courierAccountIds=selectedStaffCourierIds();if(!name||!email||!role||permissions.length===0){$("staffFormError").textContent="Enter the name, email, role and at least one permission.";return;}if(!uid&&password.length<6){$("staffFormError").textContent="Password must contain at least 6 characters.";return;}const button=$("saveStaffBtn");button.disabled=true;button.textContent=uid?"Saving…":"Creating account…";try{if(uid){await updateDoc(doc(db,"users",uid),{name,role,permissions,courierAccountIds,updatedAt:serverTimestamp()});toast("Staff permissions updated.");await logStaffActivity("staff.updated",uid,name,"Staff profile and permissions updated; role "+role);resetStaffForm();await loadStaff();}else{const staffApp=getApps().some(item=>item.name==="hsb-staff-provisioning")?getApp("hsb-staff-provisioning"):initializeApp(firebaseConfig,"hsb-staff-provisioning");const staffAuth=getAuth(staffApp);const credential=await createUserWithEmailAndPassword(staffAuth,email,password);try{await setDoc(doc(db,"users",credential.user.uid),{name,email,role,permissions,courierAccountIds,active:true,createdAt:serverTimestamp(),createdBy:auth.currentUser?.uid||""});}finally{await signOut(staffAuth);}toast("Staff account created successfully.");await logStaffActivity("staff.created",credential.user.uid,name,"Staff account created with role "+role);resetStaffForm();await loadStaff();}}catch(error){console.error("Staff save:",error);const message=error.code==="auth/email-already-in-use"?"This email already has a Firebase login account.":error.code==="auth/weak-password"?"Password is too weak. Use at least 6 characters.":error.code==="permission-denied"?"Firestore blocked this action. Boss access to create/update users must be allowed in Firestore Rules.":(error.message||"Could not save staff member.");$("staffFormError").textContent=message;}finally{button.disabled=false;if(!$("staffUid").value)button.textContent="Create staff account";else button.textContent="Save changes";}});
 
 
 

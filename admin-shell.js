@@ -95,6 +95,18 @@ document.getElementById("hsbCalcKeys").addEventListener("click",e=>{
  if(calcJustSolved&&/[0-9.]/.test(key))calcInput="";
  calcJustSolved=false;calcInput+=key;renderCalc();
 });
+document.addEventListener("keydown",e=>{
+ if(!calcBackdrop.classList.contains("open"))return;
+ const target=e.target;
+ if(target&&(target.isContentEditable||/^(INPUT|TEXTAREA|SELECT)$/.test(target.tagName)))return;
+ let key=e.key;
+ if(/^[0-9.]$/.test(key)||key==="("||key===")") {if(calcJustSolved&&/[0-9.]/.test(key))calcInput="";calcJustSolved=false;calcInput+=key;renderCalc();e.preventDefault();return;}
+ const operators={"+":"+", "-":"−", "*":"×", "/":"÷", "%":"%", "x":"×", "X":"×"};
+ if(operators[key]){calcJustSolved=false;calcInput+=operators[key];renderCalc();e.preventDefault();return;}
+ if(key==="Enter"||key==="="){try{const result=formatCalc(evaluateCalc(calcInput));calcExpression.textContent=calcInput+" =";calcResult.textContent=result;calcInput=result;calcJustSolved=true;}catch(err){calcResult.textContent="Check expression";}e.preventDefault();return;}
+ if(key==="Backspace"){calcInput=calcInput.slice(0,-1);calcJustSolved=false;renderCalc();e.preventDefault();return;}
+ if(key==="Delete"){calcInput="";calcJustSolved=false;renderCalc();e.preventDefault();return;}
+});
 quickTools.addEventListener("click",e=>{
  const option=e.target.closest("[data-quick]");if(!option)return;const choice=option.dataset.quick;closeQuickMenu();
  if(choice==="ai")openAiPopup();

@@ -9,7 +9,7 @@ function start(){
  const host=document.createElement("div");host.id="staffFrameHost";
  const frame=document.createElement("iframe");frame.id="staffContentFrame";frame.title="HSB Staff workspace";host.append(frame);
  [...app.children].forEach(child=>{if(child!==aside)child.remove();});app.append(host);
- function clean(input){const u=new URL(input,location.href);u.searchParams.delete("embedded");return u.pathname+u.search+u.hash;}
+ function clean(input){const u=new URL(input,location.href);u.searchParams.delete("embedded");u.searchParams.delete("aiui");return u.pathname+u.search+u.hash;}
  function active(input){
   const u=new URL(input,location.href),page=u.pathname.split("/").pop(),key=page==="order-entry.html"?"order-entry":page==="my-orders.html"||page==="order-view.html"?"my-orders":u.searchParams.get("view")||"dashboard";
   document.querySelectorAll(".staff-shared-sidebar [data-staff-page],.staff-shared-mobile-nav [data-staff-page]").forEach(el=>el.classList.toggle("active",el.dataset.staffPage===key));

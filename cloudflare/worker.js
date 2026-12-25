@@ -438,7 +438,7 @@ async function handle(request, env) {
         if(!r.ok||response.status===400||response.status===401||response.status===422||!response.consignment?.consignment_id) throw new Error(response.message||"Steadfast rejected the booking");
         const c=response.consignment;
         const saved={...booking,status:"booked",consignmentId:String(c.consignment_id),trackingCode:String(c.tracking_code||""),invoice:String(c.invoice||payload.invoice),courierStatus:String(c.status||"in_review"),bookedAt:new Date().toISOString()};
-        await firestorePatch("orders/"+orderId,saved,token);
+        await firestorePatchFields("orders/"+orderId,{courierBooking:saved,status:order.manualCancelled===true?"cancelled":saved.courierStatus},token);
         return json({success:true,booking:saved},200,cors);
       }catch(error){
         const failed={...booking,status:"failed",error:String(error.message||"Courier request failed").slice(0,180),failedAt:new Date().toISOString()};
@@ -520,7 +520,7 @@ async function handle(request, env) {
     }
     const c=courierResponse.consignment;
     const saved={...booking,status:"booked",consignmentId:String(c.consignment_id),trackingCode:String(c.tracking_code||""),invoice:String(c.invoice||payload.invoice),courierStatus:String(c.status||"in_review"),bookedAt:new Date().toISOString()};
-    await firestorePatch("orders/"+orderId,saved,token);
+    await firestorePatchFields("orders/"+orderId,{courierBooking:saved,status:order.manualCancelled===true?"cancelled":saved.courierStatus},token);
     return json({success:true,booking:saved},200,cors);
   } catch(e) {
     console.error("Courier API error",e);

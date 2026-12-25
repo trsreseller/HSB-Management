@@ -225,7 +225,7 @@ const modules=[
 ];
 const roleNames={moderator:"Moderator",order_manager:"Order Manager",product_manager:"Product Manager",support_staff:"Support Staff",custom_staff:"Custom Staff"};
 function allowed(m,permissions){return m.always||m.perms?.some(p=>permissions.includes(p));}
-function showPage(id){if(id==="order-entry"||id==="my-orders"){const path=id==="order-entry"?"order-entry.html":"my-orders.html";if(window.self!==window.top){window.parent.postMessage({type:"HSB_STAFF_NAVIGATE",path},"*");}else{location.href=path;}return;}const m=modules.find(x=>x.id===id)||modules[0];document.querySelectorAll(".staff-page").forEach(x=>x.classList.remove("active"));$(m.page).classList.add("active");$("staffCrumb").textContent=m.label;document.querySelectorAll("[data-staff-page]").forEach(x=>x.classList.toggle("active",x.dataset.staffPage===id));if(window.self!==window.top){window.parent.postMessage({type:"HSB_STAFF_VIEW",view:id},"*");}window.scrollTo({top:0,behavior:"smooth"});}
+function showPage(id){if(id==="order-entry"||id==="my-orders"){const path=id==="order-entry"?"/order-entry/":"/my-orders/";if(window.self!==window.top){window.parent.postMessage({type:"HSB_STAFF_NAVIGATE",path},"*");}else{location.href=path;}return;}const m=modules.find(x=>x.id===id)||modules[0];document.querySelectorAll(".staff-page").forEach(x=>x.classList.remove("active"));$(m.page).classList.add("active");$("staffCrumb").textContent=m.label;document.querySelectorAll("[data-staff-page]").forEach(x=>x.classList.toggle("active",x.dataset.staffPage===id));if(window.self!==window.top){window.parent.postMessage({type:"HSB_STAFF_VIEW",view:id},"*");}window.scrollTo({top:0,behavior:"smooth"});}
 window.__HSB_STAFF_SHOW_PAGE=showPage;
 function safeText(v){return String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function money(v){return "৳"+Number(v||0).toLocaleString("en-BD",{maximumFractionDigits:2});}
@@ -245,8 +245,8 @@ function render(p,user){
  document.addEventListener("click",e=>{const b=e.target.closest("[data-staff-page],[data-open-staff]");if(!b)return;const id=b.dataset.staffPage||b.dataset.openStaff;if(available.some(m=>m.id===id))showPage(id);});
 }
 
-$("staffLogout").addEventListener("click",()=>signOut(auth).then(()=>location.replace("login.html")));
-onAuthStateChanged(auth,async user=>{if(!user){location.replace("login.html");return;}try{const snap=await getDoc(doc(db,"users",user.uid));if(!snap.exists()||snap.data().active!==true||snap.data().role==="boss"){await signOut(auth);location.replace("login.html?error=no-access");return;}render(snap.data(),user);}catch(e){console.error(e);$("staffActivity").textContent="Unable to verify your staff profile. Please contact the Boss.";}}); 
+$("staffLogout").addEventListener("click",()=>signOut(auth).then(()=>location.replace("/login/")));
+onAuthStateChanged(auth,async user=>{if(!user){location.replace("/login/");return;}try{const snap=await getDoc(doc(db,"users",user.uid));if(!snap.exists()||snap.data().active!==true||snap.data().role==="boss"){await signOut(auth);location.replace("/login/?error=no-access");return;}render(snap.data(),user);}catch(e){console.error(e);$("staffActivity").textContent="Unable to verify your staff profile. Please contact the Boss.";}}); 
 </script>
 <script type="module" src="staff-sidebar.js?v=20261225-01"></script>
 <script src="staff-shell.js?v=20261225-01"></script>

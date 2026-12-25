@@ -514,7 +514,7 @@ function renderOrders(){
  const summaryEl=$("orderFilterSummary");if(summaryEl)summaryEl.textContent="Showing "+filtered.length+" of "+orders.length+" orders"+(staffId?" · Staff: "+(staffMembers.find(m=>m.id===staffId)?.name||"Selected"):"")+(categoryId?" · Category: "+(categories.find(c=>c.id===categoryId)?.name||"Selected"):"")+(from?" · From: "+from:"")+(to?" · To: "+to:"");
  const tableEl=$("ordersTable");if(!tableEl)return;
  tableEl.innerHTML=filtered.length?filtered.map(o=>{
-  const c=o.customer||{},name=o.customerName||c.name||o.name||"Customer",phone=o.customerPhone||c.phone||o.phone||"—",status=(o.status||"pending").toLowerCase(),count=Array.isArray(o.items)?o.items.length:0;
+  const c=o.customer||{},name=o.customerName||c.name||o.name||"Customer",phone=o.customerPhone||c.phone||o.phone||"—",status=(o.status||"pending").toLowerCase().replace(/[_-]+/g," "),count=Array.isArray(o.items)?o.items.length:0;
   const booking=o.courierBooking||{};
   const cancelAction=["cancelled","delivered","returned","partial_delivered","partial-delivered"].includes(status)? "":'<button type="button" class="row-actions" data-admin-cancel-order="'+esc(o.id)+'">Cancel</button>';
   const refreshAction=booking.consignmentId?'<button type="button" class="row-actions" data-admin-refresh-status="'+esc(o.id)+'">Refresh status</button>':"";

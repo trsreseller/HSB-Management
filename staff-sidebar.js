@@ -5,7 +5,7 @@ const embedded=window.self!==window.top||new URLSearchParams(location.search).ge
 if(!embedded){
  const cfg={apiKey:"AIzaSyD0uAKrik-YSl6NJW28f186XIDhNExqB9I",authDomain:"hsb-management.firebaseapp.com",projectId:"hsb-management",storageBucket:"hsb-management.firebasestorage.app",messagingSenderId:"43962072905",appId:"1:43962072905:web:66441eab2e4ddd79afe498"};
  const app=getApps().length?getApps()[0]:initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
- const menu=[{id:"dashboard",label:"Dashboard",icon:"▦",url:"staff.html",always:true},{id:"order-entry",label:"Order Entry",icon:"＋",url:"order-entry.html",perms:["orders.create"]},{id:"my-orders",label:"My Orders",icon:"▤",url:"my-orders.html",perms:["orders.create","orders.view","orders.update"]},{id:"orders",label:"Orders",icon:"▤",url:"staff.html",perms:["orders.view","orders.update"]},{id:"products",label:"Products",icon:"◫",url:"staff.html",perms:["products.view","products.manage"]},{id:"team",label:"Team members",icon:"♙",url:"staff.html",perms:["users.view"]}];
+ const menu=[{id:"dashboard",label:"Dashboard",icon:"▦",url:"/staff/",always:true},{id:"order-entry",label:"Order Entry",icon:"＋",url:"/order-entry/",perms:["orders.create"]},{id:"my-orders",label:"My Orders",icon:"▤",url:"/my-orders/",perms:["orders.create","orders.view","orders.update"]},{id:"orders",label:"Orders",icon:"▤",url:"/staff/",perms:["orders.view","orders.update"]},{id:"products",label:"Products",icon:"◫",url:"/staff/",perms:["products.view","products.manage"]},{id:"team",label:"Team members",icon:"♙",url:"/staff/",perms:["users.view"]}];
  const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  function ensureLayout(profile){
   let appRoot=document.querySelector(".staff-app");
@@ -13,15 +13,15 @@ if(!embedded){
   let aside=document.querySelector(".staff-sidebar");
   if(!aside){aside=document.createElement("aside");aside.className="staff-sidebar";appRoot.prepend(aside);}
   aside.classList.add("staff-shared-sidebar");
-  const page=location.pathname.split("/").pop()||"staff.html";
-  const active=page==="order-entry.html"?"order-entry":page==="my-orders.html"||page==="order-view.html"?"my-orders":"dashboard";
+  const page=location.pathname.split("/").filter(Boolean).pop()||"staff";
+  const active=page==="order-entry"?"order-entry":page==="my-orders"||page==="order-view"?"my-orders":"dashboard";
   const perms=Array.isArray(profile.permissions)?profile.permissions:[];
   const allowed=menu.filter(m=>m.always||m.perms.some(p=>perms.includes(p)));
   if(!aside.dataset.sidebarV2){
    const nav=allowed.map(m=>m.id==="dashboard"||["orders","products","team"].includes(m.id)
     ?'<button type="button" data-staff-page="'+m.id+'" class="'+(m.id===active?"active":"")+'"><span class="nav-icon">'+m.icon+'</span><span class="nav-text">'+m.label+'</span></button>'
     :'<a href="'+m.url+'" class="'+(m.id===active?"active":"")+'"><span class="nav-icon">'+m.icon+'</span><span class="nav-text">'+m.label+'</span></a>').join("");
-   aside.innerHTML='<a class="staff-brand" href="staff.html" data-staff-page="dashboard"><div class="brand-mark">H</div><div><strong>HSB<span>.</span></strong><small>MANAGEMENT</small></div></a><div class="staff-work-label">MY WORKSPACE</div><nav class="staff-nav" id="staffNav">'+nav+'</nav><div class="staff-sidebar-bottom"><div class="staff-user-chip"><div class="staff-user-avatar" id="staffAvatar">'+esc((profile.name||"S").trim().charAt(0).toUpperCase())+'</div><div class="staff-user-meta"><strong id="staffSideName">'+esc(profile.name||"Staff member")+'</strong><small id="staffSideRole">'+esc(profile.role||"Staff")+'</small></div></div></div>';
+   aside.innerHTML='<a class="staff-brand" href="/staff/" data-staff-page="dashboard"><div class="brand-mark">H</div><div><strong>HSB<span>.</span></strong><small>MANAGEMENT</small></div></a><div class="staff-work-label">MY WORKSPACE</div><nav class="staff-nav" id="staffNav">'+nav+'</nav><div class="staff-sidebar-bottom"><div class="staff-user-chip"><div class="staff-user-avatar" id="staffAvatar">'+esc((profile.name||"S").trim().charAt(0).toUpperCase())+'</div><div class="staff-user-meta"><strong id="staffSideName">'+esc(profile.name||"Staff member")+'</strong><small id="staffSideRole">'+esc(profile.role||"Staff")+'</small></div></div></div>';
    aside.dataset.sidebarV2="1";
   }
   const content=document.querySelector(".staff-main,.mo-wrap,.ov-wrap");if(content){content.classList.add("staff-shared-content");}
@@ -36,5 +36,5 @@ if(!embedded){
   document.body.classList.add("staff-shared-ready");
   document.addEventListener("keydown",e=>{if(e.key==="Escape")close();});
  }
- onAuthStateChanged(auth,async user=>{if(!user){location.replace("login.html");return;}try{const snap=await getDoc(doc(db,"users",user.uid));if(!snap.exists()||snap.data().active!==true||snap.data().role==="boss"){location.replace("login.html?error=no-access");return;}ensureLayout(snap.data());}catch(e){console.error("Staff navigation:",e);}});
+ onAuthStateChanged(auth,async user=>{if(!user){location.replace("/login/");return;}try{const snap=await getDoc(doc(db,"users",user.uid));if(!snap.exists()||snap.data().active!==true||snap.data().role==="boss"){location.replace("/login/?error=no-access");return;}ensureLayout(snap.data());}catch(e){console.error("Staff navigation:",e);}});
 }

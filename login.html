@@ -45,7 +45,7 @@ $("loginForm").addEventListener("submit",async event=>{
  event.preventDefault();$("loginError").textContent="";
  const button=event.currentTarget.querySelector('button[type="submit"]');
  button.disabled=true;button.querySelector("span:first-child").textContent="Signing in…";
- try{const credential=await signInWithEmailAndPassword(auth,$("loginEmail").value.trim(),$("loginPassword").value);const profileSnap=await getDoc(doc(db,"users",credential.user.uid));if(!profileSnap.exists()||profileSnap.data().active!==true){await (await import("https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js")).signOut(auth);throw new Error("This account is inactive or has no HSB staff profile.");}const profile=profileSnap.data();if(profile.role==="boss"){location.replace("index.html");}else if(profile.role){location.replace("staff.html");}else{throw new Error("No role is assigned to this account.");}}
+ try{const credential=await signInWithEmailAndPassword(auth,$("loginEmail").value.trim(),$("loginPassword").value);const profileSnap=await getDoc(doc(db,"users",credential.user.uid));if(!profileSnap.exists()||profileSnap.data().active!==true){await (await import("https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js")).signOut(auth);throw new Error("This account is inactive or has no HSB staff profile.");}const profile=profileSnap.data();if(profile.role==="boss"){location.replace("/dashboard/");}else if(profile.role){location.replace("/staff/");}else{throw new Error("No role is assigned to this account.");}}
  catch(error){$("loginError").textContent=error.code==="auth/invalid-credential"?"Email or password is incorrect.":error.message;}
  finally{button.disabled=false;button.querySelector("span:first-child").textContent="Sign in";}
 });

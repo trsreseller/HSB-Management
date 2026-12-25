@@ -278,7 +278,7 @@ async function handle(request, env) {
             if(!target||decodeDoc(target).active!==true||decodeDoc(target).role==="boss")return json({error:"Select an active staff member"},400,cors);
             assignedUid=safe(body.assignedStaffUid,128);const td=decodeDoc(target);assignedName=td.name||td.displayName||td.email||"Staff";
           }
-          const id="lead_"+crypto.randomUUID().replace(/-/g,"").slice(0,24);
+          const duplicate=(await firestoreList("leads",token)).find(x=>String(x.phone||"").replace(/\\D/g,"")===phone.replace(/\\D/g,""));if(duplicate)return json({error:"A lead with this phone number already exists: "+(duplicate.customerName||"Existing customer")},409,cors);\n          const id="lead_"+crypto.randomUUID().replace(/-/g,"").slice(0,24);
           const event={type:"created",actorUid:claims.sub,actorName:user.name||user.email||"User",details:"Lead created",at:now};
           const fields={customerName,phone,comment,status,comments:comment?[{text:comment,byUid:claims.sub,byName:user.name||user.email||"User",at:now}]:[],assignedStaffUid:assignedUid,assignedStaffName:assignedName,createdByUid:claims.sub,createdByName:user.name||user.email||"User",createdAt:now,updatedAt:now,followUpDate:safe(body.followUpDate,30),history:[event]};
           const created=await firestoreCreate("leads?documentId="+encodeURIComponent(id),fields,token);

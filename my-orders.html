@@ -94,7 +94,7 @@ function renderOrders(){
 }
 function courierControls(o){
  const b=o.courierBooking||{};
- if(b.consignmentId)return '<div class="mo-courier"><div class="mo-courier-title">Steadfast · '+safe(b.courierStatus||b.status||"Booked")+'</div><div class="mo-courier-result">Consignment ID: '+safe(b.consignmentId)+'<br>Tracking Code: '+safe(b.trackingCode||"—")+'</div><div class="mo-courier-controls"><button type="button" data-refresh-status="'+safe(o.id)+'">Refresh delivery status</button></div></div>';
+ if(b.consignmentId)return '<div class="mo-courier"><div class="mo-courier-title">Steadfast · '+safe(String(b.courierStatus||b.status||"Booked").replace(/[_-]+/g," "))+'</div><div class="mo-courier-result">Consignment ID: '+safe(b.consignmentId)+'<br>Tracking Code: '+safe(b.trackingCode||"—")+'</div><div class="mo-courier-controls"><button type="button" data-refresh-status="'+safe(o.id)+'">Refresh delivery status</button></div></div>';
  if(!courierAccounts.length)return '<div class="mo-courier"><div class="mo-courier-title">Courier booking unavailable</div><small>'+safe(b.error||"No active Steadfast account is assigned to your staff account. Ask the Boss to assign one.")+'</small></div>';
  return '<div class="mo-courier"><div class="mo-courier-title">Send this order to Steadfast</div><div class="mo-courier-controls"><select aria-label="Choose Steadfast account" data-courier-account="'+safe(o.id)+'"><option value="">Select merchant account</option>'+courierAccounts.map(a=>'<option value="'+safe(a.id)+'">'+safe(a.accountName||"Steadfast account")+'</option>').join("")+'</select><button type="button" data-book-order="'+safe(o.id)+'">'+(b.status==="failed"?"Retry booking":"Send to courier")+'</button></div><small>'+(b.error?"Last attempt failed: "+safe(b.error):"You can send this order now, even if courier booking was skipped during Order Entry.")+'</small></div>';
 }
@@ -106,7 +106,7 @@ async function loadCourierAccounts(){
 async function bookOrderToCourier(orderId,accountId){
  const order=allOrders.find(o=>o.id===orderId);if(!order)return;
  const btn=document.querySelector('[data-book-order="'+orderId+'"]');if(btn){btn.disabled=true;btn.textContent="Sending…";}
- try{const token=await currentUser.getIdToken(),r=await fetch(COURIER_WORKER_URL+"/book",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({orderId,accountId})}),d=await r.json();if(!r.ok)throw new Error(d.error||"Courier booking failed");order.courierBooking=d.booking||{};renderOrders();}
+ try{const token=await currentUser.getIdToken(),r=await fetch(COURIER_WORKER_URL+"/book",{method:"POST",headers:{Authorization:"Bearer "+token,"Content-Type":"application/json"},body:JSON.stringify({orderId,accountId})}),d=await r.json();if(!r.ok)throw new Error(d.error||"Courier booking failed");order.courierBooking=d.booking||{};if(!order.manualCancelled)order.status=order.courierBooking.courierStatus||order.status;renderOrders();}
  catch(e){console.error(e);if(btn){btn.disabled=false;btn.textContent="Retry booking";}alert(e.message||"Courier booking failed.");}
 }
 async function refreshCourierStatus(orderId){

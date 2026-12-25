@@ -117,7 +117,7 @@ function dateText(value) {
 function esc(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
-const adminPageFiles={dashboard:"/",ai:"/",statement:"/statement/",team:"/team/",staffProfile:"/team/",staffHistory:"/team/",products:"/products/",productForm:"/add-product/",orders:"/orders/",orderDetail:"/order-details/",users:"/users/",couriers:"/courier-integration/"};
+const adminPageFiles={dashboard:"/dashboard/",ai:"/",statement:"/statement/",team:"/team/",staffProfile:"/team/",staffHistory:"/team/",products:"/products/",productForm:"/add-product/",orders:"/orders/",orderDetail:"/order-details/",users:"/users/",couriers:"/courier-integration/"};
 function currentAdminFile(){return location.pathname.split("/").filter(Boolean).pop()||"dashboard";}
 function navigateAdminPage(target){
   const url=new URL(target,location.href);

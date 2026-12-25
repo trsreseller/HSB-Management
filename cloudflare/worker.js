@@ -124,6 +124,18 @@ async function firestoreList(collectionName, token) {
   } while(pageToken);
   return documents.map(item=>({id:item.name.split("/").pop(),...decodeDoc(item)}));
 }
+
+async function firestorePatchFields(path, fields, token) {
+  const url=new URL(API+"/"+path);
+  for(const key of Object.keys(fields))url.searchParams.append("updateMask.fieldPaths",key);
+  const r=await fetch(url,{method:"PATCH",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({fields:encodeFields(fields)})});
+  const d=await r.json();if(!r.ok)throw new Error(d.error?.message||"Could not save lead");return d;
+}
+async function firestoreCreate(path, fields, token) {
+  const r=await fetch(API+"/"+path,{method:"POST",headers:{authorization:"Bearer "+token,"content-type":"application/json"},body:JSON.stringify({fields:encodeFields(fields)})});
+  const d=await r.json();if(!r.ok)throw new Error(d.error?.message||"Could not create lead");return d;
+}
+
 async function firestorePatch(path, fields, token, precondition) {
   const url = new URL(API + "/" + path);
   url.searchParams.set("updateMask.fieldPaths","courierBooking");
@@ -147,7 +159,7 @@ async function handle(request, env) {
   const cors=ALLOWED_ORIGINS.has(origin)?origin:"";
   const url=new URL(request.url);
   if(url.pathname==="/health" && request.method==="GET") return json({ok:true,service:"hsb-steadfast-api"},200,cors);
-  if(!["/accounts","/book","/status","/admin/workspace","/admin/courier-accounts","/admin/book","/admin/ai-chat","/admin/staff-management","/staff/ai-order-extract"].includes(url.pathname)) return json({error:"Not found"},404,cors);
+  if(!["/accounts","/book","/status","/admin/workspace","/admin/courier-accounts","/admin/book","/admin/ai-chat","/admin/staff-management","/staff/ai-order-extract","/leads"].includes(url.pathname)) return json({error:"Not found"},404,cors);
   const auth=request.headers.get("Authorization")||"";
   if(!auth.startsWith("Bearer ")) return json({error:"Please sign in again"},401,cors);
   let claims;
@@ -235,6 +247,73 @@ async function handle(request, env) {
       const answer=(result.candidates||[]).flatMap(c=>c.content?.parts||[]).map(p=>p.text||"").join("\n").trim();
       if(!answer)return json({error:"Gemini returned an empty answer. Please try again."},502,cors);
       return json({answer,source:"HSB Management live Firestore data",model:result._hsbModel,ordersIncluded:dataset.orders.length,truncated:dataset.truncated},200,cors);
+    }
+
+
+    if(url.pathname==="/leads") {
+      if(user.active!==true)return json({error:"Active account required"},403,cors);
+      const isBoss=claims.sub==="5RIWtGLhz1ayeR2Fpgyx28XnVIA3"&&user.role==="boss";
+      const perms=Array.isArray(user.permissions)?user.permissions:[];
+      const canViewAll=isBoss||perms.includes("leads.view_all");
+      const canView=isBoss||perms.includes("leads.view")||canViewAll;
+      if(!canView)return json({error:"Lead access permission is required"},403,cors);
+      if(request.method==="GET"){
+        const leads=await firestoreList("leads",token);
+        const visible=canViewAll?leads:leads.filter(x=>x.assignedStaffUid===claims.sub);
+        const staff=isBoss? (await firestoreList("users",token)).filter(x=>x.active===true&&x.role!=="boss").map(x=>({uid:x.id,name:x.name||x.displayName||x.email||"Staff member",email:x.email||""})):[];
+        return json({leads:visible.sort((a,b)=>String(b.updatedAt||b.createdAt||"").localeCompare(String(a.updatedAt||a.createdAt||""))),staff,permissions:perms,isBoss,canViewAll},200,cors);
+      }
+      if(request.method==="POST"){
+        const body=await request.json(),action=String(body.action||"");
+        const now=new Date().toISOString();
+        const safe=(v,n=500)=>String(v??"").trim().slice(0,n);
+        if(action==="create"){
+          if(!isBoss&&!perms.includes("leads.create"))return json({error:"Lead create permission is required"},403,cors);
+          const customerName=safe(body.customerName,120),phone=safe(body.phone,40),comment=safe(body.comment,1000),status=safe(body.status||"new",30);
+          if(!customerName||!phone)return json({error:"Customer name and phone number are required"},400,cors);
+          if(!["new","contacted","interested","follow_up","converted","lost"].includes(status))return json({error:"Invalid lead status"},400,cors);
+          let assignedUid=claims.sub,assignedName=user.name||user.displayName||user.email||"Staff";
+          if(isBoss&&body.assignedStaffUid){
+            const target=await firestoreGet("users/"+safe(body.assignedStaffUid,128),token);
+            if(!target||decodeDoc(target).active!==true||decodeDoc(target).role==="boss")return json({error:"Select an active staff member"},400,cors);
+            assignedUid=safe(body.assignedStaffUid,128);const td=decodeDoc(target);assignedName=td.name||td.displayName||td.email||"Staff";
+          }
+          const id="lead_"+crypto.randomUUID().replace(/-/g,"").slice(0,24);
+          const event={type:"created",actorUid:claims.sub,actorName:user.name||user.email||"User",details:"Lead created",at:now};
+          const fields={customerName,phone,comment,status,comments:comment?[{text:comment,byUid:claims.sub,byName:user.name||user.email||"User",at:now}]:[],assignedStaffUid:assignedUid,assignedStaffName:assignedName,createdByUid:claims.sub,createdByName:user.name||user.email||"User",createdAt:now,updatedAt:now,followUpDate:safe(body.followUpDate,30),history:[event]};
+          const created=await firestoreCreate("leads?documentId="+encodeURIComponent(id),fields,token);
+          return json({success:true,lead:{id,...fields}},201,cors);
+        }
+        const id=safe(body.id,128);if(!id||id.includes("/"))return json({error:"Valid lead is required"},400,cors);
+        const existingDoc=await firestoreGet("leads/"+id,token);if(!existingDoc)return json({error:"Lead not found"},404,cors);
+        const old=decodeDoc(existingDoc),isOwner=old.assignedStaffUid===claims.sub;
+        if(action==="transfer"){
+          if(!isBoss&&!perms.includes("leads.transfer"))return json({error:"Lead transfer permission is required"},403,cors);
+          if(!canViewAll&&!isOwner)return json({error:"You can only transfer a lead assigned to you"},403,cors);
+          const targetUid=safe(body.assignedStaffUid,128),target=targetUid?await firestoreGet("users/"+targetUid,token):null;
+          if(!target||decodeDoc(target).active!==true||decodeDoc(target).role==="boss")return json({error:"Select an active staff member"},400,cors);
+          const td=decodeDoc(target),targetName=td.name||td.displayName||td.email||"Staff";
+          const history=[...(Array.isArray(old.history)?old.history:[]),{type:"transferred",actorUid:claims.sub,actorName:user.name||user.email||"User",fromUid:old.assignedStaffUid||"",fromName:old.assignedStaffName||"",toUid:targetUid,toName:targetName,details:safe(body.reason||"Lead reassigned",300),at:now}];
+          await firestorePatchFields("leads/"+id,{assignedStaffUid:targetUid,assignedStaffName:targetName,updatedAt:now,history},token);
+          return json({success:true},200,cors);
+        }
+        if(action==="update"){
+          if(!isBoss&&!perms.includes("leads.edit"))return json({error:"Lead edit permission is required"},403,cors);
+          if(!canViewAll&&!isOwner)return json({error:"You can only edit your assigned leads"},403,cors);
+          const fields={updatedAt:now},history=[...(Array.isArray(old.history)?old.history:[])];
+          if("customerName" in body){const v=safe(body.customerName,120);if(!v)return json({error:"Customer name is required"},400,cors);fields.customerName=v;}
+          if("phone" in body){const v=safe(body.phone,40);if(!v)return json({error:"Phone number is required"},400,cors);fields.phone=v;}
+          if("status" in body){const v=safe(body.status,30);if(!["new","contacted","interested","follow_up","converted","lost"].includes(v))return json({error:"Invalid lead status"},400,cors);fields.status=v;if(v!==old.status)history.push({type:"status",from:old.status||"new",to:v,actorUid:claims.sub,actorName:user.name||user.email||"User",at:now});}
+          if("followUpDate" in body)fields.followUpDate=safe(body.followUpDate,30);
+          if("comment" in body){const comment=safe(body.comment,1000);if(comment){fields.comment=comment;fields.comments=[...(Array.isArray(old.comments)?old.comments:[]),{text:comment,byUid:claims.sub,byName:user.name||user.email||"User",at:now}];history.push({type:"comment",details:comment.slice(0,250),actorUid:claims.sub,actorName:user.name||user.email||"User",at:now});}}
+          history.push({type:"updated",actorUid:claims.sub,actorName:user.name||user.email||"User",at:now});
+          fields.history=history;
+          await firestorePatchFields("leads/"+id,fields,token);
+          return json({success:true},200,cors);
+        }
+        return json({error:"Unsupported lead action"},400,cors);
+      }
+      return json({error:"Method not allowed"},405,cors);
     }
 
     if(url.pathname==="/admin/staff-management") {

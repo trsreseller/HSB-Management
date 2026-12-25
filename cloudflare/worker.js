@@ -447,11 +447,12 @@ async function handle(request, env) {
       }
     }
     const isBoss=claims.sub==="5RIWtGLhz1ayeR2Fpgyx28XnVIA3"&&user.role==="boss"&&user.active===true;
-    if(!isBoss&&(user.active!==true||user.role==="boss"||!Array.isArray(user.permissions)||!user.permissions.includes("orders.update"))) return json({error:"Active order update access is required"},403,cors);
+    if(!isBoss&&(user.active!==true||user.role==="boss"||!Array.isArray(user.permissions)||!["orders.create","orders.view","orders.update"].some(p=>user.permissions.includes(p)))) return json({error:"Active staff order access is required"},403,cors);
     const assigned=Array.isArray(user.courierAccountIds)?user.courierAccountIds:[];
     if((url.pathname==="/cancel"||url.pathname==="/admin/cancel")&&request.method==="POST"){
       if(url.pathname==="/admin/cancel"&&!isBoss)return json({error:"Boss access required"},403,cors);
       if(url.pathname==="/cancel"&&isBoss)return json({error:"Use the admin cancellation route"},403,cors);
+      if(url.pathname==="/cancel"&&(!Array.isArray(user.permissions)||!user.permissions.includes("orders.update")))return json({error:"Order update permission is required to cancel orders"},403,cors);
       const body=await request.json(),orderId=String(body.orderId||"").trim();
       if(!orderId||orderId.includes("/"))return json({error:"Valid order ID is required"},400,cors);
       const orderDoc=await firestoreGet("orders/"+orderId,token);

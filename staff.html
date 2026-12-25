@@ -269,7 +269,7 @@ onAuthStateChanged(auth,async user=>{if(!user){location.replace("/login/");retur
 <script type="module">
 import {getApps,getApp} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js";
 import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
-import {getFirestore,collection,getDocs,query,where,limit} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
+import {getFirestore,collection,getDocs,query,where} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
 const app=getApps().length?getApp():null;
 if(app){
  const auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
@@ -300,7 +300,7 @@ if(app){
  $("staffPeriod")?.addEventListener("change",draw);$("dashOrderSearch")?.addEventListener("input",renderRecent);
  const calc=()=>{$("staffCalcResult").textContent=money((Number($("staffCalcA").value)||0)+(Number($("staffCalcB").value)||0));};
  $("staffCalcA")?.addEventListener("input",calc);$("staffCalcB")?.addEventListener("input",calc);$("staffCalcClear")?.addEventListener("click",()=>{$("staffCalcA").value="";$("staffCalcB").value="";calc();});
- onAuthStateChanged(auth,async user=>{if(!user)return;try{const snap=await getDocs(query(collection(db,"orders"),where("staffUid","==",user.uid),limit(150)));orders=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(dateOf(b.createdAt)?.getTime()||0)-(dateOf(a.createdAt)?.getTime()||0));draw();}catch(e){console.error("Staff dashboard data:",e);$("dashRecentOrders").innerHTML='<div class="staff-activity-empty">Could not load your order summary. Contact the Boss if this continues.</div>';$("dashDataNote").textContent="Your personal order data is temporarily unavailable."; }});
+ onAuthStateChanged(auth,async user=>{if(!user)return;try{const snap=await getDocs(query(collection(db,"orders"),where("staffUid","==",user.uid)));orders=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(dateOf(b.createdAt)?.getTime()||0)-(dateOf(a.createdAt)?.getTime()||0));draw();}catch(e){console.error("Staff dashboard data:",e);$("dashRecentOrders").innerHTML='<div class="staff-activity-empty">Could not load your order summary. Contact the Boss if this continues.</div>';$("dashDataNote").textContent="Your personal order data is temporarily unavailable."; }});
 }
 </script>
 </body></html>

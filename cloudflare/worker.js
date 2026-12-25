@@ -260,7 +260,7 @@ async function handle(request, env) {
       if(request.method==="GET"){
         const leads=await firestoreList("leads",token);
         const visible=canViewAll?leads:leads.filter(x=>x.assignedStaffUid===claims.sub);
-        const staff=isBoss? (await firestoreList("users",token)).filter(x=>x.active===true&&x.role!=="boss").map(x=>({uid:x.id,name:x.name||x.displayName||x.email||"Staff member",email:x.email||""})):[];
+        const staff=(isBoss||perms.includes("leads.transfer"))? (await firestoreList("users",token)).filter(x=>x.active===true&&x.role!=="boss").map(x=>({uid:x.id,name:x.name||x.displayName||x.email||"Staff member",email:x.email||""})):[];
         return json({leads:visible.sort((a,b)=>String(b.updatedAt||b.createdAt||"").localeCompare(String(a.updatedAt||a.createdAt||""))),staff,permissions:perms,isBoss,canViewAll},200,cors);
       }
       if(request.method==="POST"){

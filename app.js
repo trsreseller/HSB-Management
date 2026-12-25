@@ -118,11 +118,11 @@ function esc(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
 const adminPageFiles={dashboard:"/",ai:"/",statement:"/statement/",team:"/team/",staffProfile:"/team/",staffHistory:"/team/",products:"/products/",productForm:"/add-product/",orders:"/orders/",orderDetail:"/order-details/",users:"/users/",couriers:"/courier-integration/"};
-function currentAdminFile(){return location.pathname.split("/").pop()||"/";}
+function currentAdminFile(){return location.pathname.split("/").filter(Boolean).pop()||"dashboard";}
 function navigateAdminPage(target){
   const url=new URL(target,location.href);
   if(window.self!==window.top||new URLSearchParams(location.search).get("embedded")==="1")url.searchParams.set("embedded","1");
-  location.href=url.pathname.split("/").pop()+url.search+url.hash;
+  location.href=url.pathname+url.search+url.hash;
 }
 function showPage(page) {
   const target=adminPageFiles[page]||"/";

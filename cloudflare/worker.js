@@ -255,7 +255,7 @@ async function handle(request, env) {
       const isBoss=claims.sub==="5RIWtGLhz1ayeR2Fpgyx28XnVIA3"&&user.role==="boss";
       const perms=Array.isArray(user.permissions)?user.permissions:[];
       const canViewAll=isBoss||perms.includes("leads.view_all");
-      const canView=isBoss||perms.includes("leads.view")||canViewAll;
+      const canView=isBoss||perms.includes("leads.view")||perms.includes("leads.create")||perms.includes("leads.edit")||perms.includes("leads.transfer")||canViewAll;
       if(!canView)return json({error:"Lead access permission is required"},403,cors);
       if(request.method==="GET"){
         const leads=await firestoreList("leads",token);

@@ -17,16 +17,55 @@ permalink: /my-orders/
 @media(max-width:760px){.mo-stats{grid-template-columns:repeat(2,minmax(0,1fr));gap:9px}.mo-stat{padding:13px}.mo-stat-value{font-size:20px}.mo-filters{grid-template-columns:1fr 1fr}.mo-filters .mo-search{grid-column:1/-1}.mo-tools{width:100%}.mo-tool{flex:1}}
 @media(max-width:390px){.mo-filters{grid-template-columns:1fr}.mo-filters .mo-search{grid-column:auto}}
 </style>
+<style>
+/* Match the shared Staff Panel workspace */
+body{background:#f5f7fb!important;color:#172235!important;font-family:"DM Sans",sans-serif!important}
+.staff-topbar{height:70px;background:#fff;border-bottom:1px solid #e9edf3;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(16px,2.2vw,30px);position:sticky;top:0;z-index:10}
+.staff-breadcrumb{font-size:12px;color:#8b95a5}.staff-breadcrumb b{padding:0 10px;color:#c1c8d3}.staff-breadcrumb strong{color:#273349}
+.staff-top-actions{display:flex;align-items:center;gap:13px}.staff-online{font-size:10px;color:#6e7b8f}.staff-online i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#25b982;margin-right:6px}
+.staff-logout{border:1px solid #e5e9f0;background:#fff;border-radius:9px;padding:9px 13px;font-size:11px;font-weight:700;color:#526075;cursor:pointer}
+.mo-wrap{max-width:1500px;margin:0 auto;padding:30px!important}
+.mo-heading{align-items:flex-end;margin-bottom:23px}.mo-heading h1{font:800 27px Manrope;margin:7px 0 6px;letter-spacing:-.8px;color:#172235}.mo-heading p{font-size:12px;color:#8490a1}
+.mo-eyebrow{font-size:9px;letter-spacing:2px;font-weight:800;color:#6558e8}
+.mo-stats{gap:15px;margin-bottom:20px}.mo-stat{border:1px solid #e9edf3;border-radius:15px;padding:18px;box-shadow:none}.mo-stat-label{font-size:11px;color:#778397}.mo-stat-value{font:800 25px Manrope;color:#202d42;margin:13px 0 4px}.mo-stat-note{font-size:10px;color:#9aa4b2}
+.mo-panel{background:#fff;border:1px solid #e9edf3;border-radius:15px;padding:20px;box-shadow:none}
+.mo-toolbar strong{font:800 13px Manrope;color:#273349}.mo-toolbar small{font-size:10px;color:#929cac}
+.mo-search,.mo-filter{border:1px solid #e2e7ef;border-radius:9px;color:#273349;font:500 13px "DM Sans";background:#fff;min-height:46px}
+.mo-search:focus,.mo-filter:focus{border-color:#8075eb;box-shadow:0 0 0 3px #8075eb18;outline:none}
+.mo-tab{border:1px solid #e5e9f0;background:#fff;color:#647188;border-radius:9px;padding:10px 13px;font:700 11px "DM Sans"}
+.mo-tab.active{background:#f0efff;border-color:#e2defe;color:#5549d0}
+.mo-tool{border:1px solid #e5e9f0;background:#fff;color:#526075;border-radius:9px;padding:10px 13px;font:700 11px "DM Sans"}
+.mo-tool:hover,.mo-tab:hover{border-color:#c9c3fb;color:#5549d0}
+.mo-card{border:1px solid #e9edf3;border-radius:13px;padding:16px;background:#fff}
+.mo-order-no{font-size:12px;color:#273349}.mo-date{font-size:10px;color:#929cac}
+.mo-customer{font-size:12px}.mo-customer strong{color:#34415a}.mo-customer span{color:#7f8999}
+.mo-card-foot{border-top:1px solid #eef1f5}.mo-total{font:800 15px Manrope;color:#273349}
+.mo-view{background:#6558e8;border-radius:9px;padding:10px 14px;font:700 11px "DM Sans"}
+.mo-courier{background:#fafbfe;border-color:#e9edf3}.mo-courier-title{color:#34415a}.mo-courier select{font:500 12px "DM Sans";border-color:#e2e7ef}.mo-courier button{background:#273349}
+@media(max-width:700px){
+ .staff-topbar{height:62px;padding:0 14px}.staff-online{display:none}
+ .mo-wrap{padding:22px 14px 120px!important}
+ .mo-heading{display:flex;align-items:flex-start;flex-direction:column;gap:13px}
+ .mo-heading h1{font-size:27px}.mo-heading p{font-size:13px;line-height:1.55}
+ .mo-stats{gap:10px}.mo-stat{padding:15px 13px;border-radius:15px}.mo-stat-value{font-size:22px;margin:10px 0 4px}
+ .mo-panel{padding:15px;border-radius:16px}.mo-toolbar{display:block}
+ .mo-tabs{padding-bottom:13px}.mo-tab{font-size:11px}
+ .mo-filters{gap:9px}.mo-search,.mo-filter{min-height:49px;font-size:14px}
+ .mo-card{padding:14px;border-radius:13px}
+}
+@media print{.staff-topbar,.mo-tools,.mo-filters,.mo-tabs,.mo-courier{display:none!important}.mo-wrap{padding:0!important}.mo-panel,.mo-stat,.mo-card{break-inside:avoid}}
+</style>
 <link rel="stylesheet" href="staff-shared.css?v=20261225-01">
 </head>
 <body>
-<header class="mo-top"><a class="mo-brand" href="/staff/">HSB<span>.</span> STAFF</a><div class="mo-actions"><a class="mo-btn" href="/staff/">← Staff Panel</a><button class="mo-btn" id="logoutBtn" type="button">Sign out</button></div></header>
-<main class="mo-wrap">
-
-<div class="mo-heading"><div><span class="mo-eyebrow">ORDER MANAGEMENT</span><h1>My Orders</h1><p>Track, search and manage the orders submitted from your account.</p></div><div class="mo-tools"><button class="mo-tool" id="exportOrdersBtn" type="button">↓ Export CSV</button><button class="mo-tool" id="printOrdersBtn" type="button">Print</button></div></div>
+<header class="staff-topbar"><div class="staff-breadcrumb"><a href="/staff/" style="color:inherit;text-decoration:none">Staff Panel</a><b>/</b><strong>My Orders</strong></div><div class="staff-top-actions"><span class="staff-online"><i></i>Workspace</span><button class="staff-logout" id="logoutBtn" type="button">Sign out</button></div></header>
+<main class="staff-content mo-wrap">
+<section class="staff-page active">
+<div class="staff-heading mo-heading"><div><span class="mo-eyebrow">ORDER MANAGEMENT</span><h1>My Orders</h1><p>Track, search and manage the orders submitted from your account.</p></div><div class="mo-tools"><button class="mo-tool" id="exportOrdersBtn" type="button">↓ Export CSV</button><button class="mo-tool" id="printOrdersBtn" type="button">Print</button></div></div>
 <section class="mo-stats"><article class="mo-stat"><div class="mo-stat-label">TOTAL ORDERS</div><div class="mo-stat-value" id="statTotal">—</div><div class="mo-stat-note">Orders submitted by you</div></article><article class="mo-stat"><div class="mo-stat-label">DELIVERED</div><div class="mo-stat-value" id="statDelivered">—</div><div class="mo-stat-note">Successfully delivered</div></article><article class="mo-stat"><div class="mo-stat-label">PENDING</div><div class="mo-stat-value" id="statPending">—</div><div class="mo-stat-note">Awaiting completion</div></article><article class="mo-stat"><div class="mo-stat-label">TOTAL ORDER VALUE</div><div class="mo-stat-value" id="statValue">—</div><div class="mo-stat-note">All your submitted orders</div></article></section>
 <section class="mo-panel"><div class="mo-toolbar"><div><strong id="ordersHeading">Your submitted orders</strong><small id="ordersSummary">Loading your orders…</small></div></div><div class="mo-tabs" id="orderStatusTabs"><button class="mo-tab active" data-status-filter="all">All Orders</button><button class="mo-tab" data-status-filter="pending">Pending</button><button class="mo-tab" data-status-filter="confirmed">Confirmed</button><button class="mo-tab" data-status-filter="processing">Processing</button><button class="mo-tab" data-status-filter="delivered">Delivered</button><button class="mo-tab" data-status-filter="cancelled">Cancelled</button><button class="mo-tab" data-status-filter="returned">Returned</button></div><div class="mo-filters"><input class="mo-search" id="orderSearch" type="search" placeholder="Search order ID, customer, phone or product…" autocomplete="off" aria-label="Search orders"><input class="mo-filter" id="orderFromDate" type="date" aria-label="From date"><input class="mo-filter" id="orderToDate" type="date" aria-label="To date"><select class="mo-filter" id="orderSort" aria-label="Sort orders"><option value="newest">Newest first</option><option value="oldest">Oldest first</option><option value="highest">Highest amount</option><option value="lowest">Lowest amount</option></select></div><div class="mo-tools" style="margin:0 0 14px"><button class="mo-tool" id="clearOrderFilters" type="button">Clear filters</button></div>
 <div id="courierNotice" class="mo-empty" hidden></div><div class="mo-list" id="ordersList"><div class="mo-empty">Loading orders…</div></div></section>
+</section>
 </main>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js";

@@ -229,7 +229,7 @@ function dashboardFilteredOrders(){return orders.filter(o=>{const d=dashboardDat
 function updateDashboard(){
  const setText=(id,value)=>{const el=$(id);if(el)el.textContent=value;},rows=dashboardFilteredOrders(),delivered=rows.filter(o=>dashboardStatus(o)==="delivered"),pending=rows.filter(o=>["pending","confirmed","processing"].includes(dashboardStatus(o))),completeCost=delivered.filter(o=>dashboardCost(o).complete),sum=(arr,fn)=>arr.reduce((s,x)=>s+fn(x),0);
  const totalValue=sum(rows,dashboardOrderTotal),deliveredSales=sum(delivered,dashboardOrderTotal),productSales=sum(delivered,dashboardItemSales),delivery=sum(delivered,o=>Number(o.deliveryCharge||0)),cost=sum(completeCost,o=>dashboardCost(o).cost),profit=sum(completeCost,o=>dashboardItemSales(o)-dashboardCost(o).cost);
- setText("statOrders",rows.length);setText("statProducts",products.length);setText("statValue",money(totalValue));setText("statDeliveredSales",money(deliveredSales));setText("statPending",pending.length);setText("statProductSales",money(productSales));setText("statDeliveryCharge",money(delivery));setText("statProductCost",money(cost));setText("statGrossProfit",money(profit));setText("orderNavCount",orders.length);setText("productCountText",products.length+" product"+(products.length===1?"":"s"));setText("orderCountText",orders.length+" order"+(orders.length===1?"":"s"));setText("dashboardRangeLabel",dashboardRange.label+(dashboardRange.from?" · "+dashboardRange.from+(dashboardRange.to?" to "+dashboardRange.to:""):""));setText("dashboardMetricCaption",dashboardRange.label);
+ setText("statOrders",rows.length);setText("statProducts",products.length);setText("statValue",money(totalValue));setText("statDeliveredSales",money(deliveredSales));setText("statPending",pending.length);setText("statProductSales",money(productSales));setText("statDeliveryCharge",money(delivery));setText("statProductCost",money(cost));setText("statGrossProfit",money(profit));setText("orderNavCount",orders.length);setText("productCountText",products.length+" product"+(products.length===1?"":"s"));setText("dashboardRangeLabel",dashboardRange.label+(dashboardRange.from?" · "+dashboardRange.from+(dashboardRange.to?" to "+dashboardRange.to:""):""));setText("dashboardMetricCaption",dashboardRange.label);
  renderRecentOrders(rows);renderDashboardStatus(rows);renderDashboardStaff(rows);renderDashboardProducts(delivered);renderDashboardChart();renderDashboardAlerts(rows,delivered,completeCost);replayDashboardMotion();
 }
 function replayDashboardMotion(){
@@ -450,6 +450,7 @@ $("productForm")?.addEventListener("submit",async event=>{
   finally{btn.disabled=false;btn.textContent="Save product";}
 });
 
+function normalizeOrderStatus(value){return String(value||"pending").trim().toLowerCase().replace(/[\s-]+/g,"_");}
 function orderCreatedDate(order){
  const value=order.createdAt;
  if(!value)return null;
@@ -496,14 +497,15 @@ function getFilteredOrders(){
  const staffId=$("orderStaffFilter")?.value||"",categoryId=$("orderCategoryFilter")?.value||"";
  const from=$("orderDateFrom")?.value||"",to=$("orderDateTo")?.value||"";
  const filtered=orders.filter(o=>{
-  const c=o.customer||{},name=o.customerName||c.name||o.name||"",phone=o.customerPhone||c.phone||o.phone||"",number=o.orderNumber||o.id,status=(o.status||"pending").toLowerCase();
-  const match=[name,phone,number,orderStaffLabel(o)].join(" ").toLowerCase().includes(term);
+  const c=o.customer||{},name=o.customerName||c.name||o.name||"",phone=o.customerPhone||c.phone||o.phone||"",number=o.orderNumber||o.id,status=normalizeOrderStatus(o.status);
+  const itemSearch=(Array.isArray(o.items)?o.items:[]).flatMap(item=>[item.name,item.productName,item.sku,item.productSku,item.variant,item.selectedVariant]).filter(Boolean).join(" ");
+  const match=[o.id, name,phone,number,orderStaffLabel(o),itemSearch].join(" ").toLowerCase().includes(term);
   const staffMatch=!staffId||orderStaffId(o)===staffId;
   const cats=orderProductCategories(o),categoryMatch=!categoryId||cats.ids.has(categoryId)||cats.names.has((categories.find(x=>x.id===categoryId)?.name||"").toLowerCase());
   const date=orderCreatedDate(o),day=date?new Date(date.getFullYear(),date.getMonth(),date.getDate()):null;
   const fromDate=from?new Date(from+"T00:00:00"):null,toDate=to?new Date(to+"T23:59:59.999"):null;
   const dateMatch=(!fromDate||(day&&day>=fromDate))&&(!toDate||(day&&day<=toDate));
-  return match&&staffMatch&&categoryMatch&&dateMatch&&(activeFilter==="all"||status===activeFilter);
+  return match&&staffMatch&&categoryMatch&&dateMatch&&(activeFilter==="all"||status===normalizeOrderStatus(activeFilter));
  });
  return filtered;
 }
@@ -514,12 +516,12 @@ function renderOrders(){
  const summaryEl=$("orderFilterSummary");if(summaryEl)summaryEl.textContent="Showing "+filtered.length+" of "+orders.length+" orders"+(staffId?" · Staff: "+(staffMembers.find(m=>m.id===staffId)?.name||"Selected"):"")+(categoryId?" · Category: "+(categories.find(c=>c.id===categoryId)?.name||"Selected"):"")+(from?" · From: "+from:"")+(to?" · To: "+to:"");
  const tableEl=$("ordersTable");if(!tableEl)return;
  tableEl.innerHTML=filtered.length?filtered.map(o=>{
-  const c=o.customer||{},name=o.customerName||c.name||o.name||"Customer",phone=o.customerPhone||c.phone||o.phone||"—",status=(o.status||"pending").toLowerCase().replace(/[_-]+/g," "),count=Array.isArray(o.items)?o.items.length:0;
+  const c=o.customer||{},name=o.customerName||c.name||o.name||"Customer",phone=o.customerPhone||c.phone||o.phone||"—",rawStatus=normalizeOrderStatus(o.status),status=rawStatus.replace(/_/g," "),count=Array.isArray(o.items)?o.items.length:0;
   const booking=o.courierBooking||{};
-  const cancelAction=["cancelled","delivered","returned","partial_delivered","partial-delivered","partial delivered"].includes(status)? "":'<button type="button" class="row-actions" data-admin-cancel-order="'+esc(o.id)+'">Cancel</button>';
+  const cancelAction=["cancelled","delivered","returned","partial_delivered","delivered_approval_pending","partial_delivered_approval_pending"].includes(rawStatus)? "":'<button type="button" class="row-actions" data-admin-cancel-order="'+esc(o.id)+'">Cancel</button>';
   const refreshAction=booking.consignmentId?'<button type="button" class="row-actions" data-admin-refresh-status="'+esc(o.id)+'">Refresh status</button>':"";
   const courierAction=booking.consignmentId?'<span class="status-pill confirmed" title="Steadfast consignment '+esc(booking.consignmentId)+'">Sent · '+esc(booking.consignmentId)+'</span>':booking.status==="processing"?'<button type="button" class="row-actions" disabled>Booking…</button>':'<button type="button" class="row-actions" data-admin-book-order="'+esc(o.id)+'">'+(booking.status==="failed"?"Retry Steadfast":"Send to Steadfast")+'</button>';
-  return '<tr><td><strong>#'+esc(o.orderNumber||o.id.slice(0,8))+'</strong><small style="display:block;color:#9aa4b2;margin-top:4px">'+dateText(o.createdAt)+'</small></td><td><strong>'+esc(name)+'</strong><small style="display:block;color:#9aa4b2;margin-top:4px">'+esc(phone)+'</small></td><td>'+esc(orderStaffLabel(o))+'</td><td>'+count+' item(s)</td><td><strong>'+money(o.total||o.totalAmount)+'</strong></td><td><span class="status-pill '+(status==="confirmed"||status==="delivered"?"confirmed":status==="cancelled"?"cancelled":"")+'">'+esc(status)+'</span></td><td><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button type="button" class="row-actions" data-view-order="'+esc(o.id)+'">View</button>'+courierAction+refreshAction+cancelAction+'</div></td></tr>';
+  return '<tr><td><strong>#'+esc(o.orderNumber||o.id.slice(0,8))+'</strong><small style="display:block;color:#9aa4b2;margin-top:4px">'+dateText(o.createdAt)+'</small></td><td><strong>'+esc(name)+'</strong><small style="display:block;color:#9aa4b2;margin-top:4px">'+esc(phone)+'</small></td><td>'+esc(orderStaffLabel(o))+'</td><td>'+count+' item(s)</td><td><strong>'+money(o.total??o.totalAmount??o.grandTotal??0)+'</strong></td><td><span class="status-pill '+(status==="confirmed"||status==="delivered"?"confirmed":status==="cancelled"?"cancelled":"")+'">'+esc(status)+'</span></td><td><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button type="button" class="row-actions" data-view-order="'+esc(o.id)+'">View</button>'+courierAction+refreshAction+cancelAction+'</div></td></tr>';
  }).join(""):'<tr><td colspan="7" class="table-empty">No orders match the selected filters.</td></tr>';
  tableEl.querySelectorAll("[data-view-order]").forEach(b=>b.addEventListener("click",()=>openOrder(b.dataset.viewOrder)));
 }
@@ -629,8 +631,7 @@ function openOrder(id){
     const subtotal=item.subtotal??(Number(item.price||0)*Number(item.quantity||1));
     return '<div class="detail-item">'+imgHTML+'<div class="detail-item-main"><strong>'+esc(item.name||item.productName||"Product")+'</strong><small>'+esc(item.variant||item.selectedVariant||"No variant")+' · Qty: '+Number(item.quantity||1)+'</small></div><strong>'+money(subtotal)+'</strong></div>';
   }).join(""):'<div class="detail-item">No item breakdown was saved for this order.</div>';
-  $("orderDetails").innerHTML='<div class="detail-grid"><div class="detail-box"><small>CUSTOMER NAME</small><strong>'+esc(name)+'</strong></div><div class="detail-box"><small>PHONE</small><strong>'+esc(phone)+'</strong></div><div class="detail-box"><small>DELIVERY ADDRESS</small><strong>'+esc(address)+'</strong></div><div class="detail-box"><small>MODERATOR</small><strong>'+esc(o.moderatorName||o.staffName||o.moderatorEmail||"—")+'</strong></div></div><h3 style="font:800 13px Manrope;margin:0 0 10px">Ordered products</h3><div class="detail-items">'+itemHTML+'</div><div class="detail-total"><span>Order total</span><span>'+money(o.total||o.totalAmount)+'</span></div>'+(note?'<div class="detail-note"><strong>Customer note</strong><br>'+esc(note)+'</div>':"")+'<div class="order-status-editor"><strong>Order status</strong><div class="order-status-controls"><span class="status-pill confirmed">'+esc(String(o.status||"pending").replace(/[_-]+/g," "))+'</span>'+(String(o.status||"").toLowerCase()==="cancelled"||["delivered","returned","partial_delivered","partial-delivered"].includes(String(o.status||"").toLowerCase())?'':'<button class="btn btn-soft" type="button" data-detail-cancel="'+esc(o.id)+'">Cancel Order</button>')+'</div><small>Steadfast delivery status is reflected here after refresh. Submitted: '+dateText(o.createdAt)+'</small></div>';
-  $("orderStatusSelect").value=o.status||"pending";
+  $("orderDetails").innerHTML='<div class="detail-grid"><div class="detail-box"><small>CUSTOMER NAME</small><strong>'+esc(name)+'</strong></div><div class="detail-box"><small>PHONE</small><strong>'+esc(phone)+'</strong></div><div class="detail-box"><small>DELIVERY ADDRESS</small><strong>'+esc(address)+'</strong></div><div class="detail-box"><small>MODERATOR</small><strong>'+esc(o.moderatorName||o.staffName||o.moderatorEmail||"—")+'</strong></div></div><h3 style="font:800 13px Manrope;margin:0 0 10px">Ordered products</h3><div class="detail-items">'+itemHTML+'</div><div class="detail-total"><span>Order total</span><span>'+money(o.total||o.totalAmount)+'</span></div>'+(note?'<div class="detail-note"><strong>Customer note</strong><br>'+esc(note)+'</div>':"")+'<div class="order-status-editor"><strong>Order status</strong><div class="order-status-controls"><span class="status-pill confirmed">'+esc(String(o.status||"pending").replace(/[_-]+/g," "))+'</span>'+(String(o.status||"").toLowerCase()==="cancelled"||["delivered","returned","partial_delivered","partial-delivered","delivered_approval_pending"].includes(String(o.status||"").toLowerCase())?'':'<button class="btn btn-soft" type="button" data-detail-cancel="'+esc(o.id)+'">Cancel Order</button>')+'</div><small>Steadfast delivery status is reflected here after refresh. Submitted: '+dateText(o.createdAt)+'</small></div>';
   showPage("orderDetail");
 }
 document.addEventListener("click",event=>{const button=event.target.closest("[data-detail-cancel]");if(button)adminOrderAction(button.dataset.detailCancel,"cancel");});

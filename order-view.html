@@ -13,11 +13,12 @@ permalink: /order-view/
 @media(max-width:700px){.ov-top{height:62px;padding:0 14px}.ov-brand{font-size:17px}.ov-btn{padding:9px 10px;font-size:11px}.ov-wrap{padding:21px 13px 40px}.ov-heading{align-items:flex-start}.ov-heading h1{font-size:25px}.ov-grid{grid-template-columns:1fr;gap:11px}.ov-card{padding:15px;border-radius:14px}.ov-info{gap:12px}.ov-item{align-items:flex-start;padding:9px;gap:9px}.ov-item img,.ov-placeholder{width:56px;height:56px;flex-basis:56px}.ov-item-main strong{font-size:11px}.ov-line-total{font-size:12px}}
 @media(max-width:390px){.ov-info{grid-template-columns:1fr}.ov-info .wide{grid-column:auto}.ov-line-total{white-space:normal}}
 </style>
-<link rel="stylesheet" href="staff-shared.css?v=20261223-09">
+<style>body{background:#f5f7fb!important}.staff-topbar{height:70px;background:#fff;border-bottom:1px solid #e9edf3;display:flex;align-items:center;justify-content:space-between;padding:0 clamp(16px,2.2vw,30px);position:sticky;top:0;z-index:10}.staff-breadcrumb{font-size:12px;color:#8b95a5}.staff-breadcrumb b{padding:0 10px;color:#c1c8d3}.staff-breadcrumb strong{color:#273349}.staff-top-actions{display:flex;align-items:center;gap:13px}.staff-online{font-size:10px;color:#6e7b8f}.staff-online i{display:inline-block;width:7px;height:7px;border-radius:50%;background:#25b982;margin-right:6px}.staff-logout{border:1px solid #e5e9f0;background:#fff;border-radius:9px;padding:9px 13px;font-size:11px;font-weight:700;color:#526075}.ov-wrap{max-width:1500px;padding:30px!important}.ov-heading h1{font:800 27px Manrope;color:#172235}.ov-card{border:1px solid #e9edf3;border-radius:15px;box-shadow:none}.ov-card h2{font:800 13px Manrope}.ov-status{background:#f0efff;color:#5549d0}.ov-loading{border:1px solid #e9edf3;border-radius:15px;background:#fff}@media(max-width:700px){.staff-topbar{height:62px;padding:0 14px}.staff-online{display:none}.ov-wrap{padding:22px 14px 120px!important}.ov-heading{align-items:flex-start}.ov-heading h1{font-size:25px}}</style>
+<link rel="stylesheet" href="staff-shared.css?v=20261225-01">
 </head>
 <body>
-<header class="ov-top"><a class="ov-brand" href="/staff/">HSB<span>.</span> STAFF</a><a class="ov-btn" href="/my-orders/">← My Orders</a></header>
-<main class="ov-wrap"><div id="orderViewContent" class="ov-loading">Loading complete order details…</div></main>
+<header class="staff-topbar"><div class="staff-breadcrumb"><a href="/staff/" style="color:inherit;text-decoration:none">Staff Panel</a><b>/</b><a href="/my-orders/" style="color:inherit;text-decoration:none">My Orders</a><b>/</b><strong>Order Details</strong></div><div class="staff-top-actions"><span class="staff-online"><i></i>Workspace</span><a class="staff-logout" href="/my-orders/" style="text-decoration:none">← My Orders</a></div></header>
+<main class="staff-content ov-wrap"><div id="orderViewContent" class="ov-loading">Loading complete order details…</div></main>
 <script type="module">
 import {initializeApp} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js";
 import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
@@ -41,5 +42,5 @@ onAuthStateChanged(auth,async user=>{if(!user){location.replace("/login/");retur
 }
 </script>
 <script type="module" src="staff-sidebar.js?v=20261225-04"></script>
-<script src="staff-shell.js?v=20261225-03"></script>
+<script src="staff-shell.js?v=20261225-05"></script>
 </body></html>

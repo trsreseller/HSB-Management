@@ -168,7 +168,7 @@ async function handle(request, env) {
   const cors=ALLOWED_ORIGINS.has(origin)?origin:"";
   const url=new URL(request.url);
   if(url.pathname==="/health" && request.method==="GET") return json({ok:true,service:"hsb-steadfast-api"},200,cors);
-  if(!["/accounts","/book","/status","/admin/workspace","/admin/courier-accounts","/admin/book","/admin/ai-chat","/admin/staff-management","/staff/ai-order-extract","/leads"].includes(url.pathname)) return json({error:"Not found"},404,cors);
+  if(!["/accounts","/book","/status","/admin/status","/cancel","/admin/cancel","/admin/workspace","/admin/courier-accounts","/admin/book","/admin/ai-chat","/admin/staff-management","/staff/ai-order-extract","/leads"].includes(url.pathname)) return json({error:"Not found"},404,cors);
   const auth=request.headers.get("Authorization")||"";
   if(!auth.startsWith("Bearer ")) return json({error:"Please sign in again"},401,cors);
   let claims;
@@ -446,17 +446,32 @@ async function handle(request, env) {
         return json({error:failed.error,booking:failed},502,cors);
       }
     }
-    if(user.active!==true || user.role==="boss" || !Array.isArray(user.permissions) || !["orders.create","orders.view","orders.update"].some(p=>user.permissions.includes(p))) return json({error:"Active staff order access is required"},403,cors);
+    const isBoss=claims.sub==="5RIWtGLhz1ayeR2Fpgyx28XnVIA3"&&user.role==="boss"&&user.active===true;
+    if(!isBoss&&(user.active!==true||user.role==="boss"||!Array.isArray(user.permissions)||!user.permissions.includes("orders.update"))) return json({error:"Active order update access is required"},403,cors);
     const assigned=Array.isArray(user.courierAccountIds)?user.courierAccountIds:[];
+    if((url.pathname==="/cancel"||url.pathname==="/admin/cancel")&&request.method==="POST"){
+      if(url.pathname==="/admin/cancel"&&!isBoss)return json({error:"Boss access required"},403,cors);
+      if(url.pathname==="/cancel"&&isBoss)return json({error:"Use the admin cancellation route"},403,cors);
+      const body=await request.json(),orderId=String(body.orderId||"").trim();
+      if(!orderId||orderId.includes("/"))return json({error:"Valid order ID is required"},400,cors);
+      const orderDoc=await firestoreGet("orders/"+orderId,token);
+      if(!orderDoc)return json({error:"Order not found"},404,cors);
+      const order=decodeDoc(orderDoc),current=String(order.status||"pending").toLowerCase();
+      if(!isBoss&&order.staffUid!==claims.sub&&order.moderatorUid!==claims.sub)return json({error:"You can only cancel your own orders"},403,cors);
+      if(order.manualCancelled===true||current==="cancelled")return json({success:true,status:"cancelled",alreadyCancelled:true},200,cors);
+      if(["delivered","returned","partial_delivered","partial-delivered"].includes(current))return json({error:"A delivered or returned order cannot be cancelled from the panel."},409,cors);
+      await firestorePatchFields("orders/"+orderId,{status:"cancelled",manualCancelled:true,cancelledAt:new Date().toISOString(),cancelledBy:claims.sub},token);
+      return json({success:true,status:"cancelled",message:"Order cancelled in HSB Management. Steadfast parcel status was not changed."},200,cors);
+    }
     if(url.pathname==="/accounts" && request.method==="GET") return json({accounts:await listCourierAccounts(token,assigned)},200,cors);
-    if(url.pathname==="/status" && request.method==="GET") {
+    if((url.pathname==="/status"||url.pathname==="/admin/status") && request.method==="GET") {
       const orderId=String(url.searchParams.get("orderId")||"").trim();
       if(!orderId) return json({error:"Order ID is required"},400,cors);
       const orderDoc=await firestoreGet("orders/"+orderId,token);
       if(!orderDoc) return json({error:"Order not found"},404,cors);
       const order=decodeDoc(orderDoc),booking=order.courierBooking||{};
-      if(order.staffUid!==claims.sub && order.moderatorUid!==claims.sub) return json({error:"You can only check your own orders"},403,cors);
-      if(!booking.consignmentId || !assigned.includes(booking.accountId)) return json({error:"No accessible Steadfast booking was found for this order"},404,cors);
+      if(!isBoss&&order.staffUid!==claims.sub&&order.moderatorUid!==claims.sub) return json({error:"You can only check your own orders"},403,cors);
+      if(!booking.consignmentId||(!isBoss&&!assigned.includes(booking.accountId))) return json({error:"No accessible Steadfast booking was found for this order"},404,cors);
       const accountDoc=await firestoreGet("courierIntegrations/"+booking.accountId,token);
       if(!accountDoc) return json({error:"Courier account not found"},404,cors);
       const account=decodeDoc(accountDoc);
@@ -464,8 +479,9 @@ async function handle(request, env) {
       const sr=await fetch("https://portal.packzy.com/api/v1/status_by_cid/"+encodeURIComponent(booking.consignmentId),{headers:{"api-key":account.apiKey,"secret-key":account.appSecret,"accept":"application/json"}});
       const sd=await sr.json();
       if(!sr.ok || !sd.delivery_status) throw new Error(sd.message||"Could not retrieve Steadfast delivery status");
-      const updated={...booking,courierStatus:String(sd.delivery_status),statusCheckedAt:new Date().toISOString()};
-      await firestorePatch("orders/"+orderId,updated,token);
+      const courierStatus=String(sd.delivery_status).trim().toLowerCase();
+      const updated={...booking,courierStatus,statusCheckedAt:new Date().toISOString()};
+      await firestorePatchFields("orders/"+orderId,{courierBooking:updated,status:order.manualCancelled===true?"cancelled":courierStatus},token);
       return json({success:true,booking:updated},200,cors);
     }
     if(request.method!=="POST" || url.pathname!=="/book") return json({error:"Method not allowed"},405,cors);

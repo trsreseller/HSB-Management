@@ -266,4 +266,41 @@ onAuthStateChanged(auth,async user=>{if(!user){location.replace("/login/");retur
 </script>
 <script type="module" src="staff-sidebar.js?v=20261225-05"></script>
 <script src="staff-shell.js?v=20261225-04"></script>
+<script type="module">
+import {getApps,getApp} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js";
+import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
+import {getFirestore,collection,getDocs,query,where,limit} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
+const app=getApps().length?getApp():null;
+if(app){
+ const auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
+ const money=n=>"৳"+Number(n||0).toLocaleString("en-BD",{maximumFractionDigits:2});
+ const dateOf=v=>{try{return v?.toDate?v.toDate():v?.seconds?new Date(v.seconds*1000):null}catch(e){return null}};
+ const safe=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ let orders=[];
+ const status=o=>String(o.status||"pending").toLowerCase().replace(/[_-]/g," ").replace(/\b\w/g,c=>c.toUpperCase());
+ const total=o=>Number(o.totalAmount??o.total??o.subtotal??0)||0;
+ function draw(){
+  const p=$("staffPeriod")?.value||"week",start=new Date();start.setHours(0,0,0,0);
+  if(p==="yesterday")start.setDate(start.getDate()-1);else if(p==="week")start.setDate(start.getDate()-((start.getDay()+6)%7));else if(p==="month")start.setDate(1);
+  const end=new Date(start);end.setDate(end.getDate()+1);
+  const selected=p==="all"?orders:orders.filter(o=>{const d=dateOf(o.createdAt);return d&&d>=start&&(p==="today"||p==="yesterday"?d<end:true)});
+  const delivered=selected.filter(o=>String(o.status||"").toLowerCase()==="delivered").length;
+  const pending=selected.filter(o=>["pending","confirmed","processing"].includes(String(o.status||"").toLowerCase())).length;
+  $("dashOrderCount").textContent=selected.length;$("dashSalesValue").textContent=money(selected.reduce((n,o)=>n+total(o),0));$("dashDeliveredCount").textContent=delivered;$("dashPendingCount").textContent=pending;$("dashDeliveryRate").textContent=(selected.length?Math.round(delivered/selected.length*100):0)+"% of selected orders";$("dashOrderHint").textContent=p==="all"?"All available orders":"Selected period";$("dashChartTotal").textContent=money(selected.reduce((n,o)=>n+total(o),0));
+  const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-i);const next=new Date(d);next.setDate(next.getDate()+1);days.push({label:d.toLocaleDateString("en",{weekday:"short"}),value:orders.filter(o=>{const x=dateOf(o.createdAt);return x&&x>=d&&x<next}).reduce((n,o)=>n+total(o),0)});}
+  const max=Math.max(1,...days.map(x=>x.value));$("dashSalesChart").innerHTML=days.map(x=>'<div class="staff-chart-col"><div class="staff-chart-bar-wrap"><div class="staff-chart-bar" style="height:'+Math.max(5,Math.round(x.value/max*100))+'%" title="'+safe(money(x.value))+'"></div></div><small>'+x.label+'</small></div>').join("");
+  renderRecent();
+ }
+ function renderRecent(){
+  const term=($("dashOrderSearch")?.value||"").trim().toLowerCase(),host=$("dashRecentOrders");
+  const rows=orders.filter(o=>!term||String(o.orderNumber||o.id).toLowerCase().includes(term)||String(o.customerName||o.customer?.name||"").toLowerCase().includes(term)||String(o.customerPhone||o.customer?.phone||"").includes(term)).slice(0,6);
+  host.innerHTML=rows.length?rows.map(o=>'<a class="staff-recent-order" href="/order-view/?order='+encodeURIComponent(o.id)+'"><span class="staff-order-avatar">'+safe((o.customerName||o.customer?.name||"C").charAt(0).toUpperCase())+'</span><span class="staff-order-info"><strong>'+safe(o.customerName||o.customer?.name||"Customer")+'</strong><small>'+safe(o.orderNumber||o.id.slice(0,10))+' · '+safe(dateOf(o.createdAt)?.toLocaleDateString("en-GB")||"—")+'</small></span><span class="staff-order-end"><strong>'+money(total(o))+'</strong><small class="staff-order-status">'+safe(status(o))+'</small></span></a>').join(""):'<div class="staff-activity-empty">'+(term?"No matching orders found.":"No orders submitted yet. Your new orders will appear here.")+'</div>';
+  const activity=$("staffActivity"),recent=orders.slice(0,5);activity.innerHTML=recent.length?recent.map(o=>'<div class="staff-activity-row"><span class="staff-activity-dot"></span><span><strong>'+safe(o.orderNumber||o.id.slice(0,10))+'</strong><small>'+safe(status(o))+' · '+safe(dateOf(o.updatedAt||o.createdAt)?.toLocaleString("en-GB")||"—")+'</small></span><b>'+money(total(o))+'</b></div>').join(""):'<div class="staff-activity-empty">No order activity yet. Your order updates will appear here.</div>';
+ }
+ $("staffPeriod")?.addEventListener("change",draw);$("dashOrderSearch")?.addEventListener("input",renderRecent);
+ const calc=()=>{$("staffCalcResult").textContent=money((Number($("staffCalcA").value)||0)+(Number($("staffCalcB").value)||0));};
+ $("staffCalcA")?.addEventListener("input",calc);$("staffCalcB")?.addEventListener("input",calc);$("staffCalcClear")?.addEventListener("click",()=>{$("staffCalcA").value="";$("staffCalcB").value="";calc();});
+ onAuthStateChanged(auth,async user=>{if(!user)return;try{const snap=await getDocs(query(collection(db,"orders"),where("staffUid","==",user.uid),limit(150)));orders=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(dateOf(b.createdAt)?.getTime()||0)-(dateOf(a.createdAt)?.getTime()||0));draw();}catch(e){console.error("Staff dashboard data:",e);$("dashRecentOrders").innerHTML='<div class="staff-activity-empty">Could not load your order summary. Contact the Boss if this continues.</div>';$("dashDataNote").textContent="Your personal order data is temporarily unavailable."; }});
+}
+</script>
 </body></html>

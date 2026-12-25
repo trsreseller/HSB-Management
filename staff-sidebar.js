@@ -5,7 +5,7 @@ const embedded=window.self!==window.top||new URLSearchParams(location.search).ge
 if(!embedded){
  const cfg={apiKey:"AIzaSyD0uAKrik-YSl6NJW28f186XIDhNExqB9I",authDomain:"hsb-management.firebaseapp.com",projectId:"hsb-management",storageBucket:"hsb-management.firebasestorage.app",messagingSenderId:"43962072905",appId:"1:43962072905:web:66441eab2e4ddd79afe498"};
  const app=getApps().length?getApps()[0]:initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
- const menu=[{id:"dashboard",label:"Dashboard",icon:"▦",url:"/staff/",always:true},{id:"order-entry",label:"Order Entry",icon:"＋",url:"/order-entry/",perms:["orders.create"]},{id:"my-orders",label:"My Orders",icon:"▤",url:"/my-orders/",perms:["orders.create","orders.view","orders.update"]},{id:"orders",label:"Orders",icon:"▤",url:"/staff/",perms:["orders.view","orders.update"]},{id:"products",label:"Products",icon:"◫",url:"/staff/",perms:["products.view","products.manage"]},{id:"team",label:"Team members",icon:"♙",url:"/staff/",perms:["users.view"]}];
+ const menu=[{id:"dashboard",label:"Dashboard",icon:"▦",url:"/staff/",always:true},{id:"order-entry",label:"Order Entry",icon:"＋",url:"/order-entry/",perms:["orders.create"]},{id:"my-orders",label:"My Orders",icon:"▤",url:"/my-orders/",perms:["orders.create","orders.view","orders.update"]},{id:"orders",label:"Orders",icon:"▤",url:"/staff/",perms:["orders.view","orders.update"]},{id:"products",label:"Products",icon:"◫",url:"/staff/",perms:["products.view","products.manage"]},{id:"team",label:"Team members",icon:"♙",url:"/staff/",perms:["users.view"]},{id:"leads",label:"Lead Management",icon:"◎",url:"/leads/",perms:["leads.view","leads.create","leads.view_all"]}];
  const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  function ensureLayout(profile){
   let appRoot=document.querySelector(".staff-app");
@@ -14,7 +14,7 @@ if(!embedded){
   if(!aside){aside=document.createElement("aside");aside.className="staff-sidebar";appRoot.prepend(aside);}
   aside.classList.add("staff-shared-sidebar");
   const page=location.pathname.split("/").filter(Boolean).pop()||"staff";
-  const active=page==="order-entry"?"order-entry":page==="my-orders"||page==="order-view"?"my-orders":"dashboard";
+  const active=page==="order-entry"?"order-entry":page==="my-orders"||page==="order-view"?"my-orders":page==="leads"?"leads":"dashboard";
   const perms=Array.isArray(profile.permissions)?profile.permissions:[];
   const allowed=menu.filter(m=>m.always||m.perms.some(p=>perms.includes(p)));
   if(!aside.dataset.sidebarV2){

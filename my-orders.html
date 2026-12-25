@@ -55,7 +55,7 @@ body{background:#f5f7fb!important;color:#172235!important;font-family:"DM Sans",
 }
 @media print{.staff-topbar,.mo-tools,.mo-filters,.mo-tabs,.mo-courier{display:none!important}.mo-wrap{padding:0!important}.mo-panel,.mo-stat,.mo-card{break-inside:avoid}}
 </style>
-<link rel="stylesheet" href="staff-shared.css?v=20261225-01">
+<link rel="stylesheet" href="staff-shared.css?v=20261225-02">
 </head>
 <body>
 <header class="staff-topbar"><div class="staff-breadcrumb"><a href="/staff/" style="color:inherit;text-decoration:none">Staff Panel</a><b>/</b><strong>My Orders</strong></div><div class="staff-top-actions"><span class="staff-online"><i></i>Workspace</span><button class="staff-logout" id="logoutBtn" type="button">Sign out</button></div></header>
@@ -71,26 +71,26 @@ body{background:#f5f7fb!important;color:#172235!important;font-family:"DM Sans",
 import {initializeApp} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js";
 import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
 import {getFirestore,doc,getDoc,collection,getDocs,query,where} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
-if(new URLSearchParams(location.search).get("embedded")==="1"){
-
 const config={apiKey:"AIzaSyD0uAKrik-YSl6NJW28f186XIDhNExqB9I",authDomain:"hsb-management.firebaseapp.com",projectId:"hsb-management",storageBucket:"hsb-management.firebasestorage.app",messagingSenderId:"43962072905",appId:"1:43962072905:web:66441eab2e4ddd79afe498"};
 const app=initializeApp(config),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);let currentUser=null,allOrders=[],courierAccounts=[];const COURIER_WORKER_URL="https://hsb-steadfast-api.homestylebd37.workers.dev";
 function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function money(v){return "৳"+Number(v||0).toLocaleString("en-BD",{maximumFractionDigits:2});}
 function dateText(v){try{const d=v?.toDate?v.toDate():v?.seconds?new Date(v.seconds*1000):v instanceof Date?v:null;return d?d.toLocaleString("en-GB",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}):"—";}catch(_){return "—";}}
-function orderDate(o){const v=o.createdAt;return v?.toDate?v.toDate():v?.seconds?new Date(v.seconds*1000):v?new Date(v):null;}
+function orderDate(o){const v=o.createdAt;try{const d=v?.toDate?v.toDate():v?.seconds?new Date(v.seconds*1000):v?new Date(v):null;return d&&!isNaN(d.getTime())?d:null;}catch(_){return null;}}
+function localDateKey(d){return d?d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"):"";}
+function normalizedStatus(v){return String(v||"pending").toLowerCase().replace(/[_-]+/g," ").trim();}
 function orderAmount(o){return Number(o.total??o.totalAmount??o.subtotal??0)||0;}
 let activeStatus="all";
 function renderOrders(){
  const q=$("orderSearch").value.trim().toLowerCase(),from=$("orderFromDate").value,to=$("orderToDate").value,sort=$("orderSort").value;
- const filtered=allOrders.filter(o=>{const d=orderDate(o),day=d&&!isNaN(d)?d.toISOString().slice(0,10):"",items=Array.isArray(o.items)?o.items:[],hay=[o.id,o.orderNumber,o.customerName,o.customer?.name,o.customerPhone,o.customer?.phone,...items.flatMap(i=>[i.name,i.sku,i.variant])].join(" ").toLowerCase();return (!q||hay.includes(q))&&(activeStatus==="all"||String(o.status||"pending").toLowerCase()===activeStatus)&&(!from||day>=from)&&(!to||day<=to);});
+ const filtered=allOrders.filter(o=>{const d=orderDate(o),day=localDateKey(d),items=Array.isArray(o.items)?o.items:[],hay=[o.id,o.orderNumber,o.customerName,o.customer?.name,o.customerPhone,o.customer?.phone,o.customerAddress,o.customer?.address,...items.flatMap(i=>[i.name,i.productName,i.sku,i.variant,...(Array.isArray(i.variants)?i.variants.map(v=>v.value||v.name):[])])].join(" ").toLowerCase();return (!q||hay.includes(q))&&(activeStatus==="all"||normalizedStatus(o.status)===activeStatus)&&(!from||day>=from)&&(!to||day<=to);});
  filtered.sort((a,b)=>{if(sort==="oldest")return (orderDate(a)?.getTime()||0)-(orderDate(b)?.getTime()||0);if(sort==="highest")return orderAmount(b)-orderAmount(a);if(sort==="lowest")return orderAmount(a)-orderAmount(b);return (orderDate(b)?.getTime()||0)-(orderDate(a)?.getTime()||0);});
- const countStatus=status=>allOrders.filter(o=>String(o.status||"pending").toLowerCase()===status).length;
+ const countStatus=status=>allOrders.filter(o=>normalizedStatus(o.status)===status).length;
  $("statTotal").textContent=allOrders.length.toLocaleString("en-BD");$("statDelivered").textContent=countStatus("delivered").toLocaleString("en-BD");$("statPending").textContent=countStatus("pending").toLocaleString("en-BD");$("statValue").textContent=money(allOrders.reduce((n,o)=>n+orderAmount(o),0));
  document.querySelectorAll("[data-status-filter]").forEach(b=>{b.classList.toggle("active",b.dataset.statusFilter===activeStatus);const c=b.dataset.statusFilter==="all"?allOrders.length:countStatus(b.dataset.statusFilter);const label=b.dataset.statusFilter==="all"?"All Orders":b.dataset.statusFilter.charAt(0).toUpperCase()+b.dataset.statusFilter.slice(1);b.textContent=label+" "+c;});
  $("ordersSummary").textContent=filtered.length+" of "+allOrders.length+" orders"+(q||from||to||activeStatus!=="all"?" · Filters applied":" submitted by you");
  if(!filtered.length){$("ordersList").innerHTML='<div class="mo-empty">'+(allOrders.length?"No orders match that customer name or phone.":"You have not submitted any orders yet.")+'</div>';return;}
- $("ordersList").innerHTML=filtered.map(o=>{const items=Array.isArray(o.items)?o.items:[],names=items.map(it=>safe(it.name||"Product")+" × "+Number(it.quantity||1)+(it.variant?" ("+safe(it.variant)+")":"")).join(" · "),status=String(o.status||"pending").toLowerCase();return '<article class="mo-card"><div class="mo-card-head"><div><div class="mo-order-no">'+safe(o.orderNumber||o.id)+'</div><div class="mo-date">'+dateText(o.createdAt)+'</div></div><span class="mo-status" data-status="'+safe(status)+'">'+safe(status)+'</span></div><div class="mo-customer"><strong>'+safe(o.customerName||o.customer?.name||"Customer")+'</strong><span>'+safe(o.customerPhone||o.customer?.phone||"Phone not provided")+'</span></div><p class="mo-items">'+(names||"No product details")+'</p><div class="mo-card-foot"><span>'+items.length+' product line'+(items.length===1?"":"s")+' · <b class="mo-total">'+money(o.total??o.totalAmount)+'</b></span><button class="mo-view" type="button" data-view-order="'+safe(o.id)+'">View Order →</button></div>'+courierControls(o)+'</article>';}).join("");
+ $("ordersList").innerHTML=filtered.map(o=>{const items=Array.isArray(o.items)?o.items:[],names=items.map(it=>safe(it.name||"Product")+" × "+Number(it.quantity||1)+(it.variant?" ("+safe(it.variant)+")":"")).join(" · "),status=normalizedStatus(o.status);return '<article class="mo-card"><div class="mo-card-head"><div><div class="mo-order-no">'+safe(o.orderNumber||o.id)+'</div><div class="mo-date">'+dateText(o.createdAt)+'</div></div><span class="mo-status" data-status="'+safe(status)+'">'+safe(status)+'</span></div><div class="mo-customer"><strong>'+safe(o.customerName||o.customer?.name||"Customer")+'</strong><span>'+safe(o.customerPhone||o.customer?.phone||"Phone not provided")+'</span></div><p class="mo-items">'+(names||"No product details")+'</p><div class="mo-card-foot"><span>'+items.length+' product line'+(items.length===1?"":"s")+' · <b class="mo-total">'+money(o.total??o.totalAmount)+'</b></span><button class="mo-view" type="button" data-view-order="'+safe(o.id)+'">View Order →</button></div>'+courierControls(o)+'</article>';}).join("");
 }
 function courierControls(o){
  const b=o.courierBooking||{};
@@ -112,19 +112,37 @@ async function refreshCourierStatus(orderId){
  try{const token=await currentUser.getIdToken(),r=await fetch(COURIER_WORKER_URL+"/status?orderId="+encodeURIComponent(orderId),{headers:{Authorization:"Bearer "+token}}),d=await r.json();if(!r.ok)throw new Error(d.error||"Could not refresh delivery status");const order=allOrders.find(o=>o.id===orderId);if(order)order.courierBooking=d.booking||order.courierBooking;renderOrders();}
  catch(e){alert(e.message||"Could not refresh delivery status.");}
 }
-async function loadOrders(){ $("ordersList").innerHTML='<div class="mo-empty">Loading orders…</div>';try{const snap=await getDocs(query(collection(db,"orders"),where("staffUid","==",currentUser.uid)));allOrders=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(b.createdAt?.seconds||0)-(a.createdAt?.seconds||0));renderOrders();}catch(e){console.error(e);$("ordersSummary").textContent="Unable to load orders";$("ordersList").innerHTML='<div class="mo-empty mo-error">Your orders could not be loaded. Check your Firestore Orders read permission.</div>';}}
+async function loadOrders(){
+ $("ordersList").innerHTML='<div class="mo-empty">Loading your orders…</div>';
+ $("ordersSummary").textContent="Connecting to your order history…";
+ try{
+  const results=await Promise.allSettled([
+   getDocs(query(collection(db,"orders"),where("staffUid","==",currentUser.uid))),
+   getDocs(query(collection(db,"orders"),where("moderatorUid","==",currentUser.uid)))
+  ]);
+  const failed=results.filter(x=>x.status==="rejected");
+  if(failed.length===2)throw failed[0].reason;
+  const byId=new Map();
+  for(const result of results)if(result.status==="fulfilled")for(const d of result.value.docs)byId.set(d.id,{id:d.id,...d.data()});
+  allOrders=[...byId.values()].sort((a,b)=>(orderDate(b)?.getTime()||0)-(orderDate(a)?.getTime()||0));
+  renderOrders();
+ }catch(e){
+  console.error("My Orders load:",e);
+  $("ordersSummary").textContent="Unable to load orders";
+  $("ordersList").innerHTML='<div class="mo-empty mo-error">Orders could not be loaded. '+safe(e?.message||"Please check your connection or ask the Boss to review your order access.")+'</div>';
+ }
+}
 $("orderSearch").addEventListener("input",renderOrders);
 ["orderFromDate","orderToDate","orderSort"].forEach(id=>$(id).addEventListener("change",renderOrders));
 $("orderStatusTabs").addEventListener("click",e=>{const b=e.target.closest("[data-status-filter]");if(!b)return;activeStatus=b.dataset.statusFilter;renderOrders();});
 $("clearOrderFilters").addEventListener("click",()=>{$("orderSearch").value="";$("orderFromDate").value="";$("orderToDate").value="";$("orderSort").value="newest";activeStatus="all";renderOrders();});
-$("exportOrdersBtn").addEventListener("click",()=>{const rows=[["Order ID","Date","Customer","Phone","Products","Status","Amount"],...allOrders.map(o=>[o.orderNumber||o.id,dateText(o.createdAt),o.customerName||o.customer?.name||"",o.customerPhone||o.customer?.phone||"",(o.items||[]).map(i=>(i.name||"Product")+" x"+(i.quantity||1)).join("; "),o.status||"pending",orderAmount(o)])];const csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\\r\\n"),url=URL.createObjectURL(new Blob(["\\ufeff"+csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="my-orders.csv";a.click();URL.revokeObjectURL(url);});
+$("exportOrdersBtn").addEventListener("click",()=>{const rows=[["Order ID","Date","Customer","Phone","Products","Status","Amount"],...allOrders.map(o=>[o.orderNumber||o.id,dateText(o.createdAt),o.customerName||o.customer?.name||"",o.customerPhone||o.customer?.phone||"",(o.items||[]).map(i=>(i.name||"Product")+" x"+(i.quantity||1)).join("; "),o.status||"pending",orderAmount(o)])];const csv=rows.map(r=>r.map(v=>'"'+String(v??"").replace(/"/g,'""')+'"').join(",")).join("\r\n"),url=URL.createObjectURL(new Blob(["\\ufeff"+csv],{type:"text/csv;charset=utf-8"})),a=document.createElement("a");a.href=url;a.download="my-orders.csv";a.click();URL.revokeObjectURL(url);});
 $("printOrdersBtn").addEventListener("click",()=>window.print());
 $("ordersList").addEventListener("click",e=>{const view=e.target.closest("[data-view-order]"),book=e.target.closest("[data-book-order]"),refresh=e.target.closest("[data-refresh-status]");if(view){location.href="/order-view/?order="+encodeURIComponent(view.dataset.viewOrder)+"&embedded=1";return;}if(book){const id=book.dataset.bookOrder,select=document.querySelector('[data-courier-account="'+id+'"]');if(!select||!select.value){alert("Select a Steadfast merchant account first.");return;}if(confirm("Send this order to Steadfast?"))bookOrderToCourier(id,select.value);return;}if(refresh)refreshCourierStatus(refresh.dataset.refreshStatus);});
 $("logoutBtn").addEventListener("click",()=>signOut(auth).then(()=>location.replace("/login/")));
 onAuthStateChanged(auth,async user=>{if(!user){location.replace("/login/");return;}currentUser=user;try{const p=await getDoc(doc(db,"users",user.uid));if(!p.exists()||p.data().active!==true||p.data().role==="boss"||!["orders.create","orders.view","orders.update"].some(x=>(p.data().permissions||[]).includes(x))){await signOut(auth);location.replace("/login/?error=no-access");return;}await loadCourierAccounts();await loadOrders();}catch(e){console.error(e);$("ordersList").innerHTML='<div class="mo-empty mo-error">Could not verify your staff profile.</div>'; }});
 
-}
 </script>
 <script type="module" src="staff-sidebar.js?v=20261225-05"></script>
-<script src="staff-shell.js?v=20261225-05"></script>
+<script src="staff-shell.js?v=20261225-10"></script>
 </body></html>

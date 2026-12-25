@@ -11,7 +11,7 @@ function start(){
  [...app.children].forEach(child=>{if(child!==aside)child.remove();});app.append(host);
  function clean(input){const u=new URL(input,location.href);u.searchParams.delete("embedded");u.searchParams.delete("aiui");return u.pathname+u.search+u.hash;}
  function active(input){
-  const u=new URL(input,location.href),page=u.pathname.split("/").filter(Boolean).pop()||"staff",key=page==="order-entry"?"order-entry":page==="my-orders"||page==="order-view"?"my-orders":u.searchParams.get("view")||"dashboard";
+  const u=new URL(input,location.href),page=u.pathname.split("/").filter(Boolean).pop()||"staff",key=page==="order-entry"?"order-entry":page==="my-orders"||page==="order-view"?"my-orders":page==="leads"?"leads":u.searchParams.get("view")||"dashboard";
   document.querySelectorAll(".staff-shared-sidebar [data-staff-page],.staff-shared-mobile-nav [data-staff-page]").forEach(el=>el.classList.toggle("active",el.dataset.staffPage===key));
   document.querySelectorAll(".staff-shared-sidebar a[href]").forEach(el=>{const p=new URL(el.href,location.href).pathname.split("/").filter(Boolean).pop();el.classList.toggle("active",p===page&&["order-entry","my-orders"].includes(p));});
  }

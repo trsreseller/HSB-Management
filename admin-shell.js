@@ -8,7 +8,7 @@ if(embedded){
  if(!guard){guard=document.createElement("style");guard.id="adminEmbeddedLayoutFix";guard.textContent="html,body{width:100%!important;min-width:0!important;overflow-x:hidden!important}#appShell{display:block!important;width:100%!important;min-height:100vh!important}.main-area{margin:0!important;width:100%!important;min-height:100vh!important}.topbar{width:100%!important}#sidebarMount,#sidebarOverlay,#mobileMenu,.mobile-bottom-nav{display:none!important}";document.head.appendChild(guard);}
  const mount=document.getElementById("sidebarMount");if(mount)mount.innerHTML='<aside id="sidebar" aria-hidden="true" style="display:none!important"><span id="sidebarEmail">Administrator</span><span id="orderNavCount">0</span></aside>';
  const page=location.pathname.split("/").filter(Boolean).pop()||"dashboard";
- if(page==="statement")import("./statement.js?v=20261225-03");else if(page==="leads")return;else import("./app.js?v=20261225-06");
+ if(page==="statement")import("./statement.js?v=20261225-03");else if(page==="leads")return;else import("./app.js?v=20261225-07");
  return;
 }
 const app=document.getElementById("appShell"),main=app?.querySelector(".main-area");

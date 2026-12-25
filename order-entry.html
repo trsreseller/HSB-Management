@@ -244,7 +244,7 @@ body{margin:0;width:100%;overflow-x:hidden;background:#f5f7fb;color:#172235}
 <body>
 <div class="staff-app">
 <div class="staff-main" style="margin-left:0">
-<header class="staff-topbar"><div class="staff-breadcrumb"><a href="staff.html" style="color:inherit;text-decoration:none">Staff Workspace</a><b>/</b><strong>Order Entry</strong></div><div class="staff-top-actions"><span class="staff-online"><i></i> System online</span><button class="staff-logout" id="staffLogout">Back to Staff Panel</button></div></header>
+<header class="staff-topbar"><div class="staff-breadcrumb"><a href="/staff/" style="color:inherit;text-decoration:none">Staff Workspace</a><b>/</b><strong>Order Entry</strong></div><div class="staff-top-actions"><span class="staff-online"><i></i> System online</span><button class="staff-logout" id="staffLogout">Back to Staff Panel</button></div></header>
 <main class="staff-content"><section class="staff-page active" id="staffOrderEntry"><div class="staff-heading"><div><span class="eyebrow accent">ORDER ENTRY</span><h1>Create customer order</h1><p>Add products, enter your selling price and delivery charge, then submit the order.</p></div></div>
 <div class="entry-wizard">
 <div class="entry-ai-launch-row">
@@ -601,8 +601,8 @@ $("bookSteadfastBtn").addEventListener("click",async()=>{
 $("entryQtyMinus").addEventListener("click",()=>{$("entryQuantity").value=String(Math.max(1,(Number($("entryQuantity").value)||1)-1));});
 $("entryQtyPlus").addEventListener("click",()=>{$("entryQuantity").value=String(Math.max(1,(Number($("entryQuantity").value)||1)+1));});
 $("entryNewOrder").addEventListener("click",()=>{$("entrySuccessNotice").hidden=true;$("entryProductSearch").value="";$("entryProduct").value="";$("entryQuantity").value="1";$("entrySellingPrice").value="";$("entryOrderError").textContent="";renderEntryProductOptions("");goEntryStep(1,false);});
-$("staffLogout").addEventListener("click",()=>signOut(auth).then(()=>location.replace("login.html")).catch(e=>{console.error(e);$("entryOrderError").textContent="Could not sign out. Please try again.";}));
-onAuthStateChanged(auth,async user=>{if(!user){location.replace("login.html");return;}try{const snap=await getDoc(doc(db,"users",user.uid));if(!snap.exists()||snap.data().active!==true||snap.data().role==="boss"||!Array.isArray(snap.data().permissions)||!snap.data().permissions.includes("orders.create")){location.replace("staff.html?error=no-order-entry-access");return;}currentProfile=snap.data();currentUser=user;entryDraftKey="hsb_order_draft_"+user.uid;restoreEntryDraft();await loadEntryProducts();}catch(e){console.error(e);$("entryOrderError").textContent="Unable to verify your staff profile. Please contact the Boss."; }});
+$("staffLogout").addEventListener("click",()=>signOut(auth).then(()=>location.replace("/login/")).catch(e=>{console.error(e);$("entryOrderError").textContent="Could not sign out. Please try again.";}));
+onAuthStateChanged(auth,async user=>{if(!user){location.replace("/login/");return;}try{const snap=await getDoc(doc(db,"users",user.uid));if(!snap.exists()||snap.data().active!==true||snap.data().role==="boss"||!Array.isArray(snap.data().permissions)||!snap.data().permissions.includes("orders.create")){location.replace("/staff/?error=no-order-entry-access");return;}currentProfile=snap.data();currentUser=user;entryDraftKey="hsb_order_draft_"+user.uid;restoreEntryDraft();await loadEntryProducts();}catch(e){console.error(e);$("entryOrderError").textContent="Unable to verify your staff profile. Please contact the Boss."; }});
 
 }
 </script>

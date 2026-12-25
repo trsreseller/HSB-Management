@@ -144,6 +144,15 @@ async function firestorePatch(path, fields, token, precondition) {
   const d = await r.json(); if(!r.ok) throw new Error(r.status===409||r.status===400?"Order is being processed by another request":"Could not save courier booking details");
   return d;
 }
+function normalizeCourierOrder(order) {
+  const customer=order.customer&&typeof order.customer==="object"?order.customer:{};
+  const items=Array.isArray(order.items)?order.items:[];
+  const productSubtotal=items.reduce((sum,item)=>sum+Number(item.subtotal??(Number(item.price??item.sellingPrice??0)*Math.max(1,Number(item.quantity)||1))),0);
+  const subtotal=Number(order.subtotal??productSubtotal);
+  const deliveryCharge=Number(order.deliveryCharge??order.delivery??0);
+  const totalRaw=order.total??order.totalAmount??order.grandTotal;
+  return {customerName:String(order.customerName||customer.name||order.name||"").trim(),customerPhone:String(order.customerPhone||customer.phone||order.phone||"").trim(),customerAddress:String(order.customerAddress||customer.address||order.address||"").trim(),note:String(order.customerNote||customer.note||order.note||"").trim(),items,codAmount:totalRaw===undefined||totalRaw===null?subtotal+deliveryCharge:Number(totalRaw)};
+}
 async function listCourierAccounts(token, ids) {
   const url = API + "/courierIntegrations?pageSize=1000";
   const r=await fetch(url,{headers:{authorization:"Bearer "+token}});
@@ -410,19 +419,19 @@ async function handle(request, env) {
       if(account.enabled!==true||!String(account.provider||"").toLowerCase().includes("steadfast")||!account.apiKey||!account.appSecret) return json({error:"Selected Steadfast account is disabled or credentials are incomplete"},400,cors);
       const orderDoc=await firestoreGet("orders/"+orderId,token);
       if(!orderDoc) return json({error:"Order not found"},404,cors);
-      const order=decodeDoc(orderDoc),existing=order.courierBooking||{};
+      const order=decodeDoc(orderDoc),existing=order.courierBooking||{},normalized=normalizeCourierOrder(order);
       if(existing.consignmentId) return json({error:"This order has already been booked",booking:existing},409,cors);
       if(existing.status==="processing") return json({error:"A Steadfast booking is already processing for this order. Refresh Orders before retrying."},409,cors);
-      if(!order.customerName||!order.customerPhone||!order.customerAddress||!Array.isArray(order.items)||!order.items.length) return json({error:"Order is missing required delivery details or items"},400,cors);
-      const rawPhone=String(order.customerPhone).replace(/\D/g,"");
+      if(!normalized.customerName||!normalized.customerPhone||!normalized.customerAddress||!normalized.items.length) return json({error:"Order is missing required delivery details or items"},400,cors);
+      const rawPhone=normalized.customerPhone.replace(/\D/g,"");
       const phone=rawPhone.startsWith("880")&&rawPhone.length===13?"0"+rawPhone.slice(3):rawPhone;
       if(!/^01[3-9]\d{8}$/.test(phone)) return json({error:"Customer phone must be a valid 11-digit Bangladesh mobile number"},400,cors);
-      const cod=Number(order.total??order.totalAmount??0);
+      const cod=normalized.codAmount;
       if(!Number.isFinite(cod)||cod<0) return json({error:"Invalid cash-on-delivery amount"},400,cors);
       const booking={status:"processing",provider:"Steadfast",accountId,accountName:account.accountName||"",merchantId:account.merchantId||"",requestedAt:new Date().toISOString(),requestedBy:claims.sub};
       await firestorePatch("orders/"+orderId,booking,token,orderDoc.updateTime);
-      const description=order.items.map(it=>[it.name||it.productName,it.variant,it.quantity?"Qty "+it.quantity:""].filter(Boolean).join(" - ")).join(", ").slice(0,240);
-      const payload={invoice:String(order.orderNumber||orderId).slice(0,50),recipient_name:String(order.customerName).slice(0,100),recipient_phone:phone,recipient_address:String(order.customerAddress).slice(0,250),cod_amount:cod,item_description:description,note:String(order.customer?.note||"").slice(0,200),delivery_type:0,item_quantity:order.items.reduce((sum,it)=>sum+Math.max(1,Number(it.quantity)||1),0)};
+      const description=normalized.items.map(it=>[it.name||it.productName,it.variant,it.quantity?"Qty "+it.quantity:""].filter(Boolean).join(" - ")).join(", ").slice(0,240);
+      const payload={invoice:String(order.orderNumber||orderId).slice(0,50),recipient_name:normalized.customerName.slice(0,100),recipient_phone:phone,recipient_address:normalized.customerAddress.slice(0,250),cod_amount:cod,item_description:description,note:normalized.note.slice(0,200),delivery_type:0,item_quantity:normalized.items.reduce((sum,it)=>sum+Math.max(1,Number(it.quantity)||1),0)};
       try{
         const r=await fetch("https://portal.packzy.com/api/v1/create_order",{method:"POST",headers:{"api-key":account.apiKey,"secret-key":account.appSecret,"content-type":"application/json","accept":"application/json"},body:JSON.stringify(payload)});
         const response=await r.json();
@@ -469,15 +478,15 @@ async function handle(request, env) {
     if(account.enabled!==true || !String(account.provider||"").toLowerCase().includes("steadfast") || !account.apiKey || !account.appSecret) return json({error:"Steadfast account is disabled or its API credentials are incomplete"},400,cors);
     const orderDoc=await firestoreGet("orders/"+orderId,token);
     if(!orderDoc) return json({error:"Order not found"},404,cors);
-    const order=decodeDoc(orderDoc);
+    const order=decodeDoc(orderDoc),normalized=normalizeCourierOrder(order);
     if(order.staffUid!==claims.sub && order.moderatorUid!==claims.sub) return json({error:"You can only book your own orders"},403,cors);
     if(order.courierBooking?.consignmentId) return json({error:"This order has already been booked",booking:order.courierBooking},409,cors);
     if(order.courierBooking?.status==="processing") return json({error:"A Steadfast booking is already processing for this order. Refresh before retrying."},409,cors);
-    if(!order.customerName || !order.customerPhone || !order.customerAddress || !Array.isArray(order.items) || !order.items.length) return json({error:"Order is missing required delivery details"},400,cors);
+    if(!normalized.customerName || !normalized.customerPhone || !normalized.customerAddress || !normalized.items.length) return json({error:"Order is missing required delivery details"},400,cors);
     const booking={status:"processing",provider:"Steadfast",accountId,accountName:account.accountName||"",merchantId:account.merchantId||"",requestedAt:new Date().toISOString()};
     await firestorePatch("orders/"+orderId,booking,token,orderDoc.updateTime);
     const description=order.items.map(it=>[it.name||it.productName,it.variant,it.quantity?"Qty "+it.quantity:""].filter(Boolean).join(" - ")).join(", ").slice(0,240);
-    const rawPhone=String(order.customerPhone||"").replace(/\D/g,"");
+    const rawPhone=normalized.customerPhone.replace(/\D/g,"");
     const phone=rawPhone.startsWith("880") && rawPhone.length===13 ? "0"+rawPhone.slice(3) : rawPhone;
     const cod=Number(order.total??order.totalAmount??0);
     if(!/^01[3-9]\d{8}$/.test(phone)) { await firestorePatch("orders/"+orderId,{...booking,status:"failed",error:"Customer phone must be a valid 11-digit Bangladesh mobile number",failedAt:new Date().toISOString()},token); return json({error:"Customer phone must be a valid 11-digit Bangladesh mobile number"},400,cors); }

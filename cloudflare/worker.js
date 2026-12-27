@@ -278,8 +278,8 @@ async function handle(request, env) {
         const safe=(v,n=500)=>String(v??"").trim().slice(0,n);
         if(action==="create"){
           if(!isBoss&&!perms.includes("leads.create"))return json({error:"Lead create permission is required"},403,cors);
-          const customerName=safe(body.customerName,120),phone=safe(body.phone,40),comment=safe(body.comment,1000),status=safe(body.status||"new",30);
-          if(!customerName||!phone)return json({error:"Customer name and phone number are required"},400,cors);
+          const customerName=safe(body.customerName,120),rawPhone=safe(body.phone,40).replace(/\D/g,""),phone=rawPhone.startsWith("880")&&rawPhone.length===13?"0"+rawPhone.slice(3):rawPhone,comment=safe(body.comment,1000),status=safe(body.status||"new",30);
+          if(!/^01[3-9]\d{8}$/.test(phone))return json({error:"Phone number must be a valid 11-digit Bangladesh mobile number"},400,cors);
           if(!["new","contacted","interested","follow_up","converted","lost"].includes(status))return json({error:"Invalid lead status"},400,cors);
           let assignedUid=claims.sub,assignedName=user.name||user.displayName||user.email||"Staff";
           if(isBoss&&body.assignedStaffUid){
@@ -311,8 +311,8 @@ async function handle(request, env) {
           if(!isBoss&&!perms.includes("leads.edit"))return json({error:"Lead edit permission is required"},403,cors);
           if(!canViewAll&&!isOwner)return json({error:"You can only edit your assigned leads"},403,cors);
           const fields={updatedAt:now},history=[...(Array.isArray(old.history)?old.history:[])];
-          if("customerName" in body){const v=safe(body.customerName,120);if(!v)return json({error:"Customer name is required"},400,cors);fields.customerName=v;}
-          if("phone" in body){const v=safe(body.phone,40);if(!v)return json({error:"Phone number is required"},400,cors);fields.phone=v;}
+          if("customerName" in body){fields.customerName=safe(body.customerName,120);}
+          if("phone" in body){const raw=safe(body.phone,40).replace(/\D/g,""),v=raw.startsWith("880")&&raw.length===13?"0"+raw.slice(3):raw;if(!/^01[3-9]\d{8}$/.test(v))return json({error:"Phone number must be a valid 11-digit Bangladesh mobile number"},400,cors);const duplicate=(await firestoreList("leads",token)).find(x=>x.id!==id&&String(x.phone||"").replace(/\D/g,"")===v);if(duplicate)return json({error:"A lead with this phone number already exists"},409,cors);fields.phone=v;}
           if("status" in body){const v=safe(body.status,30);if(!["new","contacted","interested","follow_up","converted","lost"].includes(v))return json({error:"Invalid lead status"},400,cors);fields.status=v;if(v!==old.status)history.push({type:"status",from:old.status||"new",to:v,actorUid:claims.sub,actorName:user.name||user.email||"User",at:now});}
           if("followUpDate" in body)fields.followUpDate=safe(body.followUpDate,30);
           if("comment" in body){const comment=safe(body.comment,1000);if(comment){fields.comment=comment;fields.comments=[...(Array.isArray(old.comments)?old.comments:[]),{text:comment,byUid:claims.sub,byName:user.name||user.email||"User",at:now}];history.push({type:"comment",details:comment.slice(0,250),actorUid:claims.sub,actorName:user.name||user.email||"User",at:now});}}

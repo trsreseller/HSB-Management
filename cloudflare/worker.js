@@ -168,7 +168,7 @@ async function handle(request, env) {
   const cors=ALLOWED_ORIGINS.has(origin)?origin:"";
   const url=new URL(request.url);
   if(url.pathname==="/health" && request.method==="GET") return json({ok:true,service:"hsb-steadfast-api"},200,cors);
-  if(!["/accounts","/book","/status","/admin/status","/cancel","/admin/cancel","/admin/workspace","/admin/courier-accounts","/admin/book","/admin/ai-chat","/admin/staff-management","/staff/ai-order-extract","/leads"].includes(url.pathname)) return json({error:"Not found"},404,cors);
+  if(!["/accounts","/book","/status","/admin/status","/cancel","/admin/cancel","/admin/workspace","/admin/courier-accounts","/admin/book","/admin/ai-chat","/admin/staff-management","/staff/ai-order-extract","/staff/workspace","/staff/order","/leads"].includes(url.pathname)) return json({error:"Not found"},404,cors);
   const auth=request.headers.get("Authorization")||"";
   if(!auth.startsWith("Bearer ")) return json({error:"Please sign in again"},401,cors);
   let claims;
@@ -178,6 +178,37 @@ async function handle(request, env) {
     const userDoc=await firestoreGet("users/"+claims.sub,token);
     if(!userDoc) return json({error:"Staff profile not found"},403,cors);
     const user=decodeDoc(userDoc);
+    if(url.pathname==="/staff/workspace"&&request.method==="GET"){
+      if(user.active!==true||user.role==="boss")return json({error:"Active staff access is required"},403,cors);
+      const perms=Array.isArray(user.permissions)?user.permissions:[],section=String(url.searchParams.get("section")||"");
+      if(section==="orders"){
+        if(!perms.includes("orders.view"))return json({error:"View All Orders permission is required"},403,cors);
+        const items=await firestoreList("orders",token);items.sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
+        return json({items},200,cors);
+      }
+      if(section==="products"){
+        if(!perms.some(p=>["products.view","products.manage"].includes(p)))return json({error:"Product access permission is required"},403,cors);
+        const items=(await firestoreList("products",token)).filter(p=>p.active!==false).map(p=>({id:p.id,name:p.name||p.productName||"",sku:p.sku||"",category:p.category||"",categoryName:p.categoryName||"",imageUrl:p.imageUrl||p.image||p.thumbnail||"",gallery:Array.isArray(p.gallery)?p.gallery.slice(0,1):[],variants:Array.isArray(p.variants)?p.variants:[]}));
+        return json({items},200,cors);
+      }
+      if(section==="team"){
+        if(!perms.includes("users.view"))return json({error:"Team directory permission is required"},403,cors);
+        const items=(await firestoreList("users",token)).filter(p=>p.active===true&&p.role!=="boss").map(p=>({id:p.id,name:p.name||p.displayName||p.email||"Staff member",role:p.role||"staff",email:p.email||"",phone:p.phone||""}));
+        return json({items},200,cors);
+      }
+      return json({error:"Unknown staff workspace section"},400,cors);
+    }
+    if(url.pathname==="/staff/order"&&request.method==="GET"){
+      if(user.active!==true||user.role==="boss")return json({error:"Active staff access is required"},403,cors);
+      const perms=Array.isArray(user.permissions)?user.permissions:[],orderId=String(url.searchParams.get("orderId")||"").trim();
+      if(!orderId||orderId.includes("/"))return json({error:"Valid order ID is required"},400,cors);
+      if(!["orders.create","orders.view","orders.update"].some(p=>perms.includes(p)))return json({error:"Order access permission is required"},403,cors);
+      const orderDoc=await firestoreGet("orders/"+orderId,token);if(!orderDoc)return json({error:"Order not found"},404,cors);
+      const order={id:orderId,...decodeDoc(orderDoc)},canViewAll=perms.includes("orders.view");
+      if(!canViewAll&&order.staffUid!==claims.sub&&order.moderatorUid!==claims.sub)return json({error:"You can only view orders submitted from your own staff account"},403,cors);
+      return json({order,canCancel:perms.includes("orders.update")&&(order.staffUid===claims.sub||order.moderatorUid===claims.sub)},200,cors);
+    }
+
     if(url.pathname==="/staff/ai-order-extract" && request.method==="POST") {
       if(user.active!==true || !Array.isArray(user.permissions) || !user.permissions.includes("orders.create")) return json({error:"Active Order Entry permission is required"},403,cors);
       if(!env.GEMINI_API_KEY) return json({error:"AI service is not configured."},503,cors);

@@ -5,7 +5,7 @@ const embedded=window.self!==window.top||new URLSearchParams(location.search).ge
 if(!embedded){
  const cfg={apiKey:"AIzaSyD0uAKrik-YSl6NJW28f186XIDhNExqB9I",authDomain:"hsb-management.firebaseapp.com",projectId:"hsb-management",storageBucket:"hsb-management.firebasestorage.app",messagingSenderId:"43962072905",appId:"1:43962072905:web:66441eab2e4ddd79afe498"};
  const app=getApps().length?getApps()[0]:initializeApp(cfg),auth=getAuth(app),db=getFirestore(app);
- const menu=[{id:"dashboard",label:"Dashboard",icon:"▦",url:"/staff/",always:true},{id:"order-entry",label:"Order Entry",icon:"＋",url:"/order-entry/",perms:["orders.create"]},{id:"my-orders",label:"My Orders",icon:"▤",url:"/my-orders/",perms:["orders.create","orders.view","orders.update"]},{id:"orders",label:"Orders",icon:"▤",url:"/staff/",perms:["orders.view"]},{id:"products",label:"Products",icon:"◫",url:"/staff/",perms:["products.view","products.manage"]},{id:"team",label:"Team members",icon:"♙",url:"/staff/",perms:["users.view"]},{id:"leads",label:"Lead Management",icon:"◎",url:"/leads/",perms:["leads.view","leads.create","leads.edit","leads.transfer","leads.view_all"]}];
+ const menu=[{id:"dashboard",label:"Dashboard",icon:"▦",url:"/staff/",always:true},{id:"order-entry",label:"Order Entry",icon:"＋",url:"/order-entry/",perms:["orders.create"]},{id:"my-orders",label:"My Orders",icon:"▤",url:"/my-orders/",perms:["orders.create","orders.view","orders.update"]},{id:"orders",label:"Orders",icon:"▤",url:"/staff/",perms:["orders.view"]},{id:"products",label:"Products",icon:"◫",url:"/staff/",perms:["products.view","products.manage"]},{id:"team",label:"Team members",icon:"♙",url:"/staff/",perms:["users.view"]},{id:"leads",label:"Lead Management",icon:"◎",url:"/leads/",perms:["leads.view","leads.create","leads.edit","leads.transfer","leads.view_all"]},{id:"courier",label:"Courier Integration",icon:"⇧",url:"/staff/?view=courier",perms:["orders.create","orders.view","orders.update"]},{id:"statement",label:"My Statement",icon:"▧",url:"/staff/?view=statement",perms:["orders.create","orders.view","orders.update"]}];
  const esc=s=>String(s||"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
  function ensureLayout(profile){
   let appRoot=document.querySelector(".staff-app");
@@ -16,9 +16,9 @@ if(!embedded){
   const page=location.pathname.split("/").filter(Boolean).pop()||"staff";
   const active=page==="order-entry"?"order-entry":page==="my-orders"||page==="order-view"?"my-orders":page==="leads"?"leads":"dashboard";
   const perms=Array.isArray(profile.permissions)?profile.permissions:[];
-  const allowed=menu.filter(m=>m.always||m.perms.some(p=>perms.includes(p)));
+  const allowed=menu.filter(m=>m.always||m.perms.some(p=>perms.includes(p))||(m.id==="courier"&&Array.isArray(profile.courierAccountIds)&&profile.courierAccountIds.length>0));
   if(!aside.dataset.sidebarV2){
-   const nav=allowed.map(m=>m.id==="dashboard"||["orders","products","team"].includes(m.id)
+   const nav=allowed.map(m=>m.id==="dashboard"||["orders","products","team","courier","statement"].includes(m.id)
     ?'<button type="button" data-staff-page="'+m.id+'" class="'+(m.id===active?"active":"")+'"><span class="nav-icon">'+m.icon+'</span><span class="nav-text">'+m.label+'</span></button>'
     :'<a href="'+m.url+'" class="'+(m.id===active?"active":"")+'"><span class="nav-icon">'+m.icon+'</span><span class="nav-text">'+m.label+'</span></a>').join("");
    aside.innerHTML='<a class="staff-brand" href="/staff/" data-staff-page="dashboard"><div class="brand-mark">H</div><div><strong>HSB<span>.</span></strong><small>MANAGEMENT</small></div></a><div class="staff-work-label">MY WORKSPACE</div><nav class="staff-nav" id="staffNav">'+nav+'</nav><div class="staff-sidebar-bottom"><div class="staff-user-chip"><div class="staff-user-avatar" id="staffAvatar">'+esc((profile.name||"S").trim().charAt(0).toUpperCase())+'</div><div class="staff-user-meta"><strong id="staffSideName">'+esc(profile.name||"Staff member")+'</strong><small id="staffSideRole">'+esc(profile.role||"Staff")+'</small></div></div></div>';

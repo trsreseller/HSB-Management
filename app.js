@@ -614,7 +614,7 @@ async async function printFilteredOrders(includeCustomerDetails){
     else variantMap.Variant=part.trim();
    });
    const image=item.imageUrl||item.image||"";
-   const safeImage=/^https?:\\/\\//i.test(image)?'<img class="product-image" src="'+esc(image)+'" alt="">':'<span class="no-image">No image</span>';
+   const safeImage=/^https?:\/\//i.test(image)?'<img class="product-image" src="'+esc(image)+'" alt="">':'<span class="no-image">No image</span>';
    const sku=item.sku||item.productSku||"";
    const note=item.note||item.itemNote||item.productNote||o.customerNote||o.customer?.note||o.note||"—";
    return '<tr><td class="image-cell">'+safeImage+'</td><td class="product-cell"><b>'+esc(item.name||item.productName||"Product")+'</b>'+(sku?'<small>SKU: '+esc(sku)+'</small>':"")+'</td><td class="qty-cell">'+Number(item.quantity||1)+'</td>'+columns.map(name=>'<td class="variant-cell">'+esc(variantMap[name]||"—")+'</td>').join("")+'<td class="note-cell">'+esc(note)+'</td><td class="merchant-cell">'+esc(merchantId(o))+'</td><td class="parcel-cell">'+esc(parcelId(o))+'</td></tr>';

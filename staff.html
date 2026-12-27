@@ -53,7 +53,7 @@ permalink: /staff/
 .staff-user-meta strong{color:#34415a!important}.staff-user-meta small{color:#929caf!important}
 @media(max-width:900px){.staff-sidebar{box-shadow:8px 0 28px rgba(32,45,70,.08)}}
 
-</style>
+.staff-workspace-toolbar{display:flex;gap:10px;flex-wrap:wrap;margin:0 0 15px}.staff-workspace-toolbar input,.staff-workspace-toolbar select{min-height:42px;border:1px solid #e2e7ef;border-radius:10px;padding:0 12px;background:#fff;color:#253247;font:600 12px "DM Sans",sans-serif}.staff-workspace-toolbar input{flex:1;min-width:220px}.staff-workspace-table{background:#fff;border:1px solid #e9edf3;border-radius:15px;overflow:hidden}.staff-workspace-table-scroll{overflow:auto}.staff-workspace-table table{width:100%;border-collapse:collapse;min-width:760px}.staff-workspace-table th,.staff-workspace-table td{padding:12px 13px;border-bottom:1px solid #eef1f5;text-align:left;font-size:11px;vertical-align:middle}.staff-workspace-table th{background:#f8f9fc;color:#788397;font-size:9px;letter-spacing:.6px}.staff-workspace-table td strong,.staff-workspace-table td small{display:block}.staff-workspace-table td small{color:#8a94a4;margin-top:4px}.staff-workspace-status{display:inline-flex;padding:5px 8px;border-radius:20px;background:#f1f3f7;color:#536174;font-size:10px;text-transform:capitalize}.staff-workspace-link{color:#5d55ce;font-weight:800;text-decoration:none}.staff-workspace-error{color:#b54747}.staff-product-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.staff-product-card{display:flex;gap:13px;align-items:flex-start;background:#fff;border:1px solid #e9edf3;border-radius:14px;padding:13px;min-width:0}.staff-product-card>img,.staff-product-placeholder{width:76px;height:76px;flex:none;object-fit:cover;border-radius:10px;background:#f2f4f8;display:grid;place-items:center}.staff-product-card strong,.staff-product-card small{display:block}.staff-product-card small{font-size:10px;color:#8993a4;margin-top:5px}.staff-product-card p{font-size:10px;color:#596579;margin:7px 0 0;line-height:1.5}@media(max-width:650px){.staff-product-grid{grid-template-columns:1fr}.staff-workspace-toolbar input{min-width:100%}}</style>
 <style>
 /* Staff app-like larger typography and upgraded bottom navigation */
 @media(max-width:700px){
@@ -227,9 +227,9 @@ body{margin:0;width:100%;overflow-x:hidden;background:#f5f7fb;color:#172235}
 <div class="staff-panel staff-activity-panel"><div class="staff-panel-head"><div><h3>Order activity</h3><p>Recent updates from your own orders.</p></div></div><div id="staffActivity" class="staff-recent-activity"><div class="staff-activity-empty">Your latest order activity will appear here.</div></div></div>
 <div class="staff-dash-footnote" id="dashDataNote">Showing only orders linked to your staff account.</div>
 </section>
-<section class="staff-page" id="staffOrders"><div class="staff-heading"><div><span class="eyebrow accent">ORDER CENTRE</span><h1>Orders</h1><p>Order tools available to your account.</p></div></div><div class="staff-no-access">Your account has order access. The order-entry and order-management workflow will be connected in the next development step.</div></section>
-<section class="staff-page" id="staffProducts"><div class="staff-heading"><div><span class="eyebrow accent">CATALOGUE</span><h1>Products</h1><p>Product tools available to your account.</p></div></div><div class="staff-no-access">Your account has product access. Product catalogue and management tools will be connected in the next development step.</div></section>
-<section class="staff-page" id="staffTeam"><div class="staff-heading"><div><span class="eyebrow accent">TEAM</span><h1>Team members</h1><p>Team directory access assigned by the Boss.</p></div></div><div class="staff-no-access">Your account has permission to view team members. The team directory will be connected in the next development step.</div></section>
+<section class="staff-page" id="staffOrders"><div class="staff-heading"><div><span class="eyebrow accent">ORDER CENTRE</span><h1>Orders</h1><p>All customer orders available under your View All Orders permission.</p></div><button class="btn btn-soft" type="button" data-staff-refresh="orders">↻ Refresh</button></div><div class="staff-workspace-toolbar"><input id="staffWorkspaceOrderSearch" type="search" placeholder="Search order, customer, phone, product or SKU"><select id="staffWorkspaceOrderStatus"><option value="all">All statuses</option><option value="pending">Pending</option><option value="in_review">In Review</option><option value="confirmed">Confirmed</option><option value="processing">Processing</option><option value="shipped">Shipped</option><option value="delivered">Delivered</option><option value="cancelled">Cancelled</option></select></div><div id="staffWorkspaceOrders" class="staff-workspace-table"><div class="staff-activity-empty">Loading orders…</div></div></section>
+<section class="staff-page" id="staffProducts"><div class="staff-heading"><div><span class="eyebrow accent">CATALOGUE</span><h1>Products</h1><p>Active product catalogue and available variants.</p></div><button class="btn btn-soft" type="button" data-staff-refresh="products">↻ Refresh</button></div><div class="staff-workspace-toolbar"><input id="staffWorkspaceProductSearch" type="search" placeholder="Search product name, SKU or category"></div><div id="staffWorkspaceProducts" class="staff-product-grid"><div class="staff-activity-empty">Loading products…</div></div></section>
+<section class="staff-page" id="staffTeam"><div class="staff-heading"><div><span class="eyebrow accent">TEAM</span><h1>Team members</h1><p>Active staff directory. Private account credentials are never shown.</p></div><button class="btn btn-soft" type="button" data-staff-refresh="team">↻ Refresh</button></div><div class="staff-workspace-toolbar"><input id="staffWorkspaceTeamSearch" type="search" placeholder="Search name, role or email"></div><div id="staffWorkspaceTeam" class="staff-workspace-table"><div class="staff-activity-empty">Loading team members…</div></div></section>
 </main></div></div>
 <nav class="staff-bottom-nav" id="staffBottomNav" aria-label="Staff navigation"></nav>
 <script type="module">
@@ -237,19 +237,42 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/12.16.0/firebase
 import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
 import {getFirestore,doc,getDoc} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
 const config={apiKey:"AIzaSyD0uAKrik-YSl6NJW28f186XIDhNExqB9I",authDomain:"hsb-management.firebaseapp.com",projectId:"hsb-management",storageBucket:"hsb-management.firebasestorage.app",messagingSenderId:"43962072905",appId:"1:43962072905:web:66441eab2e4ddd79afe498"};
-const app=initializeApp(config),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);let currentProfile=null,currentUser=null;
+const app=initializeApp(config),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);let currentProfile=null,currentUser=null; const STAFF_WORKER="https://hsb-steadfast-api.homestylebd37.workers.dev"; const staffWorkspaceCache={orders:[],products:[],team:[]};
 const modules=[
 {id:"dashboard",label:"Dashboard",icon:"▦",title:"Dashboard",desc:"Your personal workspace overview.",page:"staffDashboard",always:true},
 {id:"order-entry",label:"Order Entry",icon:"＋",title:"Order Entry",desc:"Create customer orders using your assigned order-entry permission.",page:"staffOrderEntry",perms:["orders.create"]},
 {id:"my-orders",label:"My Orders",icon:"▤",title:"My Orders",desc:"View only the orders you submitted.",page:"staffMyOrders",perms:["orders.create","orders.view","orders.update"]},
-{id:"orders",label:"Orders",icon:"▤",title:"Orders",desc:"Review and update submitted orders when authorised.",page:"staffOrders",perms:["orders.view","orders.update"]},
+{id:"orders",label:"Orders",icon:"▤",title:"Orders",desc:"Review and update submitted orders when authorised.",page:"staffOrders",perms:["orders.view"]},
 {id:"products",label:"Products",icon:"◫",title:"Product workspace",desc:"View the catalogue or manage products if authorised.",page:"staffProducts",perms:["products.view","products.manage"]},
 {id:"team",label:"Team members",icon:"♙",title:"Team directory",desc:"View staff directory when this permission is assigned.",page:"staffTeam",perms:["users.view"]},
 ];
 const roleNames={moderator:"Moderator",order_manager:"Order Manager",product_manager:"Product Manager",support_staff:"Support Staff",custom_staff:"Custom Staff"};
 function allowed(m,permissions){return m.always||m.perms?.some(p=>permissions.includes(p));}
-function showPage(id){if(id==="order-entry"||id==="my-orders"){const path=id==="order-entry"?"/order-entry/":"/my-orders/";if(window.self!==window.top){window.parent.postMessage({type:"HSB_STAFF_NAVIGATE",path},"*");}else{location.href=path;}return;}const m=modules.find(x=>x.id===id)||modules[0];document.querySelectorAll(".staff-page").forEach(x=>x.classList.remove("active"));$(m.page).classList.add("active");$("staffCrumb").textContent=m.label;document.querySelectorAll("[data-staff-page]").forEach(x=>x.classList.toggle("active",x.dataset.staffPage===id));if(window.self!==window.top){window.parent.postMessage({type:"HSB_STAFF_VIEW",view:id},"*");}window.scrollTo({top:0,behavior:"smooth"});}
-window.__HSB_STAFF_SHOW_PAGE=showPage;
+function showPage(id){if(id==="order-entry"||id==="my-orders"){const path=id==="order-entry"?"/order-entry/":"/my-orders/";if(window.self!==window.top){window.parent.postMessage({type:"HSB_STAFF_NAVIGATE",path},"*");}else{location.href=path;}return;}const m=modules.find(x=>x.id===id)||modules[0];if(!allowed(m,Array.isArray(currentProfile?.permissions)?currentProfile.permissions:[]))id="dashboard";const target=modules.find(x=>x.id===id)||modules[0];document.querySelectorAll(".staff-page").forEach(x=>x.classList.remove("active"));$(target.page).classList.add("active");$("staffCrumb").textContent=target.label;document.querySelectorAll("[data-staff-page]").forEach(x=>x.classList.toggle("active",x.dataset.staffPage===id));if(["orders","products","team"].includes(id))loadStaffWorkspace(id);if(window.self!==window.top){window.parent.postMessage({type:"HSB_STAFF_VIEW",view:id},"*");}window.scrollTo({top:0,behavior:"smooth"});}
+
+async function loadStaffWorkspace(section){
+ const host=$(section==="orders"?"staffWorkspaceOrders":section==="products"?"staffWorkspaceProducts":"staffWorkspaceTeam");if(host)host.innerHTML='<div class="staff-activity-empty">Loading '+section+'…</div>';
+ try{const token=await currentUser.getIdToken(),r=await fetch(STAFF_WORKER+"/staff/workspace?section="+encodeURIComponent(section),{headers:{Authorization:"Bearer "+token,Accept:"application/json"}});let d={};try{d=await r.json()}catch{}if(!r.ok)throw new Error(d.error||"Could not load "+section+".");staffWorkspaceCache[section]=Array.isArray(d.items)?d.items:[];renderStaffWorkspace(section);}
+ catch(e){console.error("Staff workspace",section,e);if(host)host.innerHTML='<div class="staff-activity-empty staff-workspace-error">'+safeText(e.message||"Could not load this section.")+'</div>';}
+}
+function renderStaffWorkspace(section){
+ const rows=staffWorkspaceCache[section]||[];
+ if(section==="orders"){
+  const q=($("staffWorkspaceOrderSearch")?.value||"").trim().toLowerCase(),st=$("staffWorkspaceOrderStatus")?.value||"all";
+  const filtered=rows.filter(o=>{const it=Array.isArray(o.items)?o.items:[],h=[o.orderNumber,o.id,o.customerName,o.customerPhone,o.customerAddress,o.customer?.name,o.customer?.phone,...it.flatMap(x=>[x.name,x.sku,x.variant])].join(" ").toLowerCase();return(!q||h.includes(q))&&(st==="all"||String(o.status||"pending").toLowerCase().replace(/[- ]/g,"_")===st);}).sort((a,b)=>new Date(b.createdAt||0)-new Date(a.createdAt||0));
+  $("staffWorkspaceOrders").innerHTML=filtered.length?'<div class="staff-workspace-table-scroll"><table><thead><tr><th>ORDER</th><th>CUSTOMER</th><th>PRODUCTS</th><th>STAFF</th><th>STATUS</th><th>TOTAL</th><th></th></tr></thead><tbody>'+filtered.map(o=>'<tr><td><strong>'+safeText(o.orderNumber||o.id)+'</strong><small>'+safeText(new Date(o.createdAt||0).toLocaleDateString("en-GB"))+'</small></td><td>'+safeText(o.customerName||o.customer?.name||"Customer")+'<small>'+safeText(o.customerPhone||o.customer?.phone||"")+'</small></td><td>'+safeText((o.items||[]).map(x=>(x.name||"Product")+" × "+(x.quantity||1)).join(", "))+'</td><td>'+safeText(o.staffName||o.moderatorName||"—")+'</td><td><span class="staff-workspace-status">'+safeText(String(o.status||"pending").replace(/[_-]/g," "))+'</span></td><td>'+money(o.totalAmount??o.total??o.subtotal)+'</td><td><a class="staff-workspace-link" href="/order-view/?order='+encodeURIComponent(o.id)+'">View</a></td></tr>').join("")+'</tbody></table></div>':'<div class="staff-activity-empty">No orders match the selected filters.</div>';
+ }else if(section==="products"){
+  const q=($("staffWorkspaceProductSearch")?.value||"").trim().toLowerCase(),filtered=rows.filter(p=>[p.name,p.productName,p.sku,p.category,p.categoryName].join(" ").toLowerCase().includes(q));
+  $("staffWorkspaceProducts").innerHTML=filtered.length?filtered.map(p=>{const vs=(p.variants||[]).flatMap(g=>(g.options||[]).map(o=>(g.name?g.name+": ":"")+(o.value||o.name||""))).filter(Boolean),img=p.imageUrl||p.image||p.thumbnail||p.gallery?.[0]||"";return '<article class="staff-product-card">'+(img?'<img src="'+safeText(img)+'" alt="'+safeText(p.name||"Product")+'" loading="lazy" onerror="this.style.display=\'none\'">':'<div class="staff-product-placeholder">▧</div>')+'<div><strong>'+safeText(p.name||p.productName||"Product")+'</strong><small>SKU: '+safeText(p.sku||"—")+' · '+safeText(p.categoryName||p.category||"Uncategorised")+'</small><p>'+safeText(vs.slice(0,8).join(" · ")||"No variants listed")+'</p></div></article>';}).join(""):'<div class="staff-activity-empty">No products match your search.</div>';
+ }else{
+  const q=($("staffWorkspaceTeamSearch")?.value||"").trim().toLowerCase(),filtered=rows.filter(p=>[p.name,p.role,p.email].join(" ").toLowerCase().includes(q));
+  $("staffWorkspaceTeam").innerHTML=filtered.length?'<div class="staff-workspace-table-scroll"><table><thead><tr><th>STAFF MEMBER</th><th>ROLE</th><th>EMAIL</th><th>PHONE</th><th>STATUS</th></tr></thead><tbody>'+filtered.map(p=>'<tr><td><strong>'+safeText(p.name||"Staff member")+'</strong></td><td>'+safeText(String(p.role||"staff").replace(/_/g," "))+'</td><td>'+safeText(p.email||"—")+'</td><td>'+safeText(p.phone||"—")+'</td><td><span class="staff-workspace-status">Active</span></td></tr>').join("")+'</tbody></table></div>':'<div class="staff-activity-empty">No staff members found.</div>';
+ }
+}
+document.addEventListener("input",e=>{if(["staffWorkspaceOrderSearch","staffWorkspaceProductSearch","staffWorkspaceTeamSearch"].includes(e.target.id))renderStaffWorkspace(e.target.id.includes("Order")?"orders":e.target.id.includes("Product")?"products":"team");});
+document.addEventListener("change",e=>{if(e.target.id==="staffWorkspaceOrderStatus")renderStaffWorkspace("orders");});
+document.addEventListener("click",e=>{const b=e.target.closest("[data-staff-refresh]");if(b)loadStaffWorkspace(b.dataset.staffRefresh);});
+\nwindow.__HSB_STAFF_SHOW_PAGE=showPage;
 function safeText(v){return String(v??"").replace(/[&<>"']/g,ch=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[ch]));}
 function money(v){return "৳"+Number(v||0).toLocaleString("en-BD",{maximumFractionDigits:2});}
 function orderDate(v){try{const d=v?.toDate?v.toDate():v?.seconds?new Date(v.seconds*1000):null;return d?d.toLocaleString("en-GB",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}):"—";}catch(_){return "—";}}
@@ -271,12 +294,12 @@ function render(p,user){
 $("staffLogout").addEventListener("click",()=>signOut(auth).then(()=>location.replace("/login/")));
 onAuthStateChanged(auth,async user=>{if(!user){location.replace("/login/");return;}try{const snap=await getDoc(doc(db,"users",user.uid));if(!snap.exists()||snap.data().active!==true||snap.data().role==="boss"){await signOut(auth);location.replace("/login/?error=no-access");return;}render(snap.data(),user);}catch(e){console.error(e);$("staffActivity").textContent="Unable to verify your staff profile. Please contact the Boss.";}}); 
 </script>
-<script type="module" src="staff-sidebar.js?v=20261225-07"></script>
-<script src="staff-shell.js?v=20261225-14"></script>
+<script type="module" src="staff-sidebar.js?v=20261227-08"></script>
+<script src="staff-shell.js?v=20261227-08"></script>
 <script type="module">
 import {getApps,getApp} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js";
 import {getAuth,onAuthStateChanged} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
-import {getFirestore,collection,getDocs,query,where} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
+import {getFirestore,collection,query,where,onSnapshot} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
 const app=getApps().length?getApp():null;
 if(app){
  const auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);
@@ -287,18 +310,22 @@ if(app){
  const status=o=>String(o.status||"pending").toLowerCase().replace(/[_-]/g," ").replace(/\b\w/g,c=>c.toUpperCase());
  const total=o=>Number(o.totalAmount??o.total??o.subtotal??0)||0;
  function draw(){
-  const p=$("staffPeriod")?.value||"week",start=new Date();start.setHours(0,0,0,0);
-  if(p==="yesterday"){start.setDate(start.getDate()-1);end.setTime(today.getTime());}else if(p==="week")start.setDate(start.getDate()-((start.getDay()+6)%7));else if(p==="month")start.setDate(1);
-  const end=new Date(start);end.setDate(end.getDate()+1);
-  const selected=p==="all"?orders:orders.filter(o=>{const d=dateOf(o.createdAt);return d&&d>=start&&(p==="today"||p==="yesterday"?d<end:true)});
+  const p=$("staffPeriod")?.value||"week",today=new Date();today.setHours(0,0,0,0);
+  let start=new Date(today),end=new Date(today);end.setDate(end.getDate()+1);
+  if(p==="yesterday"){start.setDate(start.getDate()-1);end.setTime(today.getTime());}
+  else if(p==="week")start.setDate(start.getDate()-((start.getDay()+6)%7));
+  else if(p==="month")start.setDate(1);
+  const selected=p==="all"?orders:orders.filter(o=>{const d=dateOf(o.createdAt);return d&&d>=start&&d<end;});
   const delivered=selected.filter(o=>String(o.status||"").toLowerCase()==="delivered").length;
-  const pending=selected.filter(o=>["pending","confirmed","processing"].includes(String(o.status||"").toLowerCase())).length;
-  $("dashOrderCount").textContent=selected.length;$("dashSalesValue").textContent=money(selected.reduce((n,o)=>n+total(o),0));$("dashDeliveredCount").textContent=delivered;$("dashPendingCount").textContent=pending;$("dashDeliveryRate").textContent=(selected.length?Math.round(delivered/selected.length*100):0)+"% of selected orders";$("dashOrderHint").textContent=p==="all"?"All available orders":"Selected period";$("dashChartTotal").textContent=money(selected.reduce((n,o)=>n+total(o),0));
-  const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-i);const next=new Date(d);next.setDate(next.getDate()+1);days.push({label:d.toLocaleDateString("en",{weekday:"short"}),value:orders.filter(o=>{const x=dateOf(o.createdAt);return x&&x>=d&&x<next}).reduce((n,o)=>n+total(o),0)});}
+  const pending=selected.filter(o=>["pending","confirmed","processing","in_review"].includes(String(o.status||"").toLowerCase().replace(/ /g,"_"))).length;
+  $("dashOrderCount").textContent=selected.length;$("dashSalesValue").textContent=money(selected.reduce((n,o)=>n+total(o),0));$("dashDeliveredCount").textContent=delivered;$("dashPendingCount").textContent=pending;$("dashDeliveryRate").textContent=(selected.length?Math.round(delivered/selected.length*100):0)+"% of selected orders";$("dashOrderHint").textContent=p==="all"?"All available orders":p==="today"?"Today":p==="yesterday"?"Yesterday":p==="week"?"This week":"This month";$("dashChartTotal").textContent=money(selected.reduce((n,o)=>n+total(o),0));
+  const chartStart=p==="all"?new Date(today):new Date(start),chartEnd=new Date(end);if(p==="all")chartStart.setDate(chartStart.getDate()-6);
+  const days=[];for(let d=new Date(chartStart);d<chartEnd;d.setDate(d.getDate()+1)){const day=new Date(d),next=new Date(day);next.setDate(next.getDate()+1);days.push({label:day.toLocaleDateString("en",{weekday:p==="month"?"numeric":"short"}),value:orders.filter(o=>{const x=dateOf(o.createdAt);return x&&x>=day&&x<next}).reduce((n,o)=>n+total(o),0)});}
   const max=Math.max(1,...days.map(x=>x.value));$("dashSalesChart").innerHTML=days.map(x=>'<div class="staff-chart-col"><div class="staff-chart-bar-wrap"><div class="staff-chart-bar" style="height:'+Math.max(5,Math.round(x.value/max*100))+'%" title="'+safe(money(x.value))+'"></div></div><small>'+x.label+'</small></div>').join("");
+  $("dashChartCaption").textContent=p==="all"?"Daily order value · last 7 days":p==="today"?"Today's order value":p==="yesterday"?"Yesterday's order value":p==="week"?"Daily order value · this week":"Daily order value · this month";
   renderRecent();
  }
- function renderRecent(){
+function renderRecent(){
   const term=($("dashOrderSearch")?.value||"").trim().toLowerCase(),host=$("dashRecentOrders");
   const rows=orders.filter(o=>!term||String(o.orderNumber||o.id).toLowerCase().includes(term)||String(o.customerName||o.customer?.name||"").toLowerCase().includes(term)||String(o.customerPhone||o.customer?.phone||"").includes(term)).slice(0,6);
   host.innerHTML=rows.length?rows.map(o=>'<a class="staff-recent-order" href="/order-view/?order='+encodeURIComponent(o.id)+'"><span class="staff-order-avatar">'+safe((o.customerName||o.customer?.name||"C").charAt(0).toUpperCase())+'</span><span class="staff-order-info"><strong>'+safe(o.customerName||o.customer?.name||"Customer")+'</strong><small>'+safe(o.orderNumber||o.id.slice(0,10))+' · '+safe(dateOf(o.createdAt)?.toLocaleDateString("en-GB")||"—")+'</small></span><span class="staff-order-end"><strong>'+money(total(o))+'</strong><small class="staff-order-status">'+safe(status(o))+'</small></span></a>').join(""):'<div class="staff-activity-empty">'+(term?"No matching orders found.":"No orders submitted yet. Your new orders will appear here.")+'</div>';
@@ -307,7 +334,18 @@ if(app){
  $("staffPeriod")?.addEventListener("change",draw);$("dashOrderSearch")?.addEventListener("input",renderRecent);
  const calc=()=>{$("staffCalcResult").textContent=money((Number($("staffCalcA").value)||0)+(Number($("staffCalcB").value)||0));};
  $("staffCalcA")?.addEventListener("input",calc);$("staffCalcB")?.addEventListener("input",calc);$("staffCalcClear")?.addEventListener("click",()=>{$("staffCalcA").value="";$("staffCalcB").value="";calc();});
- onAuthStateChanged(auth,async user=>{if(!user)return;try{const snap=await getDocs(query(collection(db,"orders"),where("staffUid","==",user.uid)));orders=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>(dateOf(b.createdAt)?.getTime()||0)-(dateOf(a.createdAt)?.getTime()||0));draw();}catch(e){console.error("Staff dashboard data:",e);$("dashRecentOrders").innerHTML='<div class="staff-activity-empty">Could not load your order summary. Contact the Boss if this continues.</div>';$("dashDataNote").textContent="Your personal order data is temporarily unavailable."; }});
+ let dashboardSources={staff:[],moderator:[]},dashboardErrors=[];
+function syncDashboardOrders(){
+ const map=new Map();for(const group of Object.values(dashboardSources))for(const o of group)map.set(o.id,o);
+ orders=[...map.values()].sort((a,b)=>(dateOf(b.createdAt)?.getTime()||0)-(dateOf(a.createdAt)?.getTime()||0));
+ if(dashboardErrors.length===2){$("dashRecentOrders").innerHTML='<div class="staff-activity-empty">Your order history could not be loaded. '+safe(dashboardErrors[0].message||"Check Firestore access.")+'</div>';$("dashDataNote").textContent="Order data is unavailable. Please contact the Boss.";}
+ else if(dashboardErrors.length)$("dashDataNote").textContent="Some order records may be missing because one history query was denied.";
+ else $("dashDataNote").textContent="Live order data · Orders linked to your staff account.";
+ draw();
 }
-</script>
+onAuthStateChanged(auth,user=>{
+ if(!user)return;dashboardSources={staff:[],moderator:[]};dashboardErrors=[];
+ const sources=[["staff",query(collection(db,"orders"),where("staffUid","==",user.uid))],["moderator",query(collection(db,"orders"),where("moderatorUid","==",user.uid))]];
+ sources.forEach(([key,q])=>onSnapshot(q,snap=>{dashboardSources[key]=snap.docs.map(d=>({id:d.id,...d.data()}));dashboardErrors=dashboardErrors.filter(e=>e.key!==key);syncDashboardOrders();},error=>{console.error("Dashboard "+key+" orders:",error);dashboardErrors=dashboardErrors.filter(e=>e.key!==key);dashboardErrors.push({key,message:error.message});syncDashboardOrders();}));
+});</script>
 </body></html>

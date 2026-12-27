@@ -582,7 +582,7 @@ $("confirmAdminSteadfastBooking")?.addEventListener("click",async()=>{
  }finally{button.disabled=false;button.textContent="Send to Steadfast";}
 });
 
-async async function printFilteredOrders(includeCustomerDetails){
+async function printFilteredOrders(includeCustomerDetails){
  const selected=getFilteredOrders();
  if(!selected.length){toast("There are no matching orders to print.");return;}
  const variantNames=[];

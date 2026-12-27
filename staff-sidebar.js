@@ -16,7 +16,7 @@ if(!embedded){
   const page=location.pathname.split("/").filter(Boolean).pop()||"staff";
   const active=page==="order-entry"?"order-entry":page==="my-orders"||page==="order-view"?"my-orders":page==="leads"?"leads":"dashboard";
   const perms=Array.isArray(profile.permissions)?profile.permissions:[];
-  const allowed=menu.filter(m=>m.always||m.perms.some(p=>perms.includes(p))||(m.id==="courier"&&Array.isArray(profile.courierAccountIds)&&profile.courierAccountIds.length>0));
+  const allowed=menu.filter(m=>m.always||m.perms.some(p=>perms.includes(p))||(m.id==="courier"&&perms.some(p=>["orders.create","orders.view","orders.update"].includes(p))&&Array.isArray(profile.courierAccountIds)&&profile.courierAccountIds.length>0));
   if(!aside.dataset.sidebarV2){
    const nav=allowed.map(m=>m.id==="dashboard"||["orders","products","team","courier","statement"].includes(m.id)
     ?'<button type="button" data-staff-page="'+m.id+'" class="'+(m.id===active?"active":"")+'"><span class="nav-icon">'+m.icon+'</span><span class="nav-text">'+m.label+'</span></button>'

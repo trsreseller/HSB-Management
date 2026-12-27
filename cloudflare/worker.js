@@ -188,7 +188,7 @@ async function handle(request, env) {
       }
       if(section==="products"){
         if(!perms.some(p=>["products.view","products.manage"].includes(p)))return json({error:"Product access permission is required"},403,cors);
-        const items=(await firestoreList("products",token)).filter(p=>p.active!==false).map(p=>({id:p.id,name:p.name||p.productName||"",sku:p.sku||"",category:p.category||"",categoryName:p.categoryName||"",imageUrl:p.imageUrl||p.image||p.thumbnail||"",gallery:Array.isArray(p.gallery)?p.gallery.slice(0,1):[],variants:Array.isArray(p.variants)?p.variants:[]}));
+        const [products,categories]=await Promise.all([firestoreList("products",token),firestoreList("categories",token)]),categoryNames=new Map(categories.map(x=>[x.id,x.name||""]));const items=products.filter(p=>p.active!==false).map(p=>({id:p.id,name:p.name||p.productName||"",sku:p.sku||"",category:p.category||p.categoryId||"",categoryName:p.categoryName||categoryNames.get(p.categoryId)||"",imageUrl:(Array.isArray(p.imageUrls)&&p.imageUrls[0])||p.imageUrl||p.image||p.thumbnail||"",variants:Array.isArray(p.variants)?p.variants:[]}));
         return json({items},200,cors);
       }
       if(section==="team"){

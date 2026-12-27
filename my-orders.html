@@ -72,7 +72,7 @@ import {initializeApp} from "https://www.gstatic.com/firebasejs/12.16.0/firebase
 import {getAuth,onAuthStateChanged,signOut} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
 import {getFirestore,doc,getDoc,collection,getDocs,query,where} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
 const config={apiKey:"AIzaSyD0uAKrik-YSl6NJW28f186XIDhNExqB9I",authDomain:"hsb-management.firebaseapp.com",projectId:"hsb-management",storageBucket:"hsb-management.firebasestorage.app",messagingSenderId:"43962072905",appId:"1:43962072905:web:66441eab2e4ddd79afe498"};
-const app=initializeApp(config),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);let currentUser=null,allOrders=[],courierAccounts=[];const COURIER_WORKER_URL="https://hsb-steadfast-api.homestylebd37.workers.dev";
+const app=initializeApp(config),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);let currentUser=null,allOrders=[],courierAccounts=[],orderHistoryPartial=false;const COURIER_WORKER_URL="https://hsb-steadfast-api.homestylebd37.workers.dev";
 function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
 function money(v){return "৳"+Number(v||0).toLocaleString("en-BD",{maximumFractionDigits:2});}
 function dateText(v){try{const d=v?.toDate?v.toDate():v?.seconds?new Date(v.seconds*1000):v instanceof Date?v:null;return d?d.toLocaleString("en-GB",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"}):"—";}catch(_){return "—";}}
@@ -88,7 +88,7 @@ function renderOrders(){
  const countStatus=status=>allOrders.filter(o=>normalizedStatus(o.status)===status).length;
  $("statTotal").textContent=allOrders.length.toLocaleString("en-BD");$("statDelivered").textContent=countStatus("delivered").toLocaleString("en-BD");$("statPending").textContent=countStatus("pending").toLocaleString("en-BD");$("statValue").textContent=money(allOrders.reduce((n,o)=>n+orderAmount(o),0));
  document.querySelectorAll("[data-status-filter]").forEach(b=>{b.classList.toggle("active",b.dataset.statusFilter===activeStatus);const c=b.dataset.statusFilter==="all"?allOrders.length:countStatus(b.dataset.statusFilter);const label=b.dataset.statusFilter==="all"?"All Orders":b.dataset.statusFilter.charAt(0).toUpperCase()+b.dataset.statusFilter.slice(1);b.textContent=label+" "+c;});
- $("ordersSummary").textContent=filtered.length+" of "+allOrders.length+" orders"+(q||from||to||activeStatus!=="all"?" · Filters applied":" submitted by you");
+ $("ordersSummary").textContent=filtered.length+" of "+allOrders.length+" orders"+(q||from||to||activeStatus!=="all"?" · Filters applied":" submitted by you")+(orderHistoryPartial?" · Some older records may be unavailable":"");
  if(!filtered.length){$("ordersList").innerHTML='<div class="mo-empty">'+(allOrders.length?"No orders match that customer name or phone.":"You have not submitted any orders yet.")+'</div>';return;}
  $("ordersList").innerHTML=filtered.map(o=>{const items=Array.isArray(o.items)?o.items:[],names=items.map(it=>safe(it.name||"Product")+" × "+Number(it.quantity||1)+(it.variant?" ("+safe(it.variant)+")":"")).join(" · "),status=normalizedStatus(o.status);return '<article class="mo-card"><div class="mo-card-head"><div><div class="mo-order-no">'+safe(o.orderNumber||o.id)+'</div><div class="mo-date">'+dateText(o.createdAt)+'</div></div><span class="mo-status" data-status="'+safe(status)+'">'+safe(status)+'</span></div><div class="mo-customer"><strong>'+safe(o.customerName||o.customer?.name||"Customer")+'</strong><span>'+safe(o.customerPhone||o.customer?.phone||"Phone not provided")+'</span></div><p class="mo-items">'+(names||"No product details")+'</p><div class="mo-card-foot"><span>'+items.length+' product line'+(items.length===1?"":"s")+' · <b class="mo-total">'+money(o.total??o.totalAmount)+'</b></span><div style="display:flex;gap:7px;flex-wrap:wrap;justify-content:flex-end"><button class="mo-view" type="button" data-view-order="'+safe(o.id)+'">View Order →</button>'+(!canCancelOrders||status==="cancelled"||["delivered","returned","partial delivered"].includes(status)?'':'<button class="mo-tool" type="button" data-cancel-order="'+safe(o.id)+'">Cancel Order</button>')+'</div></div>'+courierControls(o)+'</article>';}).join("");
 }
@@ -122,7 +122,7 @@ async function loadOrders(){
    getDocs(query(collection(db,"orders"),where("moderatorUid","==",currentUser.uid)))
   ]);
   const failed=results.filter(x=>x.status==="rejected");
-  if(failed.length===2)throw failed[0].reason;if(failed.length===1){console.warn("One order-history query was denied; showing available records only.",failed[0].reason);$("ordersSummary").textContent="Some order records may be missing because one history query was denied."; }
+  if(failed.length===2)throw failed[0].reason;orderHistoryPartial=failed.length===1;if(orderHistoryPartial)console.warn("One order-history query was denied; showing available records only.",failed[0].reason);
   const byId=new Map();
   for(const result of results)if(result.status==="fulfilled")for(const d of result.value.docs)byId.set(d.id,{id:d.id,...d.data()});
   allOrders=[...byId.values()].sort((a,b)=>(orderDate(b)?.getTime()||0)-(orderDate(a)?.getTime()||0));

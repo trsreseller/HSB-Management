@@ -656,21 +656,38 @@ function editStaff(uid){const member=staffMembers.find(item=>item.id===uid);if(!
 function renderStaffCourierAccess(selected=[]){const wrap=$("staffCourierAccess");if(!wrap)return;const ids=Array.isArray(selected)?selected:[];wrap.innerHTML=staffCourierAccounts.length?staffCourierAccounts.map(a=>'<label class="staff-courier-option"><input type="checkbox" value="'+esc(a.id)+'"'+(ids.includes(a.id)?" checked":"")+(!a.enabled?" disabled":"")+'><span><strong>'+esc(a.accountName||a.provider||"Courier account")+'</strong><small>'+esc(a.provider||"Courier")+(a.enabled?" · Enabled":" · Disabled")+'</small></span></label>').join(""):'<div class="empty-state compact">No enabled courier accounts found. Add or enable accounts from Courier Integration first.</div>';}
 function selectedStaffCourierIds(){return [...document.querySelectorAll("#staffCourierAccess input[type=checkbox]:checked")].map(input=>input.value);}
 async function loadStaff(){
- $("staffTable").innerHTML='<tr><td colspan="5" class="table-empty">Loading team members…</td></tr>';
- $("staffCountText").textContent="Loading staff…";
+ const table=$("staffTable"),count=$("staffCountText"),roleBody=$("staffRolesTable"),activityBody=$("userActivityTable");
+ if(table)table.innerHTML='<tr><td colspan="5" class="table-empty">Loading team members…</td></tr>';
+ if(count)count.textContent="Loading staff…";
+ if(roleBody)roleBody.innerHTML='<tr><td colspan="4" class="table-empty">Loading roles…</td></tr>';
+ if(activityBody)activityBody.innerHTML='<tr><td colspan="4" class="table-empty">Loading activity…</td></tr>';
  try{
   const data=await fetchBossWorkspace();
-  staffMembers=Array.isArray(data.staff)?data.staff:[];staffMembers.forEach(member=>{if(member.role)addStaffRoleOption(member.role,false);});
+  staffMembers=Array.isArray(data.staff)?data.staff:[];
+  staffMembers.forEach(member=>{if(member.role)addStaffRoleOption(member.role,false);});
   staffCourierAccounts=Array.isArray(data.courierAccounts)?data.courierAccounts:[];
-  try{const management=await staffManagementRequest();staffRoleRecords=Array.isArray(management.roles)?management.roles:[];userActivityRecords=Array.isArray(management.activity)?management.activity:[];staffRoleRecords.forEach(role=>{roleNames[role.id]=role.name;rolePermissions[role.id]=role.permissions||[];addStaffRoleOption(role.name,false,role.id);});renderStaffRoles();renderUserActivity();renderUserSummary();}catch(managementError){console.warn("Role/activity data:",managementError);}
-  renderUserSummary();
   staffCourierAccounts.sort((a,b)=>(a.provider||"").localeCompare(b.provider||"")||(a.accountName||"").localeCompare(b.accountName||""));
-  renderStaff();renderStaffCourierAccess();
+  renderStaffCourierAccess();
+  renderStaff();
  }catch(error){
   console.error("Staff workspace:",error);
-  $("staffTable").innerHTML='<tr><td colspan="5" class="table-empty">Could not load staff: '+esc(error.message||"Unknown error")+'</td></tr>';
-  $("staffCountText").textContent="Unable to load";
+  if(table)table.innerHTML='<tr><td colspan="5" class="table-empty">Could not load staff: '+esc(error.message||"Unknown error")+'. Check your connection and workspace access, then refresh.</td></tr>';
+  if(count)count.textContent="Unable to load";
   const wrap=$("staffCourierAccess");if(wrap)wrap.innerHTML='<div class="empty-state compact">Could not load courier accounts: '+esc(error.message||"Unknown error")+'</div>';
+  renderUserSummary();
+  return;
+ }
+ try{
+  const management=await staffManagementRequest();
+  staffRoleRecords=Array.isArray(management.roles)?management.roles:[];
+  userActivityRecords=Array.isArray(management.activity)?management.activity:[];
+  staffRoleRecords.forEach(role=>{roleNames[role.id]=role.name;rolePermissions[role.id]=role.permissions||[];addStaffRoleOption(role.name,false,role.id);});
+  renderStaffRoles();renderUserActivity();renderUserSummary();
+ }catch(error){
+  console.error("Role/activity data:",error);
+  if(roleBody)roleBody.innerHTML='<tr><td colspan="4" class="table-empty">Could not load roles: '+esc(error.message||"Unknown error")+'. Refresh or check Boss access.</td></tr>';
+  if(activityBody)activityBody.innerHTML='<tr><td colspan="4" class="table-empty">Could not load activity history: '+esc(error.message||"Unknown error")+'. Refresh or check Boss access.</td></tr>';
+  if($("userRoleCount"))$("userRoleCount").textContent="—";
  }
 }
 function renderStaff(){renderUserSummary();const term=($("staffSearch")?.value||"").trim().toLowerCase(),statusFilter=$("staffStatusFilter")?.value||"all";const filteredStaff=staffMembers.filter(member=>{const active=member.active===true;return (!term||[member.name,member.email,roleNames[member.role]||member.role].join(" ").toLowerCase().includes(term))&&(statusFilter==="all"||(statusFilter==="active"&&active)||(statusFilter==="inactive"&&!active));});$("staffCountText").textContent=filteredStaff.length+" of "+staffMembers.length+" staff members";$("staffTable").innerHTML=filteredStaff.length?filteredStaff.map(member=>{const active=member.active===true,role=roleNames[member.role]||member.role||"Staff",perms=(member.permissions||[]).map(key=>permissionLabels[key]||key).join(", ")||"No permissions assigned";return '<tr><td><strong>'+esc(member.name||"Unnamed staff")+'</strong><small style="display:block;color:#9aa4b2;margin-top:4px">'+esc(member.email||"")+'</small></td><td>'+esc(role)+'</td><td><div class="staff-permission-text" title="'+esc(perms)+'">'+esc(perms)+'</div></td><td><span class="status-pill '+(active?"confirmed":"cancelled")+'">'+(active?"Active":"Inactive")+'</span></td><td><button class="row-actions" data-edit-staff="'+esc(member.id)+'">Edit</button> <button class="row-actions" data-toggle-staff="'+esc(member.id)+'">'+(active?"Disable":"Enable")+'</button> <button class="row-actions staff-remove-btn" data-remove-staff="'+esc(member.id)+'">Remove</button></td></tr>';}).join(""):'<tr><td colspan="5" class="table-empty">No staff match these filters. Try changing your search or filters.</td></tr>';$("staffTable").querySelectorAll("[data-edit-staff]").forEach(button=>button.addEventListener("click",()=>editStaff(button.dataset.editStaff)));$("staffTable").querySelectorAll("[data-toggle-staff]").forEach(button=>button.addEventListener("click",()=>toggleStaff(button.dataset.toggleStaff)));

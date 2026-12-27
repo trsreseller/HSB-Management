@@ -191,6 +191,12 @@ async function handle(request, env) {
         const [products,categories]=await Promise.all([firestoreList("products",token),firestoreList("categories",token)]),categoryNames=new Map(categories.map(x=>[x.id,x.name||""]));const items=products.filter(p=>p.active!==false).map(p=>({id:p.id,name:p.name||p.productName||"",sku:p.sku||"",category:p.category||p.categoryId||"",categoryName:p.categoryName||categoryNames.get(p.categoryId)||"",imageUrl:(Array.isArray(p.imageUrls)&&p.imageUrls[0])||p.imageUrl||p.image||p.thumbnail||"",variants:Array.isArray(p.variants)?p.variants:[]}));
         return json({items},200,cors);
       }
+      if(section==="statement"){
+        if(!perms.some(p=>["orders.create","orders.view","orders.update"].includes(p)))return json({error:"Order access permission is required"},403,cors);
+        const items=(await firestoreList("orders",token)).filter(o=>o.staffUid===claims.sub||o.moderatorUid===claims.sub);
+        items.sort((a,b)=>String(b.createdAt||"").localeCompare(String(a.createdAt||"")));
+        return json({items},200,cors);
+      }
       if(section==="team"){
         if(!perms.includes("users.view"))return json({error:"Team directory permission is required"},403,cors);
         const items=(await firestoreList("users",token)).filter(p=>p.active===true&&p.role!=="boss").map(p=>({id:p.id,name:p.name||p.displayName||p.email||"Staff member",role:p.role||"staff",email:p.email||"",phone:p.phone||""}));

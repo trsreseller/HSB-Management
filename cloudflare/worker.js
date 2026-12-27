@@ -282,10 +282,11 @@ async function handle(request, env) {
           if(!/^01[3-9]\d{8}$/.test(phone))return json({error:"Phone number must be a valid 11-digit Bangladesh mobile number"},400,cors);
           if(!["new","contacted","interested","follow_up","converted","lost"].includes(status))return json({error:"Invalid lead status"},400,cors);
           let assignedUid=claims.sub,assignedName=user.name||user.displayName||user.email||"Staff";
-          if(isBoss&&body.assignedStaffUid){
-            const target=await firestoreGet("users/"+safe(body.assignedStaffUid,128),token);
+          if(body.assignedStaffUid){
+            if(!isBoss&&!perms.includes("leads.transfer"))return json({error:"Lead transfer permission is required to assign a lead to another staff member"},403,cors);
+            const targetUid=safe(body.assignedStaffUid,128),target=await firestoreGet("users/"+targetUid,token);
             if(!target||decodeDoc(target).active!==true||decodeDoc(target).role==="boss")return json({error:"Select an active staff member"},400,cors);
-            assignedUid=safe(body.assignedStaffUid,128);const td=decodeDoc(target);assignedName=td.name||td.displayName||td.email||"Staff";
+            assignedUid=targetUid;const td=decodeDoc(target);assignedName=td.name||td.displayName||td.email||"Staff";
           }
           const duplicate=(await firestoreList("leads",token)).find(x=>String(x.phone||"").replace(/\D/g,"")===phone.replace(/\D/g,""));if(duplicate){const owner=duplicate.assignedStaffName||"অন্য একজন Staff";const customer=duplicate.customerName||"নাম দেওয়া হয়নি";return json({error:"এই নম্বরটি আগে থেকেই "+owner+"-এর কাছে এন্ট্রি করা আছে। Customer: "+customer+" | Number: "+phone,code:"LEAD_PHONE_ALREADY_ASSIGNED",assignedStaffName:owner,customerName:customer,phone:duplicate.phone||phone},409,cors);}
           const id="lead_"+crypto.randomUUID().replace(/-/g,"").slice(0,24);

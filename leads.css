@@ -8,3 +8,6 @@
 .lead-conflict-show{animation:leadConflictIn .22s ease-out}
 @keyframes leadConflictIn{from{opacity:0;transform:translate(-50%,-12px)}to{opacity:1;transform:translate(-50%,0)}}
 @media(max-width:600px){.lead-conflict-alert{top:10px;padding:14px;gap:10px}.lead-conflict-alert strong{font-size:14px}.lead-conflict-alert p{font-size:13px}}
+
+/* Keep permission-gated controls hidden even when component styles set display. */
+.lead-dialog form>label[hidden],.lead-transfer[hidden]{display:none!important}

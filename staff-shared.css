@@ -287,3 +287,7 @@ body.staff-shared-ready .staff-shared-mobile-nav a.home span,body.staff-shared-r
  body.staff-shared-ready .staff-stat{padding:15px!important}
  body.staff-shared-ready .staff-shared-mobile-nav,body.staff-shared-ready .staff-bottom-nav{height:76px!important}
 }
+
+.staff-sidebar.staff-shared-sidebar .staff-help-card{padding:15px!important;border:1px solid #ecebfa!important;border-radius:14px!important;background:linear-gradient(145deg,#faf9ff,#f3f2ff)!important;margin:0 0 16px!important}
+.staff-sidebar.staff-shared-sidebar .staff-help-card strong{display:block!important;color:#344054!important;font-size:11px!important}
+.staff-sidebar.staff-shared-sidebar .staff-help-card p{margin:6px 0 0!important;color:#8993a5!important;font-size:10px!important;line-height:1.6!important}

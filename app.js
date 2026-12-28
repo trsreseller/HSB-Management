@@ -678,11 +678,10 @@ async function downloadOrderInvoice(orderId){
  txt("Date: "+dateLabel,W-M,166,18,"#64748b",500,"right");
  let y=330;txt("BILL TO",M,y,18,"#64748b",800);txt(customerName,M,y+48,29,"#111827",800);
  para(phone,M,y+86,480,21);para(address,M,y+122,530,21);
- ctx.fillStyle="#ffffff";ctx.fillRect(690,y-28,CW-690+M,190);rule(690,y-28,W-M,y-28);rule(690,y+162,W-M,y+162);txt("ORDER INFORMATION",720,y+8,17,"#64748b",800);
+ ctx.fillStyle="#ffffff";ctx.fillRect(690,y-28,CW-690+M,140);rule(690,y-28,W-M,y-28);rule(690,y+112,W-M,y+112);txt("ORDER INFORMATION",720,y+8,17,"#64748b",800);
  txt("Order ID",720,y+56,18,"#64748b",600);txt("#"+orderNo,W-M-20,y+56,20,"#111827",700,"right");
  txt("Order date",720,y+98,18,"#64748b",600);txt(dateLabel,W-M-20,y+98,20,"#111827",700,"right");
- txt("Payment",720,y+140,18,"#64748b",600);txt(order.paymentMethod||order.paymentType||"—",W-M-20,y+140,20,"#111827",700,"right");
- y+=220;ctx.fillStyle="#ffffff";ctx.fillRect(M,y,CW,58);rule(M,y,W-M,y,"#94a3b8",2);rule(M,y+58,W-M,y+58,"#94a3b8",2);txt("PRODUCT",M+18,y+37,17,"#334155",800);txt("VARIANT",650,y+37,17,"#334155",800);txt("QTY",895,y+37,17,"#334155",800,"center");txt("AMOUNT",W-M-18,y+37,17,"#334155",800,"right");y+=58;
+ y+=170;ctx.fillStyle="#ffffff";ctx.fillRect(M,y,CW,58);rule(M,y,W-M,y,"#94a3b8",2);rule(M,y+58,W-M,y+58,"#94a3b8",2);txt("PRODUCT",M+18,y+37,17,"#334155",800);txt("VARIANT",650,y+37,17,"#334155",800);txt("QTY",895,y+37,17,"#334155",800,"center");txt("AMOUNT",W-M-18,y+37,17,"#334155",800,"right");y+=58;
  items.forEach((item,i)=>{item=item||{};const qty=Math.max(1,Number(item.quantity||1)),amount=Number(item.subtotal??Number(item.price??item.sellingPrice??0)*qty);
   ctx.fillStyle="#fff";ctx.fillRect(M,y,CW,RH);ctx.strokeStyle="#e2e8f0";ctx.lineWidth=1.5;ctx.strokeRect(M,y,CW,RH);
   const ix=M+16,iy=y+17,iw=108,ih=108;ctx.fillStyle="#ffffff";ctx.fillRect(ix,iy,iw,ih);ctx.strokeStyle="#e2e8f0";ctx.lineWidth=1;ctx.strokeRect(ix,iy,iw,ih);

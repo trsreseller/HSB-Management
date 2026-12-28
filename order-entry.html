@@ -393,15 +393,15 @@ function entryAiMatchProduct(item){
 function entryAiBuildVariant(product,requested=[]){
  const groups=Array.isArray(product.variants)?product.variants.filter(g=>g&&typeof g==="object"&&Array.isArray(g.options)&&g.options.length):[];
  if(!groups.length)return {label:"",sku:"",imageUrl:entryProductImage(product),complete:true};
- const parts=[],skus=[],images=[];
- for(const group of groups){
+ const parts=[],skus=[],images=[];let selectedCostPrice=product.costPrice??null;
+ for(let groupIndex=0;groupIndex<groups.length;groupIndex++){const group=groups[groupIndex];
   const req=requested.find(v=>String(v.groupName||"").trim().toLowerCase()===String(group.name||"").trim().toLowerCase());
   const value=String(req?.value||"").trim().toLowerCase();
   const matches=group.options.map((o,i)=>({o,i})).filter(x=>String(x.o.value||"").trim().toLowerCase()===value);
   if(matches.length!==1)return {complete:false,missing:group.name||"Variant"};
-  const option=matches[0].o;parts.push((group.name||"Variant")+": "+(option.value||""));if(option.sku)skus.push(option.sku);if(option.imageUrl)images.push(option.imageUrl);
+  const option=matches[0].o;if(groupIndex===0)selectedCostPrice=option.costPrice??product.costPrice??null;parts.push((group.name||"Variant")+": "+(option.value||""));if(option.sku)skus.push(option.sku);if(option.imageUrl)images.push(option.imageUrl);
  }
- const costRaw=groups[0]?.options?.[matches[0].i]?.costPrice??product.costPrice;const costPrice=costRaw!==undefined&&costRaw!==null&&costRaw!==""&&Number.isFinite(Number(costRaw))?Number(costRaw):null;return {label:parts.join(" / "),sku:skus.join(" / "),imageUrl:images[0]||entryProductImage(product),costPrice,complete:true};
+ const costPrice=selectedCostPrice!==undefined&&selectedCostPrice!==null&&selectedCostPrice!==""&&Number.isFinite(Number(selectedCostPrice))?Number(selectedCostPrice):null;return {label:parts.join(" / "),sku:skus.join(" / "),imageUrl:images[0]||entryProductImage(product),costPrice,complete:true};
 }
 async function runEntryAiAssist(){
  const button=$("entryAiAnalyze"),textInput=$("entryAiText"),file=$("entryAiScreenshot").files?.[0]||null,typed=String(textInput.value||"").trim();

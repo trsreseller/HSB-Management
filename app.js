@@ -18,7 +18,7 @@ const db = getFirestore(app);
 const CLOUDINARY_CLOUD_NAME = "tjemmmjp";
 const CLOUDINARY_UPLOAD_PRESET = "hsb_product_gallery";
 let existingGalleryImages = [], variantGroups = [];
-let invoiceBranding = {companyName:"HomeStyle BD",logoUrl:""};
+let invoiceBranding = {companyName:"HomeStyle BD",logoUrl:"",thankYouMessage:"Thank you for shopping with HomeStyle BD."};
 const $ = id => document.getElementById(id);
 // Courier save is bound at module startup (capture phase), independently of later page initializers.
 document.addEventListener("click",event=>{
@@ -414,18 +414,18 @@ $("variantGroups")?.addEventListener("change",event=>{
   renderVariantGroups();
 });
 async function loadInvoiceBranding(){
- try{const snap=await getDoc(doc(db,"settings","invoiceBranding"));if(snap.exists()){const data=snap.data();invoiceBranding={companyName:String(data.companyName||"HomeStyle BD"),logoUrl:String(data.logoUrl||"")};}else invoiceBranding={companyName:"HomeStyle BD",logoUrl:""};}
- catch(error){console.warn("Invoice branding could not be loaded:",error);invoiceBranding={companyName:"HomeStyle BD",logoUrl:""};}
+ try{const snap=await getDoc(doc(db,"settings","invoiceBranding"));if(snap.exists()){const data=snap.data();invoiceBranding={companyName:String(data.companyName||"HomeStyle BD"),logoUrl:String(data.logoUrl||""),thankYouMessage:String(data.thankYouMessage||"Thank you for shopping with HomeStyle BD.")};}else invoiceBranding={companyName:"HomeStyle BD",logoUrl:"",thankYouMessage:"Thank you for shopping with HomeStyle BD."};}
+ catch(error){console.error("Invoice branding could not be loaded:",error);invoiceBranding={companyName:"HomeStyle BD",logoUrl:"",thankYouMessage:"Thank you for shopping with HomeStyle BD."};}
 }
 function renderInvoiceLogoPreview(){const preview=$("invoiceLogoPreview");if(!preview)return;preview.innerHTML=invoiceBranding.logoUrl?'<img src="'+esc(invoiceBranding.logoUrl)+'" alt="Invoice logo preview">':'<span>HS</span>';}
-async function initInvoiceSettings(){const name=$("invoiceCompanyName");if(!name)return;await loadInvoiceBranding();name.value=invoiceBranding.companyName||"HomeStyle BD";renderInvoiceLogoPreview();}
+async function initInvoiceSettings(){const name=$("invoiceCompanyName");if(!name)return;await loadInvoiceBranding();name.value=invoiceBranding.companyName||"HomeStyle BD";$("invoiceThankYouMessage").value=invoiceBranding.thankYouMessage||"Thank you for shopping with HomeStyle BD.";renderInvoiceLogoPreview();}
 async function saveInvoiceBranding(event){
- event.preventDefault();const button=$("saveInvoiceBranding"),error=$("invoiceBrandingError"),name=$("invoiceCompanyName"),fileInput=$("invoiceLogoFile");if(!button||!name)return;error.textContent="";
- const companyName=name.value.trim();if(!companyName){error.textContent="Company name is required.";name.focus();return;}button.disabled=true;button.textContent="Saving…";
+ event.preventDefault();const button=$("saveInvoiceBranding"),error=$("invoiceBrandingError"),name=$("invoiceCompanyName"),fileInput=$("invoiceLogoFile"),thankYou=$("invoiceThankYouMessage");if(!button||!name)return;error.textContent="";
+ const companyName=name.value.trim(),thankYouMessage=(thankYou?.value||"").trim();if(!companyName){error.textContent="Company name is required.";name.focus();return;}if(!thankYouMessage){error.textContent="Thank-you message is required.";thankYou?.focus();return;}button.disabled=true;button.textContent="Saving…";
  try{let logoUrl=invoiceBranding.logoUrl||"";const file=fileInput?.files?.[0];if(file){button.textContent="Uploading logo…";logoUrl=await uploadCloudinaryFile(file,"hsb-management/invoice-branding");}
  if($("removeInvoiceLogo")?.checked)logoUrl="";
- await setDoc(doc(db,"settings","invoiceBranding"),{companyName,logoUrl,updatedAt:serverTimestamp(),updatedBy:auth.currentUser?.uid||""},{merge:true});
- invoiceBranding={companyName,logoUrl};if(fileInput)fileInput.value="";if($("removeInvoiceLogo"))$("removeInvoiceLogo").checked=false;renderInvoiceLogoPreview();toast("Invoice company details saved.");
+ await setDoc(doc(db,"settings","invoiceBranding"),{companyName,logoUrl,thankYouMessage,updatedAt:serverTimestamp(),updatedBy:auth.currentUser?.uid||""},{merge:true});
+ invoiceBranding={companyName,logoUrl,thankYouMessage};if(fileInput)fileInput.value="";if($("removeInvoiceLogo"))$("removeInvoiceLogo").checked=false;renderInvoiceLogoPreview();toast("Invoice company details saved.");
  }catch(err){console.error("Invoice branding save failed:",err);error.textContent=err.message||"Could not save invoice settings. Check Firestore Rules and Cloudinary settings.";}finally{button.disabled=false;button.textContent="Save invoice settings";}
 }
 $("invoiceBrandingForm")?.addEventListener("submit",saveInvoiceBranding);
@@ -654,6 +654,7 @@ $("printOrdersWithCustomer")?.addEventListener("click",()=>printFilteredOrders(t
 
 async function downloadOrderInvoice(orderId){
  const order=orders.find(item=>item.id===orderId);if(!order){toast("Order not found.");return;}
+ try{await loadInvoiceBranding();}catch(error){console.error("Latest invoice branding could not be loaded:",error);toast("Invoice settings could not be loaded. Check Firestore Rules.");return;}
  const customer=order.customer||{},items=Array.isArray(order.items)?order.items:[];
  const orderNo=String(order.orderNumber||order.id.slice(0,8)),customerName=order.customerName||customer.name||order.name||"Customer";
  const phone=order.customerPhone||customer.phone||order.phone||"—",address=order.customerAddress||customer.address||order.address||"—";
@@ -698,7 +699,7 @@ async function downloadOrderInvoice(orderId){
  if(discount){txt("Discount",tx,y+126,20,"#475569",600);txt("−৳"+discount.toLocaleString("en-BD",{maximumFractionDigits:2}),W-M,y+126,21,"#0f766e",700,"right");}
  const totalY=y+(discount?168:126);ctx.fillStyle="#111827";ctx.fillRect(tx-18,totalY-12,348,70);txt("TOTAL",tx,totalY+33,20,"#fff",800);txt("৳"+total.toLocaleString("en-BD",{maximumFractionDigits:2}),W-M-18,totalY+33,25,"#fff",800,"right");
  y=totalY+115;const note=order.customerNote||customer.note||order.note||"";if(note){txt("ORDER NOTE",M,y,17,"#64748b",800);para(note,M,y+38,CW,19,"#475569",500,3);y+=105;}
- rule(M,y,W-M,y);txt("Thank you for shopping with HomeStyle BD.",W/2,y+54,22,"#334155",700,"center");txt("This is a computer-generated invoice.",W/2,y+88,16,"#94a3b8",500,"center");
+ rule(M,y,W-M,y);const thankLines=wrap(invoiceBranding.thankYouMessage||"Thank you for shopping with HomeStyle BD.",CW-40,22,700);thankLines.slice(0,2).forEach((line,index)=>txt(line,W/2,y+54+index*31,22,"#334155",700,"center"));txt("This is a computer-generated invoice.",W/2,y+88+Math.min(thankLines.length,2)*26,16,"#94a3b8",500,"center");
  const link=document.createElement("a");link.download="HomeStyle-BD-Invoice-"+orderNo.replace(/[^a-z0-9_-]/gi,"-")+".jpg";link.href=canvas.toDataURL("image/jpeg",0.94);document.body.appendChild(link);link.click();link.remove();
 }
 

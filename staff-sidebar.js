@@ -29,9 +29,28 @@ if(!embedded){
   const close=()=>{aside.classList.remove("open");overlay.classList.remove("visible");};
   overlay.addEventListener("click",close);
   if(!document.getElementById("staffShellMenu")){const b=document.createElement("button");b.id="staffShellMenu";b.type="button";b.textContent="☰";b.setAttribute("aria-label","Open staff navigation");document.body.append(b);b.addEventListener("click",()=>{aside.classList.add("open");overlay.classList.add("visible");});}
-  if(!document.querySelector(".staff-shared-mobile-nav")&&!document.querySelector(".staff-bottom-nav")){
-   const nav=document.createElement("nav");nav.className="staff-shared-mobile-nav";const quick=allowed.filter(m=>m.id!=="dashboard").sort((a,b)=>["order-entry","my-orders","orders","products","leads","team","courier","statement"].indexOf(a.id)-["order-entry","my-orders","orders","products","leads","team","courier","statement"].indexOf(b.id));const picks=[quick[0],quick[1],allowed.find(m=>m.id==="dashboard"),quick[2],quick[3]];
-   nav.innerHTML=picks.map((m,i)=>m?'<a href="'+m.url+'" data-staff-page="'+m.id+'" class="'+(i===2?"home ":"")+(m.id===active?"active":"")+'"><span>'+(i===2?"⌂":m.icon)+'</span>'+(i===2?"Home":m.label)+'</a>':'<span></span>').join("");document.body.append(nav);
+  if(!document.querySelector("#staffSharedAdminMobileNav")){
+   const icons={
+    "order-entry":'<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>',
+    "my-orders":'<svg viewBox="0 0 24 24"><path d="M8 4h8l3 3v13H5V4zM8 4v5h8V4M8 13h8M8 17h5"/></svg>',
+    "orders":'<svg viewBox="0 0 24 24"><path d="M8 4h8l3 3v13H5V4zM8 4v5h8V4M8 13h8M8 17h5"/></svg>',
+    "products":'<svg viewBox="0 0 24 24"><path d="m12 3 8 4.5v9L12 21l-8-4.5v-9L12 3Zm-7.5 4.8 7.5 4.4 7.5-4.4M12 12.2V21"/></svg>',
+    "dashboard":'<svg viewBox="0 0 24 24"><rect x="3" y="3" width="8" height="8" rx="1.5"/><rect x="13" y="3" width="8" height="5" rx="1.5"/><rect x="13" y="10" width="8" height="11" rx="1.5"/><rect x="3" y="13" width="8" height="8" rx="1.5"/></svg>',
+    "team":'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.8 20c.5-3.3 2.7-5 6.2-5s5.7 1.7 6.2 5M16 5.2a3.5 3.5 0 0 1 0 6.7M17 15c2.4.5 3.8 2.1 4.2 5"/></svg>',
+    "more":'<svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="19" cy="12" r="1.3"/></svg>',
+    "leads":'<svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3"/><path d="M3 20c.4-3.3 2.4-5 6-5 2 0 3.5.5 4.6 1.6M16 13l2 2 4-4"/></svg>',
+    "courier":'<svg viewBox="0 0 24 24"><path d="M3 7h11v11H3zM14 11h4l3 3v4h-7z"/><circle cx="7.5" cy="19" r="1.8"/><circle cx="17.5" cy="19" r="1.8"/></svg>',
+    "statement":'<svg viewBox="0 0 24 24"><path d="M5 3h14v18H5zM8 8h8M8 12h8M8 16h5"/></svg>'
+   };
+   const quick=[allowed.find(m=>m.id==="order-entry"),allowed.find(m=>m.id==="my-orders"),allowed.find(m=>m.id==="dashboard"),allowed.find(m=>m.id==="orders")];
+   const nav=document.createElement("nav");nav.id="staffSharedAdminMobileNav";nav.className="staff-shared-mobile-nav";nav.setAttribute("aria-label","Staff mobile navigation");
+   nav.innerHTML=quick.map((m,i)=>m?'<a href="'+m.url+'" class="hsb-mobile-tab '+(i===2?"dashboard ":"")+(m.id===active?"active":"")+'">'+(icons[m.id]||icons.more)+'<span>'+(i===2?"Home":m.label)+'</span></a>':'<span class="hsb-mobile-tab empty"></span>').join("")+'<button type="button" class="hsb-mobile-tab" id="staffSharedMoreToggle">'+icons.more+'<span>More</span></button>';
+   document.body.append(nav);
+   const more=document.createElement("div");more.id="staffSharedMoreMenu";
+   more.innerHTML=allowed.filter(m=>!["dashboard","order-entry","my-orders","orders"].includes(m.id)).map(m=>'<a class="hsb-mobile-more-link '+(m.id===active?"active":"")+'" href="'+m.url+'">'+(icons[m.id]||icons.more)+'<span>'+m.label+'</span></a>').join("");
+   document.body.append(more);
+   nav.addEventListener("click",e=>{if(e.target.closest("#staffSharedMoreToggle"))more.classList.toggle("open");});
+   document.addEventListener("click",e=>{if(!e.target.closest("#staffSharedMoreMenu")&&!e.target.closest("#staffSharedMoreToggle"))more.classList.remove("open");});
   }
   document.body.classList.add("staff-shared-ready");
   document.addEventListener("keydown",e=>{if(e.key==="Escape")close();});

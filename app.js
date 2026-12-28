@@ -671,21 +671,21 @@ async function downloadOrderInvoice(orderId){
  const rule=(x1,y1,x2,y2,color="#e2e8f0",w=2)=>{ctx.strokeStyle=color;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();};
  const wrap=(v,max,size=21,weight=500)=>{ctx.font=weight+" "+size+"px 'Noto Sans Bengali','Noto Sans',Arial,sans-serif";let lines=[],cur="";String(v??"").split(/\s+/).forEach(word=>{let next=cur?cur+" "+word:word;if(cur&&ctx.measureText(next).width>max){lines.push(cur);cur=word;}else cur=next;});if(cur)lines.push(cur);return lines.length?lines:["—"];};
  const para=(v,x,y,max,size=20,color="#475569",weight=500,limit=3)=>{wrap(v,max,size,weight).slice(0,limit).forEach((line,i)=>txt(line,x,y+i*(size+9),size,color,weight));};
- ctx.fillStyle="#111827";ctx.fillRect(0,0,W,270);ctx.fillStyle="#fff";ctx.fillRect(M,54,86,86);
- if(brandLogo){try{const scale=Math.min(78/brandLogo.width,78/brandLogo.height),dw=brandLogo.width*scale,dh=brandLogo.height*scale;ctx.drawImage(brandLogo,M+4+(78-dw)/2,58+(78-dh)/2,dw,dh);}catch(e){txt("HS",M+43,111,42,"#111827",800,"center");}}else txt("HS",M+43,111,42,"#111827",800,"center");
- const brandName=invoiceBranding.companyName||"HomeStyle BD";let brandNameSize=38;ctx.font="800 "+brandNameSize+"px 'Noto Sans Bengali','Noto Sans',Arial,sans-serif";while(ctx.measureText(brandName).width>700&&brandNameSize>20){brandNameSize--;ctx.font="800 "+brandNameSize+"px 'Noto Sans Bengali','Noto Sans',Arial,sans-serif";}txt(brandName,M+112,91,brandNameSize,"#fff",800);txt("OFFICIAL ORDER INVOICE",M+112,132,19,"#cbd5e1",600);
- txt("INVOICE",W-M,83,32,"#fff",800,"right");txt("#"+orderNo,W-M,126,23,"#fff",700,"right");
- txt("Date: "+dateLabel,W-M,166,18,"#cbd5e1",500,"right");
+ ctx.fillStyle="#ffffff";ctx.fillRect(0,0,W,canvas.height);ctx.fillStyle="#ffffff";ctx.fillRect(M,54,96,96);
+ if(brandLogo){try{const scale=Math.min(78/brandLogo.width,78/brandLogo.height),dw=brandLogo.width*scale,dh=brandLogo.height*scale;ctx.drawImage(brandLogo,M+4+(88-dw)/2,58+(88-dh)/2,dw,dh);}catch(e){txt("HS",M+48,116,42,"#172033",800,"center");}}else txt("HS",M+43,111,42,"#111827",800,"center");
+ const brandName=invoiceBranding.companyName||"HomeStyle BD";let brandNameSize=38;ctx.font="800 "+brandNameSize+"px 'Noto Sans Bengali','Noto Sans',Arial,sans-serif";while(ctx.measureText(brandName).width>700&&brandNameSize>20){brandNameSize--;ctx.font="800 "+brandNameSize+"px 'Noto Sans Bengali','Noto Sans',Arial,sans-serif";}txt(brandName,M+126,96,brandNameSize,"#111827",800);txt("OFFICIAL ORDER INVOICE",M+126,137,19,"#64748b",600);
+ txt("INVOICE",W-M,83,32,"#111827",800,"right");txt("#"+orderNo,W-M,126,23,"#334155",700,"right");
+ txt("Date: "+dateLabel,W-M,166,18,"#64748b",500,"right");
  let y=330;txt("BILL TO",M,y,18,"#64748b",800);txt(customerName,M,y+48,29,"#111827",800);
  para(phone,M,y+86,480,21);para(address,M,y+122,530,21);
- ctx.fillStyle="#f8fafc";ctx.fillRect(690,y-28,CW-690+M,190);txt("ORDER INFORMATION",720,y+8,17,"#64748b",800);
+ ctx.fillStyle="#ffffff";ctx.fillRect(690,y-28,CW-690+M,190);rule(690,y-28,W-M,y-28);rule(690,y+162,W-M,y+162);txt("ORDER INFORMATION",720,y+8,17,"#64748b",800);
  txt("Order ID",720,y+56,18,"#64748b",600);txt("#"+orderNo,W-M-20,y+56,20,"#111827",700,"right");
  txt("Order date",720,y+98,18,"#64748b",600);txt(dateLabel,W-M-20,y+98,20,"#111827",700,"right");
  txt("Payment",720,y+140,18,"#64748b",600);txt(order.paymentMethod||order.paymentType||"—",W-M-20,y+140,20,"#111827",700,"right");
- y+=220;ctx.fillStyle="#eef2f7";ctx.fillRect(M,y,CW,58);txt("PRODUCT",M+18,y+37,17,"#334155",800);txt("VARIANT",650,y+37,17,"#334155",800);txt("QTY",895,y+37,17,"#334155",800,"center");txt("AMOUNT",W-M-18,y+37,17,"#334155",800,"right");y+=58;
+ y+=220;ctx.fillStyle="#ffffff";ctx.fillRect(M,y,CW,58);rule(M,y,W-M,y,"#94a3b8",2);rule(M,y+58,W-M,y+58,"#94a3b8",2);txt("PRODUCT",M+18,y+37,17,"#334155",800);txt("VARIANT",650,y+37,17,"#334155",800);txt("QTY",895,y+37,17,"#334155",800,"center");txt("AMOUNT",W-M-18,y+37,17,"#334155",800,"right");y+=58;
  items.forEach((item,i)=>{item=item||{};const qty=Math.max(1,Number(item.quantity||1)),amount=Number(item.subtotal??Number(item.price??item.sellingPrice??0)*qty);
   ctx.fillStyle="#fff";ctx.fillRect(M,y,CW,RH);ctx.strokeStyle="#e2e8f0";ctx.lineWidth=1.5;ctx.strokeRect(M,y,CW,RH);
-  const ix=M+16,iy=y+17,iw=108,ih=108;ctx.fillStyle="#f1f5f9";ctx.fillRect(ix,iy,iw,ih);
+  const ix=M+16,iy=y+17,iw=108,ih=108;ctx.fillStyle="#ffffff";ctx.fillRect(ix,iy,iw,ih);ctx.strokeStyle="#e2e8f0";ctx.lineWidth=1;ctx.strokeRect(ix,iy,iw,ih);
   const img=images[i];if(img){try{const scale=Math.min(iw/img.width,ih/img.height),dw=img.width*scale,dh=img.height*scale;ctx.drawImage(img,ix+(iw-dw)/2,iy+(ih-dh)/2,dw,dh);}catch(e){txt("Image",ix+54,iy+62,15,"#64748b",600,"center");}}else txt("No image",ix+54,iy+62,15,"#64748b",600,"center");
   wrap(item.name||item.productName||"Product",390,23,700).slice(0,3).forEach((v,n)=>txt(v,M+145,y+40+n*31,23,"#111827",700));
   const sku=item.sku||item.productSku||"";if(sku)txt("SKU: "+sku,M+145,y+125,17,"#64748b",500);
@@ -697,10 +697,10 @@ async function downloadOrderInvoice(orderId){
  txt("Items subtotal",tx,y+42,20,"#475569",600);txt("৳"+itemSubtotal.toLocaleString("en-BD",{maximumFractionDigits:2}),W-M,y+42,21,"#111827",600,"right");
  txt("Delivery charge",tx,y+84,20,"#475569",600);txt("৳"+delivery.toLocaleString("en-BD",{maximumFractionDigits:2}),W-M,y+84,21,"#111827",600,"right");
  if(discount){txt("Discount",tx,y+126,20,"#475569",600);txt("−৳"+discount.toLocaleString("en-BD",{maximumFractionDigits:2}),W-M,y+126,21,"#0f766e",700,"right");}
- const totalY=y+(discount?168:126);ctx.fillStyle="#111827";ctx.fillRect(tx-18,totalY-12,348,70);txt("TOTAL",tx,totalY+33,20,"#fff",800);txt("৳"+total.toLocaleString("en-BD",{maximumFractionDigits:2}),W-M-18,totalY+33,25,"#fff",800,"right");
+ const totalY=y+(discount?168:126);rule(tx-18,totalY-12,tx+330,totalY-12,"#cbd5e1",2);txt("TOTAL",tx,totalY+33,20,"#111827",800);txt("৳"+total.toLocaleString("en-BD",{maximumFractionDigits:2}),W-M-18,totalY+33,25,"#111827",800,"right");
  y=totalY+115;const note=order.customerNote||customer.note||order.note||"";if(note){txt("ORDER NOTE",M,y,17,"#64748b",800);para(note,M,y+38,CW,19,"#475569",500,3);y+=105;}
  rule(M,y,W-M,y);const thankLines=wrap(invoiceBranding.thankYouMessage||"Thank you for shopping with HomeStyle BD.",CW-40,22,700);thankLines.slice(0,2).forEach((line,index)=>txt(line,W/2,y+54+index*31,22,"#334155",700,"center"));txt("This is a computer-generated invoice.",W/2,y+88+Math.min(thankLines.length,2)*26,16,"#94a3b8",500,"center");
- const link=document.createElement("a");link.download="HomeStyle-BD-Invoice-"+orderNo.replace(/[^a-z0-9_-]/gi,"-")+".jpg";link.href=canvas.toDataURL("image/jpeg",0.94);document.body.appendChild(link);link.click();link.remove();
+ const link=document.createElement("a");link.download=(invoiceBranding.companyName||"Company").replace(/[^a-z0-9_-]/gi,"-")+"-Invoice-"+orderNo.replace(/[^a-z0-9_-]/gi,"-")+".jpg";link.href=canvas.toDataURL("image/jpeg",0.94);document.body.appendChild(link);link.click();link.remove();
 }
 
 function openOrder(id){

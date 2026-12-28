@@ -422,7 +422,7 @@ async function initInvoiceSettings(){const name=$("invoiceCompanyName");if(!name
 async function saveInvoiceBranding(event){
  event.preventDefault();const button=$("saveInvoiceBranding"),error=$("invoiceBrandingError"),name=$("invoiceCompanyName"),fileInput=$("invoiceLogoFile"),thankYou=$("invoiceThankYouMessage");if(!button||!name)return;error.textContent="";
  const companyName=name.value.trim(),thankYouMessage=(thankYou?.value||"").trim();if(!companyName){error.textContent="Company name is required.";name.focus();return;}if(!thankYouMessage){error.textContent="Thank-you message is required.";thankYou?.focus();return;}button.disabled=true;button.textContent="Saving…";
- try{let logoUrl=invoiceBranding.logoUrl||"";const file=fileInput?.files?.[0];if(file){button.textContent="Uploading logo…";logoUrl=await uploadCloudinaryFile(file,"hsb-management/invoice-branding");}
+ try{let logoUrl=invoiceBranding.logoUrl||"";const file=fileInput?.files?.[0];if(file){if(file.type!=="image/png"){throw new Error("Company logo must be a PNG file.");}button.textContent="Uploading PNG logo…";logoUrl=await uploadCloudinaryFile(file,"hsb-management/invoice-branding");}
  if($("removeInvoiceLogo")?.checked)logoUrl="";
  await setDoc(doc(db,"settings","invoiceBranding"),{companyName,logoUrl,thankYouMessage,updatedAt:serverTimestamp(),updatedBy:auth.currentUser?.uid||""},{merge:true});
  invoiceBranding={companyName,logoUrl,thankYouMessage};if(fileInput)fileInput.value="";if($("removeInvoiceLogo"))$("removeInvoiceLogo").checked=false;renderInvoiceLogoPreview();toast("Invoice company details saved.");

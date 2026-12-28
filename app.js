@@ -18,6 +18,7 @@ const db = getFirestore(app);
 const CLOUDINARY_CLOUD_NAME = "tjemmmjp";
 const CLOUDINARY_UPLOAD_PRESET = "hsb_product_gallery";
 let existingGalleryImages = [], variantGroups = [];
+let invoiceBranding = {companyName:"HomeStyle BD",logoUrl:""};
 const $ = id => document.getElementById(id);
 // Courier save is bound at module startup (capture phase), independently of later page initializers.
 document.addEventListener("click",event=>{
@@ -117,7 +118,7 @@ function dateText(value) {
 function esc(value) {
   return String(value == null ? "" : value).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 }
-const adminPageFiles={dashboard:"/dashboard/",ai:"/dashboard/?view=ai",statement:"/statement/",team:"/team/",staffProfile:"/team/",staffHistory:"/team/",products:"/products/",productForm:"/add-product/",orders:"/orders/",orderDetail:"/order-details/",users:"/users/",couriers:"/courier-integration/"};
+const adminPageFiles={dashboard:"/dashboard/",ai:"/dashboard/?view=ai",statement:"/statement/",team:"/team/",staffProfile:"/team/",staffHistory:"/team/",products:"/products/",productForm:"/add-product/",orders:"/orders/",orderDetail:"/order-details/",users:"/users/",couriers:"/courier-integration/",invoiceSettings:"/invoice-settings/"};
 function currentAdminFile(){return location.pathname;}
 function navigateAdminPage(target){
   const url=new URL(target,location.href);
@@ -139,6 +140,7 @@ function showPage(page) {
   if(page==="team") loadTeamDirectory();
   if(page==="staffProfile") renderStaffProfile();
   if(page==="staffHistory") renderStaffHistory();
+  if(page==="invoiceSettings") initInvoiceSettings();
 }
 document.querySelectorAll("[data-page]").forEach(el=>el.addEventListener("click",()=>showPage(el.dataset.page)));
 document.querySelectorAll("[data-goto]").forEach(el=>el.addEventListener("click",()=>showPage(el.dataset.goto)));
@@ -167,6 +169,7 @@ onAuthStateChanged(auth,async user=>{
   /* Workspace loading/rendering errors must never sign out a verified administrator. */
   try{
     await loadWorkspace();
+    await loadInvoiceBranding();
     const current=currentAdminFile();
     if(current==="/add-product/"){
       const editId=new URLSearchParams(location.search).get("edit");
@@ -410,6 +413,22 @@ $("variantGroups")?.addEventListener("change",event=>{
   option.imageChoice=el.value;option.imageUrl=el.value.startsWith("saved:")?existingGalleryImages[Number(el.value.slice(6))]||"":"";
   renderVariantGroups();
 });
+async function loadInvoiceBranding(){
+ try{const snap=await getDoc(doc(db,"settings","invoiceBranding"));if(snap.exists()){const data=snap.data();invoiceBranding={companyName:String(data.companyName||"HomeStyle BD"),logoUrl:String(data.logoUrl||"")};}else invoiceBranding={companyName:"HomeStyle BD",logoUrl:""};}
+ catch(error){console.warn("Invoice branding could not be loaded:",error);invoiceBranding={companyName:"HomeStyle BD",logoUrl:""};}
+}
+function renderInvoiceLogoPreview(){const preview=$("invoiceLogoPreview");if(!preview)return;preview.innerHTML=invoiceBranding.logoUrl?'<img src="'+esc(invoiceBranding.logoUrl)+'" alt="Invoice logo preview">':'<span>HS</span>';}
+async function initInvoiceSettings(){const name=$("invoiceCompanyName");if(!name)return;await loadInvoiceBranding();name.value=invoiceBranding.companyName||"HomeStyle BD";renderInvoiceLogoPreview();}
+async function saveInvoiceBranding(event){
+ event.preventDefault();const button=$("saveInvoiceBranding"),error=$("invoiceBrandingError"),name=$("invoiceCompanyName"),fileInput=$("invoiceLogoFile");if(!button||!name)return;error.textContent="";
+ const companyName=name.value.trim();if(!companyName){error.textContent="Company name is required.";name.focus();return;}button.disabled=true;button.textContent="Saving…";
+ try{let logoUrl=invoiceBranding.logoUrl||"";const file=fileInput?.files?.[0];if(file){button.textContent="Uploading logo…";logoUrl=await uploadCloudinaryFile(file,"hsb-management/invoice-branding");}
+ if($("removeInvoiceLogo")?.checked)logoUrl="";
+ await setDoc(doc(db,"settings","invoiceBranding"),{companyName,logoUrl,updatedAt:serverTimestamp(),updatedBy:auth.currentUser?.uid||""},{merge:true});
+ invoiceBranding={companyName,logoUrl};if(fileInput)fileInput.value="";if($("removeInvoiceLogo"))$("removeInvoiceLogo").checked=false;renderInvoiceLogoPreview();toast("Invoice company details saved.");
+ }catch(err){console.error("Invoice branding save failed:",err);error.textContent=err.message||"Could not save invoice settings. Check Firestore Rules and Cloudinary settings.";}finally{button.disabled=false;button.textContent="Save invoice settings";}
+}
+$("invoiceBrandingForm")?.addEventListener("submit",saveInvoiceBranding);
 async function uploadCloudinaryFile(file,folder,onProgress){
   if(!file||!file.type.startsWith("image/"))throw new Error("Please select a valid image file.");
   if(file.size>10*1024*1024)throw new Error("Image size must be 10 MB or less.");
@@ -644,6 +663,7 @@ async function downloadOrderInvoice(orderId){
  const created=order.createdAt?.toDate?order.createdAt.toDate():new Date(order.createdAt||Date.now());
  const dateLabel=Number.isNaN(created.getTime())?"—":created.toLocaleDateString("en-GB",{day:"2-digit",month:"long",year:"numeric"});
  const images=await Promise.all(items.map(item=>new Promise(resolve=>{const src=item.imageUrl||item.image||item.productImage||"";if(!/^https?:\/\//i.test(src)){resolve(null);return;}const img=new Image();img.crossOrigin="anonymous";img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=src;})));
+ const brandLogo=await new Promise(resolve=>{if(!invoiceBranding.logoUrl){resolve(null);return;}const img=new Image();img.crossOrigin="anonymous";img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=invoiceBranding.logoUrl;});
  const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d"),W=1200,M=72,CW=W-M*2,RH=142;
  canvas.width=W;canvas.height=Math.max(1500,1200+items.length*RH);ctx.fillStyle="#fff";ctx.fillRect(0,0,W,canvas.height);
  const txt=(v,x,y,size=22,color="#172033",weight=500,align="left")=>{ctx.fillStyle=color;ctx.font=weight+" "+size+"px 'Noto Sans Bengali','Noto Sans',Arial,sans-serif";ctx.textAlign=align;ctx.fillText(String(v??""),x,y);};
@@ -651,7 +671,8 @@ async function downloadOrderInvoice(orderId){
  const wrap=(v,max,size=21,weight=500)=>{ctx.font=weight+" "+size+"px 'Noto Sans Bengali','Noto Sans',Arial,sans-serif";let lines=[],cur="";String(v??"").split(/\s+/).forEach(word=>{let next=cur?cur+" "+word:word;if(cur&&ctx.measureText(next).width>max){lines.push(cur);cur=word;}else cur=next;});if(cur)lines.push(cur);return lines.length?lines:["—"];};
  const para=(v,x,y,max,size=20,color="#475569",weight=500,limit=3)=>{wrap(v,max,size,weight).slice(0,limit).forEach((line,i)=>txt(line,x,y+i*(size+9),size,color,weight));};
  ctx.fillStyle="#111827";ctx.fillRect(0,0,W,270);ctx.fillStyle="#fff";ctx.fillRect(M,54,86,86);
- txt("HS",M+43,111,42,"#111827",800,"center");txt("HOMESTYLE BD",M+112,91,38,"#fff",800);txt("OFFICIAL ORDER INVOICE",M+112,132,19,"#cbd5e1",600);
+ if(brandLogo){try{const scale=Math.min(78/brandLogo.width,78/brandLogo.height),dw=brandLogo.width*scale,dh=brandLogo.height*scale;ctx.drawImage(brandLogo,M+4+(78-dw)/2,58+(78-dh)/2,dw,dh);}catch(e){txt("HS",M+43,111,42,"#111827",800,"center");}}else txt("HS",M+43,111,42,"#111827",800,"center");
+ txt(invoiceBranding.companyName||"HomeStyle BD",M+112,91,38,"#fff",800);txt("OFFICIAL ORDER INVOICE",M+112,132,19,"#cbd5e1",600);
  txt("INVOICE",W-M,83,32,"#fff",800,"right");txt("#"+orderNo,W-M,126,23,"#fff",700,"right");
  txt("Date: "+dateLabel,W-M,166,18,"#cbd5e1",500,"right");
  let y=330;txt("BILL TO",M,y,18,"#64748b",800);txt(customerName,M,y+48,29,"#111827",800);

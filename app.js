@@ -638,7 +638,7 @@ async function downloadOrderInvoice(orderId){
  const customer=order.customer||{},items=Array.isArray(order.items)?order.items:[];
  const orderNo=String(order.orderNumber||order.id.slice(0,8)),customerName=order.customerName||customer.name||order.name||"Customer";
  const phone=order.customerPhone||customer.phone||order.phone||"—",address=order.customerAddress||customer.address||order.address||"—";
- const status=String(order.status||"Pending").replace(/[_-]+/g," "),delivery=Number(order.deliveryCharge??order.shippingCharge??order.deliveryFee??0);
+ const delivery=Number(order.deliveryCharge??order.shippingCharge??order.deliveryFee??0);
  const itemSubtotal=items.reduce((sum,item)=>sum+Number(item.subtotal??Number(item.price??item.sellingPrice??0)*Number(item.quantity||1)),0);
  const total=Number(order.total??order.totalAmount??order.grandTotal??(itemSubtotal+delivery)),discount=Number(order.discount??order.discountAmount??0);
  const created=order.createdAt?.toDate?order.createdAt.toDate():new Date(order.createdAt||Date.now());
@@ -653,7 +653,7 @@ async function downloadOrderInvoice(orderId){
  ctx.fillStyle="#111827";ctx.fillRect(0,0,W,270);ctx.fillStyle="#fff";ctx.fillRect(M,54,86,86);
  txt("HS",M+43,111,42,"#111827",800,"center");txt("HOMESTYLE BD",M+112,91,38,"#fff",800);txt("OFFICIAL ORDER INVOICE",M+112,132,19,"#cbd5e1",600);
  txt("INVOICE",W-M,83,32,"#fff",800,"right");txt("#"+orderNo,W-M,126,23,"#fff",700,"right");
- txt("Date: "+dateLabel,W-M,166,18,"#cbd5e1",500,"right");txt("Status: "+status,W-M,201,18,"#cbd5e1",600,"right");
+ txt("Date: "+dateLabel,W-M,166,18,"#cbd5e1",500,"right");
  let y=330;txt("BILL TO",M,y,18,"#64748b",800);txt(customerName,M,y+48,29,"#111827",800);
  para(phone,M,y+86,480,21);para(address,M,y+122,530,21);
  ctx.fillStyle="#f8fafc";ctx.fillRect(690,y-28,CW-690+M,190);txt("ORDER INFORMATION",720,y+8,17,"#64748b",800);

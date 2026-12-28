@@ -350,7 +350,7 @@ function render(p,user){
 
 
  $("staffShortcuts").innerHTML=available.filter(m=>m.id!=="dashboard").map(m=>'<button class="staff-shortcut" type="button" data-open-staff="'+m.id+'"><span class="staff-shortcut-icon">'+m.icon+'</span><span><strong>'+m.label+'</strong><small>'+m.desc+'</small></span><b>→</b></button>').join("")||'<div class="staff-activity-empty">No additional modules assigned.</div>';
- document.addEventListener("click",e=>{if(e.target.closest("#staffMoreToggle")){document.getElementById("staffMoreMenu")?.classList.toggle("open");return;}const b=e.target.closest("[data-staff-page],[data-open-staff]");if(!b)return;const id=b.dataset.staffPage||b.dataset.openStaff;if(available.some(m=>m.id===id)){document.getElementById("staffMoreMenu")?.classList.remove("open");showPage(id);}});
+ document.addEventListener("click",e=>{if(e.target.closest("#staffMoreToggle")){document.getElementById("staffMoreMenu")?.classList.toggle("open");return;}if(!e.target.closest("#staffMoreMenu"))document.getElementById("staffMoreMenu")?.classList.remove("open");const b=e.target.closest("[data-staff-page],[data-open-staff]");if(!b)return;const id=b.dataset.staffPage||b.dataset.openStaff;if(available.some(m=>m.id===id)){document.getElementById("staffMoreMenu")?.classList.remove("open");showPage(id);}});
 }
 
 $("staffLogout").addEventListener("click",()=>signOut(auth).then(()=>location.replace("/login/")));

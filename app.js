@@ -470,7 +470,7 @@ $("productForm")?.addEventListener("submit",async event=>{
     payload.variants=prepareVariantData();
     if(id){await updateDoc(doc(db,"products",id),payload);toast("Product updated successfully.");}
     else{payload.createdAt=serverTimestamp();await addDoc(collection(db,"products"),payload);toast("Product added successfully.");}
-    showPage("products");await loadProducts();
+    btn.disabled=false;btn.textContent="Save product";showPage("products");await loadProducts();
   }catch(error){console.error(error);$("productFormError").textContent=error.message||"Could not save product. Check your connection and Firestore Rules.";}
   finally{btn.disabled=false;btn.textContent="Save product";}
 });

@@ -38,7 +38,7 @@ body.staff-shared-ready .staff-topbar{display:flex;align-items:center;gap:12px}
 .staff-sidebar.staff-shared-sidebar .staff-nav a .nav-icon{width:20px;text-align:center}
 @media(max-width:700px){body.staff-shared-ready .staff-content{padding-bottom:calc(125px + env(safe-area-inset-bottom))!important}}
 
-body.staff-shared-ready .staff-shared-content{margin-left:250px!important;width:calc(100% - 250px);max-width:none}
+body.staff-shared-ready .staff-shared-content{margin-left:260px!important;width:calc(100% - 260px);max-width:none}
 @media(max-width:700px){body.staff-shared-ready .staff-shared-content{margin-left:0!important;width:100%;max-width:100%}.staff-sidebar.staff-shared-sidebar{display:flex!important}}
 
 /* Persistent Staff workspace navigation shell */
@@ -53,7 +53,7 @@ body.staff-shell-embedded .staff-app{min-height:100vh!important}
 
 /* Staff Sidebar v2 — clean, single persistent workspace navigation */
 .staff-sidebar.staff-shared-sidebar{
- position:fixed!important;inset:0 auto 0 0!important;width:250px!important;height:100vh!important;
+ position:fixed!important;inset:0 auto 0 0!important;width:260px!important;height:100vh!important;
  display:flex!important;flex-direction:column!important;padding:24px 16px 17px!important;
  background:#fff!important;color:#263247!important;border-right:1px solid #e8ebf2!important;
  box-shadow:4px 0 24px rgba(26,39,64,.035)!important;overflow-y:auto!important;z-index:90!important;
@@ -78,7 +78,7 @@ body.staff-shell-embedded .staff-app{min-height:100vh!important}
 .staff-sidebar.staff-shared-sidebar .staff-user-meta strong{display:block!important;color:#344054!important;font-size:11px!important}
 .staff-sidebar.staff-shared-sidebar .staff-user-meta small{display:block!important;color:#929bad!important;font-size:9px!important}
 body.staff-shared-ready{background:#f5f7fb!important}
-body.staff-shared-ready .staff-shared-content{margin-left:250px!important;width:calc(100% - 250px)!important;max-width:none!important;min-height:100vh!important}
+body.staff-shared-ready .staff-shared-content{margin-left:260px!important;width:calc(100% - 260px)!important;max-width:none!important;min-height:100vh!important}
 #staffFrameHost{display:block!important;flex:1 1 auto!important;width:100%!important;height:100vh!important;min-height:100vh!important;overflow:hidden!important;background:#f5f7fb!important}
 #staffContentFrame{display:block!important;width:100%!important;height:100vh!important;min-height:100vh!important;border:0!important;background:#f5f7fb!important}
 #staffShellMenu{display:none;position:fixed;left:13px;top:10px;z-index:120;width:42px;height:42px;border:1px solid #e5e9f0;border-radius:11px;background:#fff;color:#344054;font-size:20px;box-shadow:0 5px 18px #18243a18}
@@ -162,9 +162,9 @@ body.staff-shell-embedded .staff-topbar,body.staff-shell-embedded .mo-top,body.s
 body.staff-shared-ready #staffFrameHost{
   display:block!important;
   position:relative!important;
-  margin-left:250px!important;
-  width:calc(100% - 250px)!important;
-  max-width:calc(100% - 250px)!important;
+  margin-left:260px!important;
+  width:calc(100% - 260px)!important;
+  max-width:calc(100% - 260px)!important;
   min-width:0!important;
   flex:0 1 auto!important;
   box-sizing:border-box!important;

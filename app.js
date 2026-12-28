@@ -529,7 +529,7 @@ function renderOrders(){
   return '<tr><td><strong>#'+esc(o.orderNumber||o.id.slice(0,8))+'</strong><small style="display:block;color:#9aa4b2;margin-top:4px">'+dateText(o.createdAt)+'</small></td><td><strong>'+esc(name)+'</strong><small style="display:block;color:#9aa4b2;margin-top:4px">'+esc(phone)+'</small></td><td>'+esc(orderStaffLabel(o))+'</td><td>'+count+' item(s)</td><td><strong>'+money(o.total??o.totalAmount??o.grandTotal??0)+'</strong></td><td><span class="status-pill '+(status==="confirmed"||status==="delivered"?"confirmed":status==="cancelled"?"cancelled":"")+'">'+esc(status)+'</span></td><td><div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button type="button" class="row-actions" data-view-order="'+esc(o.id)+'">View</button><button type="button" class="row-actions" data-download-invoice="'+esc(o.id)+'">Invoice JPG</button>'+courierAction+refreshAction+cancelAction+'</div></td></tr>';
  }).join(""):'<tr><td colspan="7" class="table-empty">No orders match the selected filters.</td></tr>';
  tableEl.querySelectorAll("[data-view-order]").forEach(b=>b.addEventListener("click",()=>openOrder(b.dataset.viewOrder)));
- tableEl.querySelectorAll("[data-download-invoice]").forEach(b=>b.addEventListener("click",()=>downloadOrderInvoice(b.dataset.downloadInvoice)));
+
 }
 $("orderSearch")?.addEventListener("input",renderOrders);
 ["orderStaffFilter","orderCategoryFilter","orderDateFrom","orderDateTo"].forEach(id=>$(id)?.addEventListener("change",renderOrders));
@@ -645,7 +645,7 @@ async function downloadOrderInvoice(orderId){
  const dateLabel=Number.isNaN(created.getTime())?"—":created.toLocaleDateString("en-GB",{day:"2-digit",month:"long",year:"numeric"});
  const images=await Promise.all(items.map(item=>new Promise(resolve=>{const src=item.imageUrl||item.image||item.productImage||"";if(!/^https?:\/\//i.test(src)){resolve(null);return;}const img=new Image();img.crossOrigin="anonymous";img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=src;})));
  const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d"),W=1200,M=72,CW=W-M*2,RH=142;
- canvas.width=W;canvas.height=Math.max(1500,1050+items.length*RH);ctx.fillStyle="#fff";ctx.fillRect(0,0,W,canvas.height);
+ canvas.width=W;canvas.height=Math.max(1500,1200+items.length*RH);ctx.fillStyle="#fff";ctx.fillRect(0,0,W,canvas.height);
  const txt=(v,x,y,size=22,color="#172033",weight=500,align="left")=>{ctx.fillStyle=color;ctx.font=weight+" "+size+"px 'Noto Sans Bengali','Noto Sans',Arial,sans-serif";ctx.textAlign=align;ctx.fillText(String(v??""),x,y);};
  const rule=(x1,y1,x2,y2,color="#e2e8f0",w=2)=>{ctx.strokeStyle=color;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();};
  const wrap=(v,max,size=21,weight=500)=>{ctx.font=weight+" "+size+"px 'Noto Sans Bengali','Noto Sans',Arial,sans-serif";let lines=[],cur="";String(v??"").split(/\s+/).forEach(word=>{let next=cur?cur+" "+word:word;if(cur&&ctx.measureText(next).width>max){lines.push(cur);cur=word;}else cur=next;});if(cur)lines.push(cur);return lines.length?lines:["—"];};
@@ -678,7 +678,6 @@ async function downloadOrderInvoice(orderId){
  const totalY=y+(discount?168:126);ctx.fillStyle="#111827";ctx.fillRect(tx-18,totalY-12,348,70);txt("TOTAL",tx,totalY+33,20,"#fff",800);txt("৳"+total.toLocaleString("en-BD",{maximumFractionDigits:2}),W-M-18,totalY+33,25,"#fff",800,"right");
  y=totalY+115;const note=order.customerNote||customer.note||order.note||"";if(note){txt("ORDER NOTE",M,y,17,"#64748b",800);para(note,M,y+38,CW,19,"#475569",500,3);y+=105;}
  rule(M,y,W-M,y);txt("Thank you for shopping with HomeStyle BD.",W/2,y+54,22,"#334155",700,"center");txt("This is a computer-generated invoice.",W/2,y+88,16,"#94a3b8",500,"center");
- canvas.height=Math.min(canvas.height,Math.max(y+135,1000));
  const link=document.createElement("a");link.download="HomeStyle-BD-Invoice-"+orderNo.replace(/[^a-z0-9_-]/gi,"-")+".jpg";link.href=canvas.toDataURL("image/jpeg",0.94);document.body.appendChild(link);link.click();link.remove();
 }
 

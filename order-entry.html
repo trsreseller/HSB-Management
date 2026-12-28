@@ -293,9 +293,10 @@ body{margin:0;width:100%;overflow-x:hidden;background:#f5f7fb;color:#172235}
 <div class="entry-step-intro"><strong>3. Delivery and charges</strong><small>Set the delivery charge and add an optional note.</small></div>
 <div class="staff-order-grid">
 <div class="staff-field"><label for="entryDeliveryCharge">Delivery charge (৳) *</label><input id="entryDeliveryCharge" type="number" min="0" step="0.01" value="0" required></div>
-<div class="staff-field"><label for="entryCustomerNote">Customer note</label><input id="entryCustomerNote" maxlength="500" placeholder="Optional note"></div>
+<div class="staff-field"><label for="entryAdvancePayment">Advance payment received (৳)</label><input id="entryAdvancePayment" type="number" min="0" step="0.01" value="0" placeholder="Enter amount received in advance"><small>Enter 0 if the customer has not paid any advance.</small></div>
+<div class="staff-field staff-field-full"><label for="entryCustomerNote">Customer note</label><input id="entryCustomerNote" maxlength="500" placeholder="Optional note"></div>
 </div>
-<div class="entry-live-summary"><div><span>Product subtotal</span><strong id="entrySubtotal">৳0</strong></div><div><span>Delivery charge</span><strong id="entryDeliverySummary">৳0</strong></div><div class="entry-live-grand"><span>Grand total</span><strong id="entryGrandTotal">৳0</strong></div></div>
+<div class="entry-live-summary"><div><span>Product subtotal</span><strong id="entrySubtotal">৳0</strong></div><div><span>Delivery charge</span><strong id="entryDeliverySummary">৳0</strong></div><div><span>Advance payment received</span><strong id="entryAdvanceSummary">৳0</strong></div><div><span>Remaining due</span><strong id="entryDueSummary">৳0</strong></div><div class="entry-live-grand"><span>Grand total</span><strong id="entryGrandTotal">৳0</strong></div></div>
 <div class="entry-step-actions"><button type="button" class="btn btn-soft" data-entry-back="2">← Back to customer</button><button type="button" class="btn btn-primary" data-entry-next="4">Review order →</button></div>
 </section>
 <section class="entry-wizard-step" data-entry-step="4">
@@ -462,7 +463,7 @@ async function runEntryAiAssist(){
    }
   }
   renderEntryItems();saveEntryDraft();
-  ["orderCustomerName","orderCustomerPhone","orderCustomerAddress","entryCustomerNote","entryDeliveryCharge"].forEach(id=>$(id).dispatchEvent(new Event("input",{bubbles:true})));
+  ["orderCustomerName","orderCustomerPhone","orderCustomerAddress","entryCustomerNote","entryDeliveryCharge","entryAdvancePayment"].forEach(id=>$(id).dispatchEvent(new Event("input",{bubbles:true})));
   goEntryStep(1,false);
   const messages=[];
   if(added.length)messages.push("Added to order: "+added.join(", "));
@@ -495,12 +496,12 @@ async function loadEntryProducts(){
 }
 function renderEntryItems(){
   const target=$("entryItemsList");if(!entryItems.length){target.className="staff-activity-empty";target.textContent="No products added yet.";}else{target.className="";target.innerHTML=entryItems.map((it,i)=>'<div class="entry-item-row"><div class="entry-item-thumb">'+(it.imageUrl?'<img src="'+escapeEntryText(it.imageUrl)+'" alt="'+escapeEntryText(it.name||"Product")+'" loading="lazy" onerror="this.style.display=\'none\';this.parentElement.classList.add(\'no-image\')">':'<span class="entry-product-placeholder">▧</span>')+'</div><div class="entry-item-info"><strong>'+escapeEntryText(it.name||"Product")+'</strong><small>'+(it.variant?escapeEntryText(it.variant)+' · ':'')+it.quantity+' × '+entryMoney(it.price)+' = '+entryMoney(it.subtotal)+'</small></div><button type="button" class="entry-remove" data-remove-entry="'+i+'">Remove</button></div>').join("");target.querySelectorAll("[data-remove-entry]").forEach(b=>b.addEventListener("click",()=>{entryItems.splice(Number(b.dataset.removeEntry),1);renderEntryItems();saveEntryDraft();}));}
- const subtotal=entryItems.reduce((s,it)=>s+it.subtotal,0),delivery=Number($("entryDeliveryCharge").value||0);if($("entryGrandTotal"))$("entryGrandTotal").textContent=entryMoney(subtotal+delivery);if($("entrySubtotal"))$("entrySubtotal").textContent=entryMoney(subtotal);if($("entryDeliverySummary"))$("entryDeliverySummary").textContent=entryMoney(delivery);
+ const subtotal=entryItems.reduce((s,it)=>s+it.subtotal,0),delivery=Number($("entryDeliveryCharge").value||0),total=subtotal+delivery,advance=Number($("entryAdvancePayment").value||0),due=Math.max(0,total-advance);if($("entryGrandTotal"))$("entryGrandTotal").textContent=entryMoney(total);if($("entrySubtotal"))$("entrySubtotal").textContent=entryMoney(subtotal);if($("entryDeliverySummary"))$("entryDeliverySummary").textContent=entryMoney(delivery);if($("entryAdvanceSummary"))$("entryAdvanceSummary").textContent=entryMoney(advance);if($("entryDueSummary"))$("entryDueSummary").textContent=entryMoney(due);
 }
 $("entryProductSearch").addEventListener("input",e=>renderEntryProductOptions(e.target.value));
 $("entryProductResults").addEventListener("click",e=>{const card=e.target.closest("[data-entry-product]");if(!card)return;$("entryProduct").value=card.dataset.entryProduct;renderEntryProductOptions($("entryProductSearch").value);});
 $("entryProduct").addEventListener("change",updateEntryMinimum);
-$("entryDeliveryCharge").addEventListener("input",()=>{renderEntryItems();saveEntryDraft();});
+$("entryDeliveryCharge").addEventListener("input",()=>{renderEntryItems();saveEntryDraft();});$("entryAdvancePayment").addEventListener("input",()=>{renderEntryItems();saveEntryDraft();});
 $("addOrderItem").addEventListener("click",()=>{
  const p=selectedEntryProduct(),qty=Number($("entryQuantity").value),price=Number($("entrySellingPrice").value),minimum=Number(p?.minimumOrderAmount??p?.minimumAmount??0),variant=getSelectedEntryVariant();
  if(!p){$("entryOrderError").textContent="Select a product first.";return;}
@@ -516,12 +517,12 @@ $("staffOrderForm").addEventListener("submit",async e=>{
  if(!entryItems.length){$("entryOrderError").textContent="Add at least one product to this order.";return;}
  const delivery=Number($("entryDeliveryCharge").value);if(!Number.isFinite(delivery)||delivery<0){$("entryOrderError").textContent="Enter a valid delivery charge.";return;}
  for(const item of entryItems){if(item.price<item.minimumOrderAmount){$("entryOrderError").textContent=item.name+" selling price is below the minimum amount.";return;}}
- const subtotal=entryItems.reduce((s,it)=>s+it.subtotal,0),total=subtotal+delivery,btn=$("submitStaffOrder");btn.disabled=true;btn.textContent="Submitting…";
+ const subtotal=entryItems.reduce((s,it)=>s+it.subtotal,0),total=subtotal+delivery,advancePayment=Number($("entryAdvancePayment").value||0);if(!Number.isFinite(advancePayment)||advancePayment<0||advancePayment>total){$("entryOrderError").textContent="Advance payment must be between ৳0 and the grand total ("+entryMoney(total)+").";return;}const balanceDue=total-advancePayment,btn=$("submitStaffOrder");btn.disabled=true;btn.textContent="Submitting…";
  try{
   const orderNumber="HSB-"+Date.now().toString().slice(-9);
-  const savedOrder=await addDoc(collection(db,"orders"),{orderNumber,customerName:$("orderCustomerName").value.trim(),customerPhone:$("orderCustomerPhone").value.trim(),customerAddress:$("orderCustomerAddress").value.trim(),customer:{name:$("orderCustomerName").value.trim(),phone:$("orderCustomerPhone").value.trim(),address:$("orderCustomerAddress").value.trim(),note:$("entryCustomerNote").value.trim()},items:entryItems.map(it=>({...it})),subtotal,deliveryCharge:delivery,total,totalAmount:total,status:"pending",moderatorUid:currentUser.uid,moderatorName:currentProfile.name||currentUser.displayName||"Staff",moderatorEmail:currentUser.email||"",staffUid:currentUser.uid,staffName:currentProfile.name||"Staff",createdAt:serverTimestamp()});
+  const savedOrder=await addDoc(collection(db,"orders"),{orderNumber,customerName:$("orderCustomerName").value.trim(),customerPhone:$("orderCustomerPhone").value.trim(),customerAddress:$("orderCustomerAddress").value.trim(),customer:{name:$("orderCustomerName").value.trim(),phone:$("orderCustomerPhone").value.trim(),address:$("orderCustomerAddress").value.trim(),note:$("entryCustomerNote").value.trim()},items:entryItems.map(it=>({...it})),subtotal,deliveryCharge:delivery,total,totalAmount:total,advancePayment,advancePaid:advancePayment,balanceDue,paymentStatus:advancePayment>=total?"paid":advancePayment>0?"partially_paid":"unpaid",status:"pending",moderatorUid:currentUser.uid,moderatorName:currentProfile.name||currentUser.displayName||"Staff",moderatorEmail:currentUser.email||"",staffUid:currentUser.uid,staffName:currentProfile.name||"Staff",createdAt:serverTimestamp()});
   lastSubmittedOrderId=savedOrder.id;
-  $("staffOrderForm").reset();$("entryDeliveryCharge").value="0";entryItems=[];renderEntryItems();clearEntryDraft();goEntryStep(1,false);$("entryOrderError").textContent="";$("entrySuccessText").textContent="Order number: "+orderNumber;$("entrySuccessNotice").hidden=false;await loadAssignedSteadfastAccounts();await loadEntryProducts();
+  $("staffOrderForm").reset();$("entryDeliveryCharge").value="0";$("entryAdvancePayment").value="0";entryItems=[];renderEntryItems();clearEntryDraft();goEntryStep(1,false);$("entryOrderError").textContent="";$("entrySuccessText").textContent="Order number: "+orderNumber;$("entrySuccessNotice").hidden=false;await loadAssignedSteadfastAccounts();await loadEntryProducts();
  }catch(err){console.error("Order entry:",err);$("entryOrderError").textContent=err?.message||"Order could not be submitted. Please retry or contact the Boss.";}
  finally{btn.disabled=false;btn.textContent="Submit order";}
 });
@@ -531,14 +532,14 @@ let entryCurrentStep=1,entryDraftKey="";
 const entryStepMeta={1:["Add products","Search and add all products for this customer."],2:["Customer information","Enter the customer's correct contact details."],3:["Delivery and charges","Set delivery charge and review the total."],4:["Review order","Check everything before submitting."]};
 function saveEntryDraft(){
  if(!entryDraftKey||!currentUser)return;
- const draft={name:$("orderCustomerName").value,phone:$("orderCustomerPhone").value,address:$("orderCustomerAddress").value,note:$("entryCustomerNote").value,delivery:$("entryDeliveryCharge").value,items:entryItems,step:entryCurrentStep};
+ const draft={name:$("orderCustomerName").value,phone:$("orderCustomerPhone").value,address:$("orderCustomerAddress").value,note:$("entryCustomerNote").value,delivery:$("entryDeliveryCharge").value,advance:$("entryAdvancePayment").value,items:entryItems,step:entryCurrentStep};
  try{localStorage.setItem(entryDraftKey,JSON.stringify(draft));$("entryDraftStatus").textContent="Draft saved on this device";}catch(e){$("entryDraftStatus").textContent="Draft save unavailable";}
 }
 function clearEntryDraft(){if(entryDraftKey){try{localStorage.removeItem(entryDraftKey);}catch(e){}}$("entryDraftStatus").textContent="Draft cleared";}
 function restoreEntryDraft(){
  if(!entryDraftKey)return;
  try{const raw=localStorage.getItem(entryDraftKey);if(!raw)return;const d=JSON.parse(raw);if(!d||typeof d!=="object")return;
- $("orderCustomerName").value=d.name||"";$("orderCustomerPhone").value=d.phone||"";$("orderCustomerAddress").value=d.address||"";$("entryCustomerNote").value=d.note||"";$("entryDeliveryCharge").value=d.delivery??"0";
+ $("orderCustomerName").value=d.name||"";$("orderCustomerPhone").value=d.phone||"";$("orderCustomerAddress").value=d.address||"";$("entryCustomerNote").value=d.note||"";$("entryDeliveryCharge").value=d.delivery??"0";$("entryAdvancePayment").value=d.advance??"0";
  if(Array.isArray(d.items))entryItems=d.items.filter(it=>it&&typeof it.productId==="string"&&Number.isFinite(Number(it.price))&&Number.isFinite(Number(it.quantity))).map(it=>({...it,quantity:Number(it.quantity),price:Number(it.price),subtotal:Number(it.subtotal)||Number(it.price)*Number(it.quantity)}));
  renderEntryItems();$("entryDraftStatus").textContent="Saved draft restored";
  }catch(e){console.warn("Draft restore skipped",e);}
@@ -547,13 +548,13 @@ function validateEntryStep(step){
  const error=$("entryOrderError");error.textContent="";
  if(step===1&&!entryItems.length){error.textContent="Add at least one product before continuing.";return false;}
  if(step===2){if(!$("orderCustomerName").value.trim()){error.textContent="Enter the customer's name."; $("orderCustomerName").focus();return false;}if(!$("orderCustomerPhone").value.trim()){error.textContent="Enter the customer's phone number."; $("orderCustomerPhone").focus();return false;}if(!$("orderCustomerAddress").value.trim()){error.textContent="Enter the delivery address."; $("orderCustomerAddress").focus();return false;}}
- if(step===3){const charge=Number($("entryDeliveryCharge").value);if(!Number.isFinite(charge)||charge<0||$("entryDeliveryCharge").value.trim()===""){error.textContent="Enter a valid delivery charge."; $("entryDeliveryCharge").focus();return false;}}
+ if(step===3){const charge=Number($("entryDeliveryCharge").value),advance=Number($("entryAdvancePayment").value||0),subtotal=entryItems.reduce((s,it)=>s+it.subtotal,0),total=subtotal+charge;if(!Number.isFinite(charge)||charge<0||$("entryDeliveryCharge").value.trim()===""){error.textContent="Enter a valid delivery charge."; $("entryDeliveryCharge").focus();return false;}if(!Number.isFinite(advance)||advance<0||advance>total){error.textContent="Advance payment cannot be negative or greater than the grand total ("+entryMoney(total)+").";$("entryAdvancePayment").focus();return false;}}
  return true;
 }
 function renderEntryReview(){
- const subtotal=entryItems.reduce((s,it)=>s+it.subtotal,0),delivery=Number($("entryDeliveryCharge").value||0),total=subtotal+delivery;
+ const subtotal=entryItems.reduce((s,it)=>s+it.subtotal,0),delivery=Number($("entryDeliveryCharge").value||0),total=subtotal+delivery,advance=Number($("entryAdvancePayment").value||0),due=total-advance;
  const products=entryItems.map(it=>'<div class="entry-review-product">'+(it.imageUrl?'<img src="'+escapeEntryText(it.imageUrl)+'" alt="" loading="lazy">':'<span class="entry-item-thumb">▧</span>')+'<div><strong>'+escapeEntryText(it.name||"Product")+'</strong><small>'+(it.variant?escapeEntryText(it.variant)+" · ":"")+it.quantity+" × "+entryMoney(it.price)+'</small></div><b>'+entryMoney(it.subtotal)+'</b></div>').join("");
- $("entryReviewContent").innerHTML='<div class="entry-review-card"><h3>Customer</h3><p><b>Name:</b> '+escapeEntryText($("orderCustomerName").value.trim())+'</p><p><b>Phone:</b> '+escapeEntryText($("orderCustomerPhone").value.trim())+'</p><p><b>Address:</b> '+escapeEntryText($("orderCustomerAddress").value.trim())+'</p></div><div class="entry-review-card"><h3>Order items ('+entryItems.length+')</h3>'+products+'</div><div class="entry-review-card"><h3>Payment summary</h3><p>Product subtotal: '+entryMoney(subtotal)+'</p><p>Delivery charge: '+entryMoney(delivery)+'</p><div class="entry-review-total"><span>Grand total</span><strong>'+entryMoney(total)+'</strong></div></div>'+( $("entryCustomerNote").value.trim()?'<div class="entry-review-card"><h3>Customer note</h3><p>'+escapeEntryText($("entryCustomerNote").value.trim())+'</p></div>':"");
+ $("entryReviewContent").innerHTML='<div class="entry-review-card"><h3>Customer</h3><p><b>Name:</b> '+escapeEntryText($("orderCustomerName").value.trim())+'</p><p><b>Phone:</b> '+escapeEntryText($("orderCustomerPhone").value.trim())+'</p><p><b>Address:</b> '+escapeEntryText($("orderCustomerAddress").value.trim())+'</p></div><div class="entry-review-card"><h3>Order items ('+entryItems.length+')</h3>'+products+'</div><div class="entry-review-card"><h3>Payment summary</h3><p>Product subtotal: '+entryMoney(subtotal)+'</p><p>Delivery charge: '+entryMoney(delivery)+'</p><p>Advance payment received: '+entryMoney(advance)+'</p><p>Remaining due: '+entryMoney(due)+'</p><div class="entry-review-total"><span>Grand total</span><strong>'+entryMoney(total)+'</strong></div></div>'+( $("entryCustomerNote").value.trim()?'<div class="entry-review-card"><h3>Customer note</h3><p>'+escapeEntryText($("entryCustomerNote").value.trim())+'</p></div>':"");
 }
 function goEntryStep(next,save=true){
  const target=Number(next);if(target<1||target>4)return;
@@ -607,5 +608,5 @@ onAuthStateChanged(auth,async user=>{if(!user){location.replace("/login/");retur
 }
 </script>
 <script type="module" src="staff-sidebar.js?v=20261227-11"></script>
-<script src="staff-shell.js?v=20261227-11"></script>
+<script src="staff-shell.js?v=20261228-12"></script>
 </body></html>

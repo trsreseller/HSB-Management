@@ -672,7 +672,7 @@ async function downloadOrderInvoice(orderId){
  const para=(v,x,y,max,size=20,color="#475569",weight=500,limit=3)=>{wrap(v,max,size,weight).slice(0,limit).forEach((line,i)=>txt(line,x,y+i*(size+9),size,color,weight));};
  ctx.fillStyle="#111827";ctx.fillRect(0,0,W,270);ctx.fillStyle="#fff";ctx.fillRect(M,54,86,86);
  if(brandLogo){try{const scale=Math.min(78/brandLogo.width,78/brandLogo.height),dw=brandLogo.width*scale,dh=brandLogo.height*scale;ctx.drawImage(brandLogo,M+4+(78-dw)/2,58+(78-dh)/2,dw,dh);}catch(e){txt("HS",M+43,111,42,"#111827",800,"center");}}else txt("HS",M+43,111,42,"#111827",800,"center");
- txt(invoiceBranding.companyName||"HomeStyle BD",M+112,91,38,"#fff",800);txt("OFFICIAL ORDER INVOICE",M+112,132,19,"#cbd5e1",600);
+ const brandName=invoiceBranding.companyName||"HomeStyle BD";let brandNameSize=38;ctx.font="800 "+brandNameSize+"px 'Noto Sans Bengali','Noto Sans',Arial,sans-serif";while(ctx.measureText(brandName).width>700&&brandNameSize>20){brandNameSize--;ctx.font="800 "+brandNameSize+"px 'Noto Sans Bengali','Noto Sans',Arial,sans-serif";}txt(brandName,M+112,91,brandNameSize,"#fff",800);txt("OFFICIAL ORDER INVOICE",M+112,132,19,"#cbd5e1",600);
  txt("INVOICE",W-M,83,32,"#fff",800,"right");txt("#"+orderNo,W-M,126,23,"#fff",700,"right");
  txt("Date: "+dateLabel,W-M,166,18,"#cbd5e1",500,"right");
  let y=330;txt("BILL TO",M,y,18,"#64748b",800);txt(customerName,M,y+48,29,"#111827",800);

@@ -33,6 +33,7 @@ permalink: /invoice-settings/
 <div class="invoice-settings-layout">
 <form id="invoiceBrandingForm" class="invoice-settings-form">
 <div class="invoice-settings-field"><label for="invoiceCompanyName">Company Name</label><input type="text" id="invoiceCompanyName" maxlength="70" required placeholder="Enter company name"><small style="color:#8792a3;font-size:11px">This name will appear in the invoice header.</small></div>
+<div class="invoice-settings-field"><label for="invoiceThankYouMessage">Invoice Thank-you Message</label><textarea id="invoiceThankYouMessage" rows="3" maxlength="180" required placeholder="Write your own thank-you message" style="width:100%;border:1px solid #dfe4ec;border-radius:11px;padding:12px 14px;font:600 14px 'DM Sans',sans-serif;color:#172235;resize:vertical"></textarea><small style="color:#8792a3;font-size:11px">This message will appear at the bottom of every new invoice.</small></div>
 <div class="invoice-settings-field"><label for="invoiceLogoFile">Company Logo</label><input type="file" id="invoiceLogoFile" accept="image/png,image/jpeg,image/webp,image/svg+xml"><small style="color:#8792a3;font-size:11px">PNG, JPG, WEBP or SVG. Maximum file size 10 MB.</small></div>
 <label class="invoice-remove-row"><input type="checkbox" id="removeInvoiceLogo"> Remove the currently saved logo</label>
 <div class="invoice-settings-help">Your company name and logo will be saved and automatically used on all new invoice JPG downloads. Existing downloaded invoices will not change.</div>
@@ -49,6 +50,6 @@ permalink: /invoice-settings/
 </div>
 <div id="toast" class="toast" role="status"></div>
 <script src="/admin-sidebar.js?v=20261228-03"></script>
-<script src="/admin-shell.js?v=20261228-04"></script>
+<script src="/admin-shell.js?v=20261228-05"></script>
 </body>
 </html>

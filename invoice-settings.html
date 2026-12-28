@@ -1,0 +1,54 @@
+---
+permalink: /invoice-settings/
+---
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Invoice Settings | HSB Management</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/styles.css?v=20261227-12">
+<style>
+.invoice-settings-wrap{max-width:900px;margin:0 auto}.invoice-settings-card{padding:clamp(18px,3vw,30px)}.invoice-settings-layout{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:25px;align-items:start}.invoice-settings-form{display:grid;gap:18px}.invoice-settings-field{display:grid;gap:8px}.invoice-settings-field label{font-size:13px;font-weight:800;color:#344054}.invoice-settings-field input[type=text]{width:100%;min-height:48px;border:1px solid #dfe4ec;border-radius:11px;padding:0 14px;font:600 15px inherit;color:#172235;background:#fff}.invoice-settings-field input[type=file]{width:100%;border:1px dashed #cfd6e2;border-radius:12px;padding:14px;background:#fafbfe;font:600 12px inherit;color:#475467}.invoice-logo-preview{height:190px;border:1px solid #e8ebf2;border-radius:15px;background:#f8f9fc;display:grid;place-items:center;overflow:hidden;color:#172235;font-size:40px;font-weight:800}.invoice-logo-preview img{max-width:100%;max-height:100%;object-fit:contain}.invoice-preview-caption{font-size:11px;color:#8792a3;text-align:center;margin-top:8px}.invoice-settings-help{padding:13px 15px;border-radius:12px;background:#f6f7fb;color:#657084;font-size:12px;line-height:1.65}.invoice-remove-row{display:flex;align-items:center;gap:9px;color:#667085;font-size:12px;font-weight:600}.invoice-remove-row input{width:17px;height:17px;accent-color:#6254e8}.invoice-settings-error{min-height:18px;color:#c03939;font-size:12px;font-weight:600}.invoice-settings-actions{display:flex;justify-content:flex-start;gap:10px;flex-wrap:wrap}@media(max-width:700px){.invoice-settings-layout{grid-template-columns:1fr}.invoice-settings-preview{order:-1}.invoice-logo-preview{height:150px}.invoice-settings-card{padding:17px}}
+</style>
+</head>
+<body data-admin-page="invoiceSettings">
+<div id="appShell" class="app-shell hidden">
+<div id="sidebarMount"></div>
+<div class="main-area">
+<header class="topbar">
+<button id="mobileMenu" class="icon-btn mobile-menu" type="button" aria-label="Open menu">☰</button>
+<div class="breadcrumb"><span>Workspace</span><b>/</b><strong id="pageCrumb">Invoice Settings</strong></div>
+<div class="topbar-right"><div class="live-indicator"><i></i> System online</div><div class="top-avatar">A</div><button id="logoutBtn" class="logout-btn" type="button">Sign out</button></div>
+</header>
+<main class="page-content">
+<section class="page-view active" id="invoiceSettingsPage">
+<div class="page-heading"><div><span class="eyebrow accent">DOCUMENT BRANDING</span><h1>Invoice Settings</h1><p>Set the company name and logo that appear on every downloaded JPG invoice.</p></div></div>
+<div class="invoice-settings-wrap">
+<section class="panel invoice-settings-card">
+<div class="invoice-settings-layout">
+<form id="invoiceBrandingForm" class="invoice-settings-form">
+<div class="invoice-settings-field"><label for="invoiceCompanyName">Company Name</label><input type="text" id="invoiceCompanyName" maxlength="70" required placeholder="Enter company name"><small style="color:#8792a3;font-size:11px">This name will appear in the invoice header.</small></div>
+<div class="invoice-settings-field"><label for="invoiceLogoFile">Company Logo</label><input type="file" id="invoiceLogoFile" accept="image/png,image/jpeg,image/webp,image/svg+xml"><small style="color:#8792a3;font-size:11px">PNG, JPG, WEBP or SVG. Maximum file size 10 MB.</small></div>
+<label class="invoice-remove-row"><input type="checkbox" id="removeInvoiceLogo"> Remove the currently saved logo</label>
+<div class="invoice-settings-help">Your company name and logo will be saved and automatically used on all new invoice JPG downloads. Existing downloaded invoices will not change.</div>
+<div id="invoiceBrandingError" class="invoice-settings-error" role="alert"></div>
+<div class="invoice-settings-actions"><button type="submit" class="btn btn-primary" id="saveInvoiceBranding">Save invoice settings</button></div>
+</form>
+<aside class="invoice-settings-preview"><div class="invoice-logo-preview" id="invoiceLogoPreview"><span>HS</span></div><div class="invoice-preview-caption">Current invoice logo</div></aside>
+</div>
+</section>
+</div>
+</section>
+</main>
+</div>
+</div>
+<div id="toast" class="toast" role="status"></div>
+<script src="/admin-sidebar.js?v=20261228-03"></script>
+<script src="/admin-shell.js?v=20261228-03"></script>
+</body>
+</html>

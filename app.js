@@ -710,6 +710,46 @@ $("confirmAdminSteadfastBooking")?.addEventListener("click",async()=>{
  }finally{button.disabled=false;button.textContent="Send to Steadfast";}
 });
 
+function factorySheetCell(value){
+ const textValue=String(value??"");
+ return '"'+textValue.replace(/"/g,'""')+'"';
+}
+async function downloadFactoryGoogleSheet(){
+ const selected=getFilteredOrders();
+ if(!selected.length){toast("There are no matching orders to export.");return;}
+ const variantNames=[];
+ selected.forEach(order=>(Array.isArray(order.items)?order.items:[]).forEach(item=>{
+  const selections=Array.isArray(item.variantSelections)?item.variantSelections:[];
+  if(selections.length)selections.forEach(selection=>{const name=String(selection.groupName||"Variant").trim();if(name&&!variantNames.includes(name))variantNames.push(name);});
+  else String(item.variant||"").split(/\\s*\\/\\s*/).filter(Boolean).forEach(part=>{const name=part.includes(":")?part.split(":")[0].trim():"Variant";if(name&&!variantNames.includes(name))variantNames.push(name);});
+ }));
+ const merchantIdsByAccount={};
+ try{const snap=await getDocs(collection(db,"courierIntegrations"));snap.forEach(d=>{merchantIdsByAccount[d.id]=(d.data()||{}).merchantId||"";});}catch(error){console.warn("Could not load merchant IDs for sheet export:",error);}
+ const parcelId=o=>o.courierBooking?.consignmentId||o.courierBooking?.parcelId||o.consignmentId||o.parcelId||o.courierBooking?.trackingCode||o.trackingCode||"";
+ const merchantId=o=>o.courierBooking?.merchantId||o.courierBooking?.merchantID||merchantIdsByAccount[o.courierBooking?.accountId]||"";
+ const headers=["Order Number","Order Date","Customer Name","Customer Phone","Customer Address","Order Status","Product Image URL","Product Name","SKU","Quantity",...variantNames,"Product Note","Merchant ID","Parcel ID"];
+ const rows=[headers];
+ selected.forEach(order=>{
+  const customer=order.customer||{};
+  const base=[order.orderNumber||order.id,dateText(order.createdAt),order.customerName||customer.name||order.name||"",order.customerPhone||customer.phone||order.phone||"",order.customerAddress||customer.address||order.address||"",order.status||""];
+  const items=Array.isArray(order.items)?order.items:[];
+  items.forEach(item=>{
+   const variantMap={};
+   const selections=Array.isArray(item.variantSelections)?item.variantSelections:[];
+   if(selections.length)selections.forEach(selection=>{variantMap[String(selection.groupName||"Variant")]=String(selection.optionValue||"");});
+   else String(item.variant||"").split(/\\s*\\/\\s*/).filter(Boolean).forEach(part=>{const ix=part.indexOf(":");if(ix>=0)variantMap[part.slice(0,ix).trim()]=part.slice(ix+1).trim();else variantMap.Variant=part.trim();});
+   rows.push([...base,item.imageUrl||item.image||"",item.name||item.productName||"Product",item.sku||item.productSku||"",Number(item.quantity||1),...variantNames.map(name=>variantMap[name]||""),item.note||item.itemNote||item.productNote||order.customerNote||customer.note||order.note||"",merchantId(order),parcelId(order)]);
+  });
+ });
+ const csv="\\uFEFF"+rows.map(row=>row.map(factorySheetCell).join(",")).join("\\r\\n");
+ const blob=new Blob([csv],{type:"text/csv;charset=utf-8"});
+ const url=URL.createObjectURL(blob),link=document.createElement("a");
+ link.href=url;link.download="HSB-Factory-Orders-"+new Date().toISOString().slice(0,10)+".csv";
+ document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),1500);
+ toast("Google Sheets-compatible file downloaded. Open or import it in Google Sheets.");
+}
+$("downloadFactorySheet")?.addEventListener("click",downloadFactoryGoogleSheet);
+
 async function printFilteredOrders(includeCustomerDetails){
  const selected=getFilteredOrders();
  if(!selected.length){toast("There are no matching orders to print.");return;}

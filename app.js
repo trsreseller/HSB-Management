@@ -791,10 +791,12 @@ async function downloadFactoryGoogleSheet(includeImages=true){
     row.height=78;
     row.eachCell(cell=>{cell.font={name:"Arial",size:15,color:{argb:"FF111111"}};cell.alignment={vertical:"middle",horizontal:"center",wrapText:true};cell.border=border;});
     row.getCell(includeImages?2:1).alignment={vertical:"middle",horizontal:"left",wrapText:true};
-    const imageUrl=item.imageUrl||item.image||item.variantImageUrl||"";
-    const imageData=await factoryImageBase64(imageUrl);
-    if(imageData){const imageId=workbook.addImage({base64:imageData,extension:"png"});sheet.addImage(imageId,{tl:{col:0.12,row:rowNumber-1+0.06},br:{col:0.88,row:rowNumber-1+0.94},editAs:"oneCell"});imageCount++;}
-    else if(imageUrl)row.getCell(1).value="Image unavailable";
+    if(includeImages){
+     const imageUrl=item.imageUrl||item.image||item.variantImageUrl||"";
+     const imageData=await factoryImageBase64(imageUrl);
+     if(imageData){const imageId=workbook.addImage({base64:imageData,extension:"png"});sheet.addImage(imageId,{tl:{col:0.12,row:rowNumber-1+0.06},br:{col:0.88,row:rowNumber-1+0.94},editAs:"oneCell"});imageCount++;}
+     else if(imageUrl)row.getCell(1).value="Image unavailable";
+    }
    }
    rowNumber++;
   }

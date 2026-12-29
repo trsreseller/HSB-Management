@@ -17,7 +17,7 @@ const db = getFirestore(app);
 // HSB Management uses its own Cloudinary account. Add HSB-only values here.
 const CLOUDINARY_CLOUD_NAME = "tjemmmjp";
 const CLOUDINARY_UPLOAD_PRESET = "hsb_product_gallery";
-let existingGalleryImages = [], variantGroups = [];
+let existingGalleryImages = [], variantGroups = [], variantCombinationCosts = {};
 let invoiceBranding = {companyName:"HomeStyle BD",logoUrl:"",thankYouMessage:"Thank you for shopping with HomeStyle BD."};
 const $ = id => document.getElementById(id);
 // Courier save is bound at module startup (capture phase), independently of later page initializers.
@@ -362,6 +362,18 @@ function openProductPage(p){
   const savedGroups=Array.isArray(p?.variants)&&p.variants.some(v=>v&&typeof v==="object")?p.variants.map(g=>({name:g.name||"",options:(Array.isArray(g.options)?g.options:[]).map(o=>({value:o.value||"",sku:o.sku||"",price:o.price??"",costPrice:o.costPrice??p?.costPrice??"",stock:o.stock??"",imageUrl:o.imageUrl||o.image||""}))})):((Array.isArray(p?.variants)?p.variants:(p?.variants||"").split(",")).map(v=>String(v).trim()).filter(Boolean).length?[{name:"Variant",options:(Array.isArray(p?.variants)?p.variants:(p?.variants||"").split(",")).map(v=>String(v).trim()).filter(Boolean).map(value=>({value,sku:"",price:"",stock:"",imageUrl:""}))}]:[]);
   savedGroups.flatMap(group=>group.options).forEach(option=>{if(option.imageUrl&&!existingGalleryImages.includes(option.imageUrl))existingGalleryImages.push(option.imageUrl);});
   variantGroups=savedGroups.map(group=>({name:group.name,options:group.options.map(option=>({...option,imageChoice:option.imageUrl&&existingGalleryImages.includes(option.imageUrl)?"saved:"+existingGalleryImages.indexOf(option.imageUrl):""}))}));
+  variantCombinationCosts={};
+  if(Array.isArray(p?.variantCombinations))p.variantCombinations.forEach(combo=>{
+    const selections=Array.isArray(combo.selections)?combo.selections:[];
+    const key=variantCombinationKey(selections);
+    if(selections.length)variantCombinationCosts[key]=combo.costPrice??"";
+  });
+  else if(savedGroups.length===1){
+    savedGroups[0].options.forEach(option=>{
+      const key=variantCombinationKey([{groupName:savedGroups[0].name,optionValue:option.value}]);
+      if(option.costPrice!==undefined&&option.costPrice!==null&&option.costPrice!=="")variantCombinationCosts[key]=option.costPrice;
+    });
+  }
   $("productPageTitle").textContent=p?"Edit product":"Add product";$("productModalTitle").textContent=p?"Edit product":"Add product";
   $("productName").value=p?.name||"";$("productSku").value=p?.sku||"";renderProductCategoryOptions(p?.categoryId||"");$("productMinAmount").value=p?.minimumOrderAmount??p?.minimumAmount??"";$("productCostPrice").value=p?.costPrice??"";updateProductCostMode();
   $("productFormError").textContent="";$("galleryUploadStatus").textContent="Unlimited images · Add multiple angles";
@@ -391,11 +403,36 @@ $("productGallery")?.addEventListener("change",async event=>{
   $("galleryUploadStatus").textContent=uploaded+" image(s) uploaded"+(failed?", "+failed+" failed":"")+". × চাপলে ছবি মুছে যাবে।";
 });
 
+function variantCombinationKey(selections){return JSON.stringify((selections||[]).map(x=>({groupName:String(x.groupName||""),optionValue:String(x.optionValue||"")})));}
+function buildVariantCombinations(){
+ const groups=variantGroups.filter(g=>g&&Array.isArray(g.options)&&g.options.length);
+ if(!groups.length)return [];
+ const result=[];
+ function walk(index,selections){
+  if(index>=groups.length){result.push({selections:selections.map(x=>({...x}))});return;}
+  const group=groups[index];
+  group.options.forEach(option=>walk(index+1,[...selections,{groupName:group.name.trim(),optionValue:option.value.trim()}]));
+ }
+ walk(0,[]);
+ return result;
+}
+function renderVariantCombinations(){
+ const section=$("variantCombinationSection"),host=$("variantCombinationRows");if(!section||!host)return;
+ const groups=variantGroups.filter(g=>g&&Array.isArray(g.options)&&g.options.length);
+ if(!groups.length){section.hidden=true;host.innerHTML="";return;}
+ section.hidden=false;
+ const combinations=buildVariantCombinations();
+ host.innerHTML=combinations.length?'<div class="variant-combination-table-wrap"><table class="variant-combination-table"><thead><tr>'+groups.map(g=>'<th>'+esc(g.name||"Variant")+'</th>').join("")+'<th>Cost Price (৳) *</th></tr></thead><tbody>'+combinations.map(combo=>{
+  const key=variantCombinationKey(combo.selections),value=variantCombinationCosts[key]??"";
+  return '<tr>'+combo.selections.map(x=>'<td>'+esc(x.optionValue)+'</td>').join("")+'<td><input type="number" min="0" step="0.01" inputmode="decimal" data-combination-cost="'+esc(key)+'" value="'+esc(value)+'" placeholder="Enter cost price" aria-label="Cost price for '+esc(combo.selections.map(x=>x.optionValue).join(" / "))+'"></td></tr>';
+ }).join("")+'</tbody></table></div><p class="variant-combination-hint">প্রতিটি Variant Combination-এর প্রকৃত Cost Price আলাদাভাবে লিখুন। এখানে শুধু তৈরি করা Combination-গুলোই থাকবে।</p>':'<p class="variant-combination-hint">Cost Price যোগ করতে প্রতিটি Variant Group-এ অন্তত একটি Option যোগ করুন।</p>';
+}
 function updateProductCostMode(){const field=$("productCostPrice")?.closest(".field");const hasVariants=variantGroups.some(g=>g.options.length);if(field){field.hidden=hasVariants;const input=$("productCostPrice");if(input)input.required=!hasVariants;}}
 function renderVariantGroups(){
   const wrap=$("variantGroups");if(!wrap)return;updateProductCostMode();
   const gallery=existingGalleryImages;
-  wrap.innerHTML=variantGroups.map((group,gi)=>'<section class="variant-group-card"><div class="variant-group-top"><div class="variant-group-title"><label>Variant group '+(gi+1)+'</label><input data-vg-field="name" data-gi="'+gi+'" value="'+esc(group.name)+'" placeholder="e.g. Color, Size, Fabric"></div><button type="button" class="variant-remove-btn" data-remove-group="'+gi+'">Remove group</button></div><div class="variant-options">'+group.options.map((option,oi)=>'<div class="variant-option-card"><div class="variant-option-top"><strong>Option '+(oi+1)+'</strong><button type="button" class="variant-remove-btn" data-remove-option="'+gi+':'+oi+'">Remove</button></div><div class="variant-option-fields"><div><label>Option name *</label><input data-vo-field="value" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.value)+'" placeholder="e.g. Black / XL"></div><div><label>Option SKU</label><input data-vo-field="sku" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.sku)+'" placeholder="Optional SKU"></div><div><label>Selling price (৳)</label><input type="number" min="0" step="0.01" data-vo-field="price" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.price)+'" placeholder="Optional"></div><div><label>Cost price (৳) *</label><input type="number" min="0" step="0.01" data-vo-field="costPrice" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.costPrice)+'" placeholder="Purchase cost for this option"></div><div><label>Stock</label><input type="number" min="0" step="1" data-vo-field="stock" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.stock)+'" placeholder="Optional"></div></div><div class="variant-image-row"><div class="variant-image-preview">'+(option.imageUrl?'<img src="'+esc(option.imageUrl)+'" alt="Variant image">':'<span>No image</span>')+'</div><div class="variant-image-controls"><label>Select image from Product Gallery</label><select data-vo-field="imageChoice" data-gi="'+gi+'" data-oi="'+oi+'"><option value="">No specific image</option>'+gallery.map((url,index)=>'<option value="saved:'+index+'" '+(option.imageChoice==='saved:'+index?'selected':'')+'>Photo '+(index+1)+(index===0?' · Main':'')+'</option>').join('')+'</select><small class="field-hint">Product Gallery-তে আপলোড করা ছবিগুলো থেকেই নির্বাচন করুন।</small></div></div></div>').join('')+'</div><button type="button" class="btn btn-outline btn-small" data-add-option="'+gi+'">＋ Add option</button></section>').join('');
+  wrap.innerHTML=variantGroups.map((group,gi)=>'<section class="variant-group-card"><div class="variant-group-top"><div class="variant-group-title"><label>Variant group '+(gi+1)+'</label><input data-vg-field="name" data-gi="'+gi+'" value="'+esc(group.name)+'" placeholder="e.g. Color, Size, Fabric"></div><button type="button" class="variant-remove-btn" data-remove-group="'+gi+'">Remove group</button></div><div class="variant-options">'+group.options.map((option,oi)=>'<div class="variant-option-card"><div class="variant-option-top"><strong>Option '+(oi+1)+'</strong><button type="button" class="variant-remove-btn" data-remove-option="'+gi+':'+oi+'">Remove</button></div><div class="variant-option-fields"><div><label>Option name *</label><input data-vo-field="value" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.value)+'" placeholder="e.g. Black / XL"></div><div><label>Option SKU</label><input data-vo-field="sku" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.sku)+'" placeholder="Optional SKU"></div><div><label>Selling price (৳)</label><input type="number" min="0" step="0.01" data-vo-field="price" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.price)+'" placeholder="Optional"></div><div><label>Stock</label><input type="number" min="0" step="1" data-vo-field="stock" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.stock)+'" placeholder="Optional"></div></div><div class="variant-image-row"><div class="variant-image-preview">'+(option.imageUrl?'<img src="'+esc(option.imageUrl)+'" alt="Variant image">':'<span>No image</span>')+'</div><div class="variant-image-controls"><label>Select image from Product Gallery</label><select data-vo-field="imageChoice" data-gi="'+gi+'" data-oi="'+oi+'"><option value="">No specific image</option>'+gallery.map((url,index)=>'<option value="saved:'+index+'" '+(option.imageChoice==='saved:'+index?'selected':'')+'>Photo '+(index+1)+(index===0?' · Main':'')+'</option>').join('')+'</select><small class="field-hint">Product Gallery-তে আপলোড করা ছবিগুলো থেকেই নির্বাচন করুন।</small></div></div></div>').join('')+'</div><button type="button" class="btn btn-outline btn-small" data-add-option="'+gi+'">＋ Add option</button></section>').join('');
+  renderVariantCombinations();
 }
 $("addVariantGroupBtn")?.addEventListener("click",()=>{variantGroups.push({name:"",options:[]});renderVariantGroups();});
 $("variantGroups")?.addEventListener("click",event=>{
@@ -405,8 +442,11 @@ $("variantGroups")?.addEventListener("click",event=>{
 });
 $("variantGroups")?.addEventListener("input",event=>{
   const el=event.target,gi=Number(el.dataset.gi),oi=Number(el.dataset.oi);
-  if(el.dataset.vgField&&variantGroups[gi])variantGroups[gi][el.dataset.vgField]=el.value;
-  if(el.dataset.voField&&variantGroups[gi]?.options[oi])variantGroups[gi].options[oi][el.dataset.voField]=el.value;
+  if(el.dataset.vgField&&variantGroups[gi]){variantGroups[gi][el.dataset.vgField]=el.value;renderVariantCombinations();}
+  if(el.dataset.voField&&variantGroups[gi]?.options[oi]){variantGroups[gi].options[oi][el.dataset.voField]=el.value;if(el.dataset.voField==="value")renderVariantCombinations();}
+});
+$("variantCombinationRows")?.addEventListener("input",event=>{
+ const input=event.target.closest("[data-combination-cost]");if(input)variantCombinationCosts[input.dataset.combinationCost]=input.value;
 });
 $("variantGroups")?.addEventListener("change",event=>{
   const el=event.target;if(el.dataset.voField!=="imageChoice")return;
@@ -443,10 +483,25 @@ async function uploadCloudinaryFile(file,folder,onProgress){
   });
 }
 function prepareVariantData(){
-  return variantGroups.map(group=>({name:group.name.trim()||"Variant",options:group.options.map(option=>{
-    const value=option.value.trim();if(!value)throw new Error("Every variant option must have a name.");
-    const costPrice=option.costPrice===""?NaN:Number(option.costPrice);if(!Number.isFinite(costPrice)||costPrice<0)throw new Error("Enter a valid cost price for every variant option.");return {value,sku:option.sku.trim(),price:option.price===""?null:Number(option.price),costPrice,stock:option.stock===""?null:Number(option.stock),imageUrl:option.imageUrl||""};
-  })})).filter(group=>group.options.length);
+  const names=new Set();
+  return variantGroups.map(group=>{
+    const name=group.name.trim();if(group.options.length&&!name)throw new Error("Enter a name for every Variant Group.");
+    if(name&&names.has(name.toLowerCase()))throw new Error("Variant Group names must be unique.");if(name)names.add(name.toLowerCase());
+    const values=new Set();
+    return {name:name||"Variant",options:group.options.map(option=>{
+      const value=option.value.trim();if(!value)throw new Error("Every variant option must have a name.");
+      if(values.has(value.toLowerCase()))throw new Error("Duplicate option '"+value+"' in "+name+".");values.add(value.toLowerCase());
+      return {value,sku:option.sku.trim(),price:option.price===""?null:Number(option.price),stock:option.stock===""?null:Number(option.stock),imageUrl:option.imageUrl||""};
+    })};
+  }).filter(group=>group.options.length);
+}
+function prepareVariantCombinations(){
+ const combinations=buildVariantCombinations();
+ return combinations.map(combo=>{
+  const key=variantCombinationKey(combo.selections),raw=variantCombinationCosts[key],costPrice=raw===""||raw===undefined||raw===null?NaN:Number(raw);
+  if(!Number.isFinite(costPrice)||costPrice<0)throw new Error("Enter a valid Cost Price for every Variant Combination.");
+  return {key,selections:combo.selections,costPrice};
+ });
 }
 async function toggleProduct(id){const p=products.find(x=>x.id===id);if(!p)return;try{await updateDoc(doc(db,"products",id),{active:p.active===false,updatedAt:serverTimestamp()});p.active=p.active===false?true:false;renderProducts();toast(p.active?"Product enabled.":"Product disabled.");}catch(error){console.error(error);toast("Could not update product status.");}}
 function editProduct(id){const p=products.find(x=>x.id===id);if(p)openProductPage(p);}
@@ -468,6 +523,7 @@ $("productForm")?.addEventListener("submit",async event=>{
     payload.imageUrls=[...existingGalleryImages];
     payload.imageUrl=payload.imageUrls[0]||"";
     payload.variants=prepareVariantData();
+    payload.variantCombinations=hasVariants?prepareVariantCombinations():[];
     if(id){await updateDoc(doc(db,"products",id),payload);toast("Product updated successfully.");}
     else{payload.createdAt=serverTimestamp();await addDoc(collection(db,"products"),payload);toast("Product added successfully.");}
     btn.disabled=false;btn.textContent="Save product";showPage("products");await loadProducts();

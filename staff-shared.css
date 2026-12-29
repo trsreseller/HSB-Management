@@ -391,3 +391,26 @@ body.staff-shared-ready .staff-shared-mobile-nav a.home span,body.staff-shared-r
  body.staff-shared-ready .staff-shared-mobile-nav .hsb-mobile-tab.dashboard{height:66px!important;max-height:66px!important;margin-top:-7px!important}
  body.staff-shared-ready .staff-shared-mobile-nav .hsb-mobile-tab.dashboard>span{font-size:11px!important;font-weight:800!important}
 }
+
+
+/* Desktop workspace geometry fix — reserve the Admin-style sidebar width */
+@media(min-width:701px){
+ body.staff-shared-ready .staff-app{
+  display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
+  min-height:100vh!important;overflow-x:hidden!important;
+ }
+ body.staff-shared-ready #staffFrameHost{
+  display:block!important;position:relative!important;
+  margin-left:260px!important;margin-right:0!important;
+  width:calc(100% - 260px)!important;max-width:calc(100% - 260px)!important;
+  min-width:0!important;height:100vh!important;min-height:100vh!important;
+  overflow:hidden!important;box-sizing:border-box!important;flex:none!important;
+ }
+ body.staff-shared-ready #staffContentFrame{
+  display:block!important;width:100%!important;max-width:100%!important;min-width:0!important;
+  height:100vh!important;min-height:100vh!important;border:0!important;box-sizing:border-box!important;
+ }
+ body.staff-shared-ready .staff-shared-sidebar{
+  width:260px!important;max-width:260px!important;right:auto!important;
+ }
+}

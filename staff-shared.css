@@ -414,3 +414,16 @@ body.staff-shared-ready .staff-shared-mobile-nav a.home span,body.staff-shared-r
   width:260px!important;max-width:260px!important;right:auto!important;
  }
 }
+
+
+/* Desktop only: no mobile navigation overlays in the iframe shell */
+@media(min-width:701px){
+ body.staff-shared-ready .staff-shared-mobile-nav,
+ body.staff-shared-ready #staffSharedMoreMenu,
+ body.staff-shared-ready #staffMoreMenu,
+ body.staff-shared-ready #staffBottomNav,
+ body.staff-shared-ready .staff-bottom-nav{display:none!important}
+ body.staff-shared-ready #staffShellMenu{display:none!important}
+ body.staff-shared-ready #staffFrameHost{position:relative!important;display:block!important;float:none!important;clear:none!important;overflow:hidden!important}
+ body.staff-shared-ready #staffContentFrame{position:relative!important;display:block!important;inset:auto!important;transform:none!important}
+}

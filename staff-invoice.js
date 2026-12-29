@@ -6,7 +6,7 @@ async function getBranding(db){
  catch(error){console.warn("Invoice branding unavailable; using default company details.",error);}
  return {...defaultBranding};
 }
-function loadImage(src){return new Promise(resolve=>{if(!/^https?:\\/\\//i.test(String(src||""))){resolve(null);return;}const img=new Image();img.crossOrigin="anonymous";img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=src;});}
+function loadImage(src){return new Promise(resolve=>{if(!(String(src||"").startsWith("https://")||String(src||"").startsWith("http://"))){resolve(null);return;}const img=new Image();img.crossOrigin="anonymous";img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=src;});}
 export async function downloadStaffOrderInvoice(order,db){
  if(!order||!db){alert("Order details are not available.");return;}
  const branding=await getBranding(db),customer=order.customer||{},items=Array.isArray(order.items)?order.items:[];
@@ -23,7 +23,7 @@ export async function downloadStaffOrderInvoice(order,db){
  canvas.width=W;canvas.height=Math.max(1500,1200+items.length*RH);ctx.fillStyle="#fff";ctx.fillRect(0,0,W,canvas.height);
  const txt=(v,x,y,size=22,color="#172033",weight=500,align="left")=>{ctx.fillStyle=color;ctx.font=weight+" "+size+"px 'Noto Sans Bengali','Noto Sans',Arial,sans-serif";ctx.textAlign=align;ctx.fillText(String(v??""),x,y);};
  const rule=(x1,y1,x2,y2,color="#e2e8f0",w=2)=>{ctx.strokeStyle=color;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();};
- const wrap=(v,max,size=21,weight=500)=>{ctx.font=weight+" "+size+"px 'Noto Sans Bengali','Noto Sans',Arial,sans-serif";let lines=[],cur="";String(v??"").split(/\\s+/).forEach(word=>{const next=cur?cur+" "+word:word;if(cur&&ctx.measureText(next).width>max){lines.push(cur);cur=word;}else cur=next;});if(cur)lines.push(cur);return lines.length?lines:["—"];};
+ const wrap=(v,max,size=21,weight=500)=>{ctx.font=weight+" "+size+"px 'Noto Sans Bengali','Noto Sans',Arial,sans-serif";let lines=[],cur="";String(v??"").split(/\s+/).forEach(word=>{const next=cur?cur+" "+word:word;if(cur&&ctx.measureText(next).width>max){lines.push(cur);cur=word;}else cur=next;});if(cur)lines.push(cur);return lines.length?lines:["—"];};
  const para=(v,x,y,max,size=20,color="#475569",weight=500,limit=3)=>wrap(v,max,size,weight).slice(0,limit).forEach((line,i)=>txt(line,x,y+i*(size+9),size,color,weight));
  ctx.fillStyle="#fff";ctx.fillRect(M,54,96,96);
  if(brandLogo){try{const scale=Math.min(78/brandLogo.width,78/brandLogo.height),dw=brandLogo.width*scale,dh=brandLogo.height*scale;ctx.drawImage(brandLogo,M+4+(88-dw)/2,58+(88-dh)/2,dw,dh);}catch(_){txt("HS",M+48,116,42,"#172033",800,"center");}}else txt("HS",M+43,111,42,"#111827",800,"center");

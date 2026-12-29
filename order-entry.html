@@ -357,8 +357,12 @@ function renderEntryVariantFields(){
  }).join("");
 }
 function getCustomizeEntryCost(p){
- const costs=(Array.isArray(p?.variantCombinations)?p.variantCombinations:[]).map(c=>Number(c?.costPrice)).filter(v=>Number.isFinite(v)&&v>=0);
- if(costs.length)return Math.max(...costs);
+ const combinations=Array.isArray(p?.variantCombinations)?p.variantCombinations:[];
+ if(combinations.length){
+  const costs=combinations.map(c=>c?.costPrice===undefined||c?.costPrice===null||String(c.costPrice).trim()===""?NaN:Number(c.costPrice));
+  if(costs.some(v=>!Number.isFinite(v)||v<0))return null;
+  return Math.max(...costs);
+ }
  const raw=p?.costPrice;
  return raw!==undefined&&raw!==null&&raw!==""&&Number.isFinite(Number(raw))&&Number(raw)>=0?Number(raw):null;
 }

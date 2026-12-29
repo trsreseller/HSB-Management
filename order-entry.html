@@ -336,28 +336,44 @@ function renderEntryVariantFields(){
  const p=selectedEntryProduct(),wrap=$("entryVariantFields");
  if(!p){wrap.innerHTML='<div class="staff-no-access">Select a product to view its available variants.</div>';return;}
  const groups=Array.isArray(p.variants)?p.variants.filter(g=>g&&typeof g==="object"&&Array.isArray(g.options)&&g.options.length):[];
-  wrap.innerHTML=groups.length?groups.map((g,i)=>'<div class="staff-field"><label for="entryVariant_'+i+'">'+escapeEntryText(g.name||("Variant "+(i+1)))+'</label><select class="entry-variant-select" id="entryVariant_'+i+'" data-variant-group="'+i+'"><option value="">Choose '+escapeEntryText(g.name||"option")+'</option>'+g.options.map((o,j)=>'<option value="'+j+'">'+escapeEntryText(o.value||("Option "+(j+1)))+(o.sku?" · SKU "+escapeEntryText(o.sku):"")+'</option>').join("")+'</select></div>').join(""):'<div class="staff-no-access">This product has no selectable variants.</div>';
+ if(!groups.length){wrap.innerHTML='<div class="staff-no-access">This product has no selectable variants.</div>';return;}
+ const costNames=Array.isArray(p.variantCostGroupNames)?p.variantCostGroupNames:groups.map(g=>g.name);
+ const costSelections=groups.map((g,i)=>({groupName:String(g.name||"Variant"),optionValue:String($("entryVariant_"+i)?.selectedOptions?.[0]?.dataset?.optionValue||"")})).filter(x=>costNames.includes(x.groupName)&&x.optionValue);
+ const costKey=JSON.stringify(costSelections.map(x=>x.optionValue));
+ const combo=(p.variantCombinations||[]).find(c=>String(c.key||"")===costKey||JSON.stringify((c.selections||[]).map(x=>String(x.optionValue||"")) )===costKey);
+ wrap.innerHTML=groups.map((g,i)=>{
+  const mode=g.mode||(costNames.includes(g.name)?"cost":"independent"),dependent=mode==="dependent";
+  const autoValue=combo?.dependentValues?.[g.name]||"";
+  return '<div class="staff-field"><label for="entryVariant_'+i+'">'+escapeEntryText(g.name||("Variant "+(i+1)))+(dependent?' · Auto':'')+'</label><select class="entry-variant-select" id="entryVariant_'+i+'" data-variant-group="'+i+'" '+(dependent?'disabled':'')+'><option value="">'+(dependent?"Choose Cost Variants first":"Choose "+escapeEntryText(g.name||"option"))+'</option>'+g.options.map((o,j)=>'<option value="'+j+'" data-option-value="'+escapeEntryText(o.value||"")+'" '+(dependent&&o.value===autoValue?"selected":"")+'>'+escapeEntryText(o.value||("Option "+(j+1)))+(o.sku?" · SKU "+escapeEntryText(o.sku):"")+'</option>').join("")+'</select>'+(dependent?'<small>Automatically selected from the Cost Variant combination.</small>':'')+'</div>';
+ }).join("");
 }
 function getSelectedEntryVariant(){
  const p=selectedEntryProduct(),groups=Array.isArray(p?.variants)?p.variants.filter(g=>g&&typeof g==="object"&&Array.isArray(g.options)&&g.options.length):[];
- if(!groups.length){const raw=p?.costPrice,costPrice=raw!==undefined&&raw!==null&&raw!==""&&Number.isFinite(Number(raw))?Number(raw):null;if(costPrice===null)return {error:"Boss has not set a valid Product Cost Price. Please contact the Boss."};return {label:"",sku:"",imageUrl:entryProductImage(p||{}),costPrice};}
- const parts=[],skus=[],images=[];
+ if(!groups.length){const raw=p?.costPrice,costPrice=raw!==undefined&&raw!==null&&raw!==""&&Number.isFinite(Number(raw))?Number(raw):null;if(costPrice===null)return {error:"Boss has not set a valid Product Cost Price. Please contact the Boss."};return {label:"",sku:"",imageUrl:entryProductImage(p||{}),costPrice,variantSelections:[]};}
+ const costNames=Array.isArray(p.variantCostGroupNames)?p.variantCostGroupNames:groups.filter(g=>g.mode!=="independent"&&g.mode!=="dependent").map(g=>String(g.name||"Variant"));
+ const selections=[],parts=[],skus=[],images=[];
  for(let i=0;i<groups.length;i++){
+  const group=groups[i],mode=group.mode||(costNames.includes(group.name)?"cost":"independent");
   const select=$("entryVariant_"+i),index=select?select.value:"";
-  if(index==="")return {error:"Select "+(groups[i].name||"each variant")+" before adding this product."};
-  const option=groups[i].options[Number(index)];if(!option)return {error:"Choose a valid product variant."};
-  parts.push((groups[i].name||"Variant")+": "+(option.value||""));if(option.sku)skus.push(option.sku);if(option.imageUrl)images.push(option.imageUrl);
+  if(mode!=="dependent"&&index==="")return {error:"Select "+(group.name||"each variant")+" before adding this product."};
+  let option;
+  if(mode==="dependent"){
+   const costSelected=groups.map((g,j)=>({groupName:String(g.name||"Variant"),optionValue:String(groups[j].options[Number($("entryVariant_"+j)?.value)]?.value||"")})).filter(x=>costNames.includes(x.groupName));
+   const key=JSON.stringify(costSelected.map(x=>x.optionValue));
+   const combo=(p.variantCombinations||[]).find(c=>String(c.key||"")===key||JSON.stringify((c.selections||[]).map(x=>String(x.optionValue||"")) )===key);
+   const mapped=String(combo?.dependentValues?.[group.name]||"");
+   option=group.options.find(o=>String(o.value)===mapped);
+   if(!option)return {error:"No "+group.name+" mapping exists for the selected Cost Variant combination. Ask the Boss to complete the product setup."};
+  }else option=group.options[Number(index)];
+  if(!option)return {error:"Choose a valid product variant."};
+  selections.push({groupName:String(group.name||"Variant"),optionValue:String(option.value||""),mode});
+  parts.push((group.name||"Variant")+": "+(option.value||""));if(option.sku)skus.push(option.sku);if(option.imageUrl)images.push(option.imageUrl);
  }
- const selections=groups.map((group,index)=>({groupName:String(group.name||"Variant"),optionValue:String(group.options[Number($("entryVariant_"+index).value)]?.value||"")}));
- const costGroupNames=Array.isArray(p.variantCostGroupNames)?p.variantCostGroupNames:groups.map(g=>String(g.name||"Variant"));
- const costSelections=selections.filter(x=>costGroupNames.includes(x.groupName));
- const key=JSON.stringify(costSelections.map(x=>x.optionValue));
+ const costSelections=selections.filter(x=>costNames.includes(x.groupName)),key=JSON.stringify(costSelections.map(x=>x.optionValue));
  const combination=(Array.isArray(p.variantCombinations)?p.variantCombinations:[]).find(combo=>String(combo.key||"")===key||JSON.stringify((combo.selections||[]).map(x=>String(x.optionValue||"")) )===key);
  const rawCost=combination?.costPrice,costPrice=rawCost!==undefined&&rawCost!==null&&rawCost!==""&&Number.isFinite(Number(rawCost))?Number(rawCost):null;
- if(costPrice===null)return {error:"Boss has not set a valid Cost Price for this exact Size/Variant combination. Please contact the Boss."};
- const derivedName=String(p.variantDerivedAttributeName||"").trim(),derivedValue=String(combination?.derivedValue??p.variantDerivedValues?.[key]??"").trim();
- if(derivedName&&derivedValue)parts.push(derivedName+": "+derivedValue);
- return {label:parts.join(" / "),sku:skus.join(" / "),imageUrl:images[0]||entryProductImage(p||{}),costPrice};
+ if(costPrice===null)return {error:"Boss has not set a valid Cost Price for this exact Cost Variant combination. Please contact the Boss."};
+ return {label:parts.join(" / "),sku:skus.join(" / "),imageUrl:images[0]||entryProductImage(p||{}),costPrice,variantSelections:selections};
 }
 function updateEntryMinimum(){const p=selectedEntryProduct();renderEntryVariantFields();$("entryMinimumHint").textContent=p?"Boss-set minimum selling price: "+entryMoney(p.minimumOrderAmount??p.minimumAmount??0)+" per item.":"Select a product to see its minimum amount.";}
 function escapeEntryText(value){return String(value??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
@@ -515,6 +531,7 @@ function renderEntryItems(){
 $("entryProductSearch").addEventListener("input",e=>renderEntryProductOptions(e.target.value));
 $("entryProductResults").addEventListener("click",e=>{const card=e.target.closest("[data-entry-product]");if(!card)return;$("entryProduct").value=card.dataset.entryProduct;renderEntryProductOptions($("entryProductSearch").value);});
 $("entryProduct").addEventListener("change",updateEntryMinimum);
+$("entryVariantFields").addEventListener("change",e=>{if(e.target.matches(".entry-variant-select"))renderEntryVariantFields();});
 $("entryDeliveryCharge").addEventListener("input",()=>{renderEntryItems();saveEntryDraft();});$("entryAdvancePayment").addEventListener("input",()=>{renderEntryItems();saveEntryDraft();});
 $("addOrderItem").addEventListener("click",()=>{
  const p=selectedEntryProduct(),qty=Number($("entryQuantity").value),price=Number($("entrySellingPrice").value),minimum=Number(p?.minimumOrderAmount??p?.minimumAmount??0),variant=getSelectedEntryVariant();
@@ -522,7 +539,7 @@ $("addOrderItem").addEventListener("click",()=>{
  if(!Number.isInteger(qty)||qty<1){$("entryOrderError").textContent="Enter a valid whole-number quantity (minimum 1).";return;}
  if(variant.error){$("entryOrderError").textContent=variant.error;return;}
  if(!Number.isFinite(price)||price<minimum){$("entryOrderError").textContent="Selling price cannot be below the Boss-set minimum of "+entryMoney(minimum)+".";return;}
- entryItems.push({productId:p.id,name:p.name||"Product",sku:variant.sku||p.sku||"",imageUrl:variant.imageUrl||entryProductImage(p),variant:variant.label,quantity:qty,price,costPriceSnapshot:variant.costPrice,minimumOrderAmount:minimum,subtotal:qty*price});
+ entryItems.push({productId:p.id,name:p.name||"Product",sku:variant.sku||p.sku||"",imageUrl:variant.imageUrl||entryProductImage(p),variant:variant.label,variantSelections:variant.variantSelections||[],quantity:qty,price,costPriceSnapshot:variant.costPrice,minimumOrderAmount:minimum,subtotal:qty*price});
  $("entryOrderError").textContent="";$("entryQuantity").value="1";$("entrySellingPrice").value="";renderEntryItems();saveEntryDraft();
 });
 $("staffOrderForm").addEventListener("submit",async e=>{

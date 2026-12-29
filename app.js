@@ -1,7 +1,7 @@
 import { initializeApp, getApps, getApp } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-app.js";
 import { getAuth, onAuthStateChanged, signOut, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-auth.js";
 import { getFirestore, doc, getDoc, collection, addDoc, getDocs, updateDoc, deleteDoc, serverTimestamp, query, orderBy, setDoc } from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
-import {generateOrderInvoiceJpg} from "./invoice-generator.js?v=20261229-04";
+import {generateOrderInvoiceJpg} from "./invoice-generator.js?v=20261229-07";
 
 const firebaseConfig = {
   apiKey: "AIzaSyD0uAKrik-YSl6NJW28f186XIDhNExqB9I",

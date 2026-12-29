@@ -340,7 +340,7 @@ function renderEntryVariantFields(){
 }
 function getSelectedEntryVariant(){
  const p=selectedEntryProduct(),groups=Array.isArray(p?.variants)?p.variants.filter(g=>g&&typeof g==="object"&&Array.isArray(g.options)&&g.options.length):[];
- if(!groups.length)return {label:"",sku:"",imageUrl:entryProductImage(p||{}),costPrice:p?.costPrice!==undefined&&p?.costPrice!==null&&p?.costPrice!==""&&Number.isFinite(Number(p.costPrice))?Number(p.costPrice):null};
+ if(!groups.length){const raw=p?.costPrice,costPrice=raw!==undefined&&raw!==null&&raw!==""&&Number.isFinite(Number(raw))?Number(raw):null;if(costPrice===null)return {error:"Boss has not set a valid Product Cost Price. Please contact the Boss."};return {label:"",sku:"",imageUrl:entryProductImage(p||{}),costPrice};}
  const parts=[],skus=[],images=[];
  for(let i=0;i<groups.length;i++){
   const select=$("entryVariant_"+i),index=select?select.value:"";

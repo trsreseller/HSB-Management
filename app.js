@@ -220,7 +220,22 @@ async function loadOrders(){
   }
 }
 let dashboardRange={from:"",to:"",label:"All time"};
-function dashboardDate(value){if(!value)return null;const d=value.toDate?value.toDate():new Date(value);return Number.isNaN(d.getTime())?null:d;}
+function dashboardDate(value){
+ if(value===null||value===undefined||value==="")return null;
+ let d;
+ if(value instanceof Date)d=value;
+ else if(typeof value?.toDate==="function")d=value.toDate();
+ else if(typeof value==="number")d=new Date(value<100000000000?value*1000:value);
+ else if(typeof value==="object"){
+  const seconds=Number(value.seconds??value._seconds??value.timestamp??NaN);
+  const nanos=Number(value.nanoseconds??value._nanoseconds??0);
+  d=Number.isFinite(seconds)?new Date(seconds*1000+nanos/1000000):new Date(NaN);
+ }else d=new Date(value);
+ return d instanceof Date&&!Number.isNaN(d.getTime())?d:null;
+}
+function dashboardSalesDate(order){
+ return dashboardDate(order.deliveredAt||order.deliveryCompletedAt||order.statusUpdatedAt||order.updatedAt||order.createdAt);
+}
 function dashboardItems(o){return Array.isArray(o.items)?o.items:[];}
 function dashboardItemSales(o){return dashboardItems(o).reduce((s,i)=>s+Number(i.subtotal??Number(i.price||i.sellingPrice||0)*Number(i.quantity||1)),0);}
 function dashboardOrderTotal(o){return Number(o.total??o.totalAmount??(dashboardItemSales(o)+Number(o.deliveryCharge||0)));}
@@ -263,9 +278,27 @@ function renderDashboardProducts(delivered){
  const list=[...map.values()].sort((a,b)=>b.sales-a.sales).slice(0,6);el.innerHTML=list.length?list.map((x,i)=>'<div class="dashboard-product-row"><span class="dashboard-product-rank">'+(i+1)+'</span><div><strong>'+esc(x.name)+'</strong><small>'+x.qty+' unit(s) sold</small></div><b>'+money(x.sales)+'</b></div>').join(""):'<div class="empty-state compact">No delivered product sales in this period.</div>';
 }
 function renderDashboardChart(){
- const el=$("dashboardSalesChart");if(!el)return;const now=new Date(),days=[];for(let n=6;n>=0;n--){const d=new Date(now);d.setHours(0,0,0,0);d.setDate(d.getDate()-n);const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");days.push({key,label:d.toLocaleDateString("en-GB",{weekday:"short"}),sales:0});}
- orders.filter(o=>dashboardStatus(o)==="delivered").forEach(o=>{const d=dashboardDate(o.createdAt);if(!d)return;const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0"),day=days.find(x=>x.key===key);if(day)day.sales+=dashboardOrderTotal(o);});
- const max=Math.max(1,...days.map(d=>d.sales)),total=days.reduce((s,d)=>s+d.sales,0);$("dashboard7DayTotal").textContent=money(total);el.innerHTML='<div class="dashboard-chart-bars">'+days.map(d=>'<div class="dashboard-chart-day"><div class="dashboard-chart-bar-wrap"><i style="height:'+Math.max(d.sales?5:2,Math.round(d.sales/max*100))+'%" title="'+money(d.sales)+'"></i></div><strong>'+money(d.sales)+'</strong><small>'+d.label+'</small></div>').join("")+'</div>';
+ const el=$("dashboardSalesChart");if(!el)return;
+ const now=new Date(),days=[];
+ for(let n=6;n>=0;n--){
+  const d=new Date(now);d.setHours(0,0,0,0);d.setDate(d.getDate()-n);
+  const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  days.push({key,label:d.toLocaleDateString("en-GB",{weekday:"short"}),sales:0,count:0});
+ }
+ const deliveredOrders=orders.filter(o=>dashboardStatus(o)==="delivered");
+ deliveredOrders.forEach(o=>{
+  const d=dashboardSalesDate(o);if(!d)return;
+  const key=d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0");
+  const day=days.find(x=>x.key===key);
+  if(day){day.sales+=dashboardOrderTotal(o);day.count++;}
+ });
+ const max=Math.max(0,...days.map(d=>d.sales));
+ const total=days.reduce((sum,d)=>sum+d.sales,0);
+ const totalEl=$("dashboard7DayTotal");if(totalEl)totalEl.textContent=money(total);
+ el.innerHTML='<div class="dashboard-chart-bars">'+days.map(d=>{
+  const height=max>0?(d.sales/max*100):0;
+  return '<div class="dashboard-chart-day"><div class="dashboard-chart-bar-wrap"><i style="height:'+height+'%" title="'+money(d.sales)+' · '+d.count+' order(s)"></i></div><strong>'+money(d.sales)+'</strong><small>'+d.label+'</small></div>';
+ }).join("")+'</div>'+(total===0?'<div class="empty-state compact" style="padding-top:8px">No delivered sales recorded in the last 7 days.</div>':'');
 }
 function renderDashboardAlerts(rows,delivered,completeCost){
  const el=$("dashboardAlerts");if(!el)return;const alerts=[],pending=rows.filter(o=>["pending","confirmed","processing"].includes(dashboardStatus(o))).length,missing=delivered.length-completeCost.length;

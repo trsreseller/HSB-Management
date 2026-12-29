@@ -501,7 +501,7 @@ $("variantGroups")?.addEventListener("change",event=>{
 });
 async function loadInvoiceBranding(){
  try{const snap=await getDoc(doc(db,"settings","invoiceBranding"));if(snap.exists()){const data=snap.data();invoiceBranding={companyName:String(data.companyName||"HomeStyle BD"),logoUrl:String(data.logoUrl||""),thankYouMessage:String(data.thankYouMessage||"Thank you for shopping with HomeStyle BD."),phone:String(data.phone||""),email:String(data.email||""),address:String(data.address||"")};}else invoiceBranding={companyName:"HomeStyle BD",logoUrl:"",thankYouMessage:"Thank you for shopping with HomeStyle BD.",phone:"",email:"",address:""};}
- catch(error){console.error("Invoice branding could not be loaded:",error);invoiceBranding={companyName:"HomeStyle BD",logoUrl:"",thankYouMessage:"Thank you for shopping with HomeStyle BD."};}
+ catch(error){console.error("Invoice branding could not be loaded:",error);invoiceBranding={companyName:"HomeStyle BD",logoUrl:"",thankYouMessage:"Thank you for shopping with HomeStyle BD.",phone:"",email:"",address:""};}
 }
 function renderInvoiceLogoPreview(){const preview=$("invoiceLogoPreview");if(!preview)return;preview.innerHTML=invoiceBranding.logoUrl?'<img src="'+esc(invoiceBranding.logoUrl)+'" alt="Invoice logo preview">':'<span>HS</span>';}
 async function initInvoiceSettings(){const name=$("invoiceCompanyName");if(!name)return;await loadInvoiceBranding();name.value=invoiceBranding.companyName||"HomeStyle BD";$("invoiceThankYouMessage").value=invoiceBranding.thankYouMessage||"Thank you for shopping with HomeStyle BD."; $("invoicePhone").value=invoiceBranding.phone||""; $("invoiceEmail").value=invoiceBranding.email||""; $("invoiceAddress").value=invoiceBranding.address||"";renderInvoiceLogoPreview();}

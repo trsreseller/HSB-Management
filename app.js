@@ -453,7 +453,8 @@ $("variantGroups")?.addEventListener("input",event=>{
   if(el.dataset.voField&&variantGroups[gi]?.options[oi]){variantGroups[gi].options[oi][el.dataset.voField]=el.value;if(el.dataset.voField==="value")renderVariantCombinations();}
 });
 $("variantCombinationSettings")?.addEventListener("change",event=>{const input=event.target.closest("[data-cost-group]");if(!input)return;const index=Number(input.dataset.costGroup);if(variantCostGroupIndexes===null)variantCostGroupIndexes=[];if(input.checked&&!variantCostGroupIndexes.includes(index))variantCostGroupIndexes.push(index);if(!input.checked)variantCostGroupIndexes=variantCostGroupIndexes.filter(i=>i!==index);renderVariantCombinations();});
-$("variantCombinationSettings")?.addEventListener("change",event=>{if(event.target.id==="variantDerivedAttributeName"){variantDerivedAttributeName=event.target.value;renderVariantCombinations();}});
+$("variantCombinationSettings")?.addEventListener("input",event=>{if(event.target.id==="variantDerivedAttributeName")variantDerivedAttributeName=event.target.value;});
+$("variantCombinationSettings")?.addEventListener("change",event=>{if(event.target.id==="variantDerivedAttributeName")renderVariantCombinations();});
 $("variantCombinationRows")?.addEventListener("input",event=>{
  const input=event.target.closest("[data-combination-cost]");if(input)variantCombinationCosts[input.dataset.combinationCost]=input.value;
 });

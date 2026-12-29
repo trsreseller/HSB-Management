@@ -1,49 +1,257 @@
-// Single invoice renderer shared by Admin and Staff panels.
-export async function generateOrderInvoiceJpg(order,branding){
- if(!order){throw new Error("Order not found.");}
-  const customer=order.customer||{},items=Array.isArray(order.items)?order.items:[];
- const orderNo=String(order.orderNumber||order.id.slice(0,8)),customerName=order.customerName||customer.name||order.name||"Customer";
- const phone=order.customerPhone||customer.phone||order.phone||"—",address=order.customerAddress||customer.address||order.address||"—";
- const delivery=Number(order.deliveryCharge??order.shippingCharge??order.deliveryFee??0);
- const itemSubtotal=items.reduce((sum,item)=>sum+Number(item.subtotal??Number(item.price??item.sellingPrice??0)*Number(item.quantity||1)),0);
- const total=Number(order.total??order.totalAmount??order.grandTotal??(itemSubtotal+delivery)),discount=Number(order.discount??order.discountAmount??0);
- const created=order.createdAt?.toDate?order.createdAt.toDate():new Date(order.createdAt||Date.now());
- const dateLabel=Number.isNaN(created.getTime())?"—":created.toLocaleDateString("en-GB",{day:"2-digit",month:"long",year:"numeric"});
- const images=await Promise.all(items.map(item=>new Promise(resolve=>{const src=item.imageUrl||item.image||item.productImage||"";if(!/^https?:\/\//i.test(src)){resolve(null);return;}const img=new Image();img.crossOrigin="anonymous";img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=src;})));
- const brandLogo=await new Promise(resolve=>{if(!branding.logoUrl){resolve(null);return;}const img=new Image();img.crossOrigin="anonymous";img.onload=()=>resolve(img);img.onerror=()=>resolve(null);img.src=branding.logoUrl;});
- const canvas=document.createElement("canvas"),ctx=canvas.getContext("2d"),W=1200,M=72,CW=W-M*2,RH=142;
- canvas.width=W;canvas.height=Math.max(1500,1200+items.length*RH);ctx.fillStyle="#fff";ctx.fillRect(0,0,W,canvas.height);
- const txt=(v,x,y,size=22,color="#172033",weight=500,align="left")=>{ctx.fillStyle=color;ctx.font=weight+" "+size+"px 'Noto Sans Bengali','Noto Sans',Arial,sans-serif";ctx.textAlign=align;ctx.fillText(String(v??""),x,y);};
- const rule=(x1,y1,x2,y2,color="#e2e8f0",w=2)=>{ctx.strokeStyle=color;ctx.lineWidth=w;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();};
- const wrap=(v,max,size=21,weight=500)=>{ctx.font=weight+" "+size+"px 'Noto Sans Bengali','Noto Sans',Arial,sans-serif";let lines=[],cur="";String(v??"").split(/\s+/).forEach(word=>{let next=cur?cur+" "+word:word;if(cur&&ctx.measureText(next).width>max){lines.push(cur);cur=word;}else cur=next;});if(cur)lines.push(cur);return lines.length?lines:["—"];};
- const para=(v,x,y,max,size=20,color="#475569",weight=500,limit=3)=>{wrap(v,max,size,weight).slice(0,limit).forEach((line,i)=>txt(line,x,y+i*(size+9),size,color,weight));};
- ctx.fillStyle="#ffffff";ctx.fillRect(0,0,W,canvas.height);ctx.fillStyle="#ffffff";ctx.fillRect(M,54,96,96);
- if(brandLogo){try{const scale=Math.min(78/brandLogo.width,78/brandLogo.height),dw=brandLogo.width*scale,dh=brandLogo.height*scale;ctx.drawImage(brandLogo,M+4+(88-dw)/2,58+(88-dh)/2,dw,dh);}catch(e){txt("HS",M+48,116,42,"#172033",800,"center");}}else txt("HS",M+43,111,42,"#111827",800,"center");
- const brandName=branding.companyName||"HomeStyle BD";let brandNameSize=38;ctx.font="800 "+brandNameSize+"px 'Noto Sans Bengali','Noto Sans',Arial,sans-serif";while(ctx.measureText(brandName).width>700&&brandNameSize>20){brandNameSize--;ctx.font="800 "+brandNameSize+"px 'Noto Sans Bengali','Noto Sans',Arial,sans-serif";}txt(brandName,M+126,96,brandNameSize,"#111827",800);txt("OFFICIAL ORDER INVOICE",M+126,137,19,"#64748b",600);
- txt("INVOICE",W-M,83,32,"#111827",800,"right");txt("#"+orderNo,W-M,126,23,"#334155",700,"right");
- txt("Date: "+dateLabel,W-M,166,18,"#64748b",500,"right");
- let y=330;txt("BILL TO",M,y,18,"#64748b",800);txt(customerName,M,y+48,29,"#111827",800);
- para(phone,M,y+86,480,21);para(address,M,y+122,530,21);
- ctx.fillStyle="#ffffff";ctx.fillRect(690,y-28,CW-690+M,140);rule(690,y-28,W-M,y-28);rule(690,y+112,W-M,y+112);txt("ORDER INFORMATION",720,y+8,17,"#64748b",800);
- txt("Order ID",720,y+56,18,"#64748b",600);txt("#"+orderNo,W-M-20,y+56,20,"#111827",700,"right");
- txt("Order date",720,y+98,18,"#64748b",600);txt(dateLabel,W-M-20,y+98,20,"#111827",700,"right");
- y+=170;ctx.fillStyle="#ffffff";ctx.fillRect(M,y,CW,58);rule(M,y,W-M,y,"#94a3b8",2);rule(M,y+58,W-M,y+58,"#94a3b8",2);txt("PRODUCT",M+18,y+37,17,"#334155",800);txt("VARIANT",650,y+37,17,"#334155",800);txt("QTY",895,y+37,17,"#334155",800,"center");txt("AMOUNT",W-M-18,y+37,17,"#334155",800,"right");y+=58;
- items.forEach((item,i)=>{item=item||{};const qty=Math.max(1,Number(item.quantity||1)),amount=Number(item.subtotal??Number(item.price??item.sellingPrice??0)*qty);
-  ctx.fillStyle="#fff";ctx.fillRect(M,y,CW,RH);ctx.strokeStyle="#e2e8f0";ctx.lineWidth=1.5;ctx.strokeRect(M,y,CW,RH);
-  const ix=M+16,iy=y+17,iw=108,ih=108;ctx.fillStyle="#ffffff";ctx.fillRect(ix,iy,iw,ih);ctx.strokeStyle="#e2e8f0";ctx.lineWidth=1;ctx.strokeRect(ix,iy,iw,ih);
-  const img=images[i];if(img){try{const scale=Math.min(iw/img.width,ih/img.height),dw=img.width*scale,dh=img.height*scale;ctx.drawImage(img,ix+(iw-dw)/2,iy+(ih-dh)/2,dw,dh);}catch(e){txt("Image",ix+54,iy+62,15,"#64748b",600,"center");}}else txt("No image",ix+54,iy+62,15,"#64748b",600,"center");
-  wrap(item.name||item.productName||"Product",390,23,700).slice(0,3).forEach((v,n)=>txt(v,M+145,y+40+n*31,23,"#111827",700));
-  const sku=item.sku||item.productSku||"";if(sku)txt("SKU: "+sku,M+145,y+125,17,"#64748b",500);
-  para(item.variant||item.selectedVariant||"—",650,y+43,205,19,"#334155",500,3);txt(qty,895,y+68,22,"#111827",700,"center");
-  txt("৳"+amount.toLocaleString("en-BD",{maximumFractionDigits:2}),W-M-18,y+68,22,"#111827",700,"right");y+=RH;
- });
- if(!items.length){txt("No product details available",M+20,y+44,21,"#64748b");y+=80;}
- y+=34;const tx=W-M-330;rule(tx,y,tx+330,y,"#cbd5e1",2);
- txt("Items subtotal",tx,y+42,20,"#475569",600);txt("৳"+itemSubtotal.toLocaleString("en-BD",{maximumFractionDigits:2}),W-M,y+42,21,"#111827",600,"right");
- txt("Delivery charge",tx,y+84,20,"#475569",600);txt("৳"+delivery.toLocaleString("en-BD",{maximumFractionDigits:2}),W-M,y+84,21,"#111827",600,"right");
- if(discount){txt("Discount",tx,y+126,20,"#475569",600);txt("−৳"+discount.toLocaleString("en-BD",{maximumFractionDigits:2}),W-M,y+126,21,"#0f766e",700,"right");}
- const advancePayment=Math.max(0,Number(order.advancePayment??order.advancePaid??order.advanceAmount??0)),balanceDue=Math.max(0,total-advancePayment),paymentRows=discount?3:2,advanceY=y+(discount?168:126),dueY=advanceY+42,totalY=dueY+65;txt("Advance payment received",tx,advanceY+33,20,"#475569",600);txt("৳"+advancePayment.toLocaleString("en-BD",{maximumFractionDigits:2}),W-M,advanceY+33,21,"#0f766e",700,"right");txt("Remaining due",tx,dueY+33,20,"#475569",700);txt("৳"+balanceDue.toLocaleString("en-BD",{maximumFractionDigits:2}),W-M,dueY+33,22,"#111827",800,"right");rule(tx-18,totalY-12,tx+330,totalY-12,"#cbd5e1",2);txt("TOTAL",tx,totalY+33,20,"#111827",800);txt("৳"+total.toLocaleString("en-BD",{maximumFractionDigits:2}),W-M-18,totalY+33,25,"#111827",800,"right");
- y=totalY+115;const note=order.customerNote||customer.note||order.note||"";if(note){txt("ORDER NOTE",M,y,17,"#64748b",800);para(note,M,y+38,CW,19,"#475569",500,3);y+=105;}
- rule(M,y,W-M,y);const thankLines=wrap(branding.thankYouMessage||"Thank you for shopping with HomeStyle BD.",CW-40,22,700);thankLines.slice(0,2).forEach((line,index)=>txt(line,W/2,y+54+index*31,22,"#334155",700,"center"));txt("This is a computer-generated invoice.",W/2,y+88+Math.min(thankLines.length,2)*26,16,"#94a3b8",500,"center");
- const link=document.createElement("a");link.download=(branding.companyName||"Company").replace(/[^a-z0-9_-]/gi,"-")+"-Invoice-"+orderNo.replace(/[^a-z0-9_-]/gi,"-")+".jpg";link.href=canvas.toDataURL("image/jpeg",0.94);document.body.appendChild(link);link.click();link.remove();
+// Shared, defensive invoice renderer for Admin and Staff panels.
+export async function generateOrderInvoiceJpg(order, branding = {}) {
+  if (!order || typeof order !== "object") throw new Error("Order details are not available.");
+
+  const customer = order.customer && typeof order.customer === "object" ? order.customer : {};
+  const items = Array.isArray(order.items) ? order.items : [];
+  const orderNo = String(order.orderNumber || order.id || "ORDER").trim() || "ORDER";
+  const companyName = String(branding.companyName || "HomeStyle BD").trim() || "HomeStyle BD";
+  const thankYou = String(branding.thankYouMessage || "Thank you for shopping with HomeStyle BD.").trim();
+  const customerName = String(order.customerName || customer.name || order.name || "Customer");
+  const phone = String(order.customerPhone || customer.phone || order.phone || "—");
+  const address = String(order.customerAddress || customer.address || order.address || "—");
+  const note = String(order.customerNote || customer.note || order.note || "").trim();
+
+  const number = value => {
+    const n = Number(value);
+    return Number.isFinite(n) ? n : 0;
+  };
+  const money = value => "৳" + number(value).toLocaleString("en-BD", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  const delivery = number(order.deliveryCharge ?? order.shippingCharge ?? order.deliveryFee);
+  const itemSubtotal = items.reduce((sum, item) => {
+    const qty = Math.max(1, number(item?.quantity || 1));
+    const line = item?.subtotal !== undefined && item?.subtotal !== null && item.subtotal !== ""
+      ? number(item.subtotal)
+      : number(item?.price ?? item?.sellingPrice) * qty;
+    return sum + line;
+  }, 0);
+  const discount = number(order.discount ?? order.discountAmount);
+  const calculatedTotal = itemSubtotal + delivery - discount;
+  const total = number(order.total ?? order.totalAmount ?? order.grandTotal ?? calculatedTotal);
+  const advance = Math.max(0, number(order.advancePayment ?? order.advancePaid ?? order.advanceAmount));
+  const due = Math.max(0, number(order.balanceDue ?? (total - advance)));
+
+  const rawDate = order.createdAt;
+  let created;
+  try {
+    created = rawDate?.toDate ? rawDate.toDate()
+      : rawDate?.seconds ? new Date(rawDate.seconds * 1000)
+      : rawDate ? new Date(rawDate) : new Date();
+  } catch (_) { created = new Date(); }
+  if (!(created instanceof Date) || Number.isNaN(created.getTime())) created = new Date();
+  const dateLabel = created.toLocaleDateString("en-GB", { day: "2-digit", month: "long", year: "numeric" });
+
+  const loadImage = src => new Promise(resolve => {
+    if (typeof src !== "string" || !/^https?:\/\//i.test(src)) return resolve(null);
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+    img.onload = () => resolve(img);
+    img.onerror = () => resolve(null);
+    img.src = src;
+  });
+  const imageSources = items.map(item => item?.imageUrl || item?.image || item?.productImage || "");
+  const [productImages, brandLogo] = await Promise.all([
+    Promise.all(imageSources.map(loadImage)),
+    loadImage(String(branding.logoUrl || ""))
+  ]);
+
+  try { if (document.fonts?.ready) await document.fonts.ready; } catch (_) {}
+  const canvas = document.createElement("canvas");
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Your browser could not prepare the invoice image. Please try another browser.");
+  const W = 1200, M = 72, RIGHT = W - M, CONTENT = W - M * 2;
+  const FONT = "'Noto Sans Bengali','Noto Sans',Arial,sans-serif";
+  const BLACK = "#000000", WHITE = "#ffffff", LINE = "#bdbdbd";
+  const text = (value, x, y, size = 21, weight = 500, align = "left") => {
+    ctx.fillStyle = BLACK;
+    ctx.font = weight + " " + size + "px " + FONT;
+    ctx.textAlign = align;
+    ctx.textBaseline = "alphabetic";
+    ctx.fillText(String(value ?? ""), x, y);
+  };
+  const rule = (x1, y1, x2, y2, width = 1) => {
+    ctx.strokeStyle = LINE; ctx.lineWidth = width;
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke();
+  };
+  const splitLongWord = (word, maxWidth, size, weight) => {
+    ctx.font = weight + " " + size + "px " + FONT;
+    const parts = []; let part = "";
+    for (const char of word) {
+      if (part && ctx.measureText(part + char).width > maxWidth) { parts.push(part); part = char; }
+      else part += char;
+    }
+    if (part) parts.push(part);
+    return parts.length ? parts : [""];
+  };
+  const wrap = (value, maxWidth, size = 20, weight = 500) => {
+    ctx.font = weight + " " + size + "px " + FONT;
+    const words = String(value ?? "—").replace(/\s+/g, " ").trim().split(" ");
+    const lines = []; let line = "";
+    for (const word of words) {
+      const pieces = ctx.measureText(word).width > maxWidth ? splitLongWord(word, maxWidth, size, weight) : [word];
+      for (const piece of pieces) {
+        const next = line ? line + " " + piece : piece;
+        if (line && ctx.measureText(next).width > maxWidth) { lines.push(line); line = piece; }
+        else line = next;
+      }
+    }
+    if (line) lines.push(line);
+    return lines.length ? lines : ["—"];
+  };
+  const drawLines = (value, x, y, maxWidth, size = 20, weight = 500, lineGap = 30) => {
+    const lines = wrap(value, maxWidth, size, weight);
+    lines.forEach((line, index) => text(line, x, y + index * lineGap, size, weight));
+    return lines.length;
+  };
+  const variantText = item => {
+    if (item?.variant) return String(item.variant);
+    if (item?.selectedVariant) return String(item.selectedVariant);
+    if (Array.isArray(item?.variantSelections) && item.variantSelections.length) {
+      return item.variantSelections.map(v => [v.groupName || v.name, v.optionValue || v.value].filter(Boolean).join(": ")).join(" / ");
+    }
+    if (Array.isArray(item?.variants) && item.variants.length) {
+      return item.variants.map(v => typeof v === "string" ? v : [v.groupName || v.name, v.optionValue || v.value].filter(Boolean).join(": ")).join(" / ");
+    }
+    return "—";
+  };
+
+  const rows = items.map((item, index) => {
+    const qty = Math.max(1, number(item?.quantity || 1));
+    const amount = item?.subtotal !== undefined && item?.subtotal !== null && item.subtotal !== ""
+      ? number(item.subtotal) : number(item?.price ?? item?.sellingPrice) * qty;
+    const name = String(item?.name || item?.productName || "Product");
+    const sku = String(item?.sku || item?.productSku || "");
+    const variant = variantText(item);
+    const nameLines = wrap(name, 395, 22, 700);
+    const variantLines = wrap(variant, 205, 19, 500);
+    const skuExtra = sku ? 27 : 0;
+    const contentHeight = Math.max(nameLines.length * 30 + skuExtra, variantLines.length * 27, 36);
+    return { item, index, qty, amount, name, sku, variant, nameLines, variantLines, height: Math.max(142, contentHeight + 48) };
+  });
+
+  const headerTop = 56;
+  const brandHeaderHeight = 188;
+  const customerTop = headerTop + brandHeaderHeight + 30;
+  const customerLines = Math.max(wrap(customerName, 510, 28, 800).length, wrap(phone, 510, 20, 500).length, wrap(address, 510, 20, 500).length);
+  const customerHeight = Math.max(210, 112 + customerLines * 29);
+  const tableTop = customerTop + customerHeight + 24;
+  const tableHeaderHeight = 58;
+  const tableHeight = rows.reduce((sum, row) => sum + row.height, 0) || 82;
+  const totalsTop = tableTop + tableHeaderHeight + tableHeight + 38;
+  const totalsRows = 4 + (discount ? 1 : 0);
+  const totalsHeight = totalsRows * 43 + 44;
+  const noteHeight = note ? Math.max(86, wrap(note, CONTENT, 19, 500).length * 29 + 58) : 0;
+  const footerHeight = Math.max(150, wrap(thankYou, CONTENT - 40, 21, 700).length * 31 + 100);
+  const H = Math.max(1250, totalsTop + totalsHeight + noteHeight + footerHeight + 100);
+  canvas.width = W; canvas.height = H;
+  ctx.fillStyle = WHITE; ctx.fillRect(0, 0, W, H);
+
+  // Company header
+  if (brandLogo) {
+    const maxW = 112, maxH = 112, scale = Math.min(maxW / brandLogo.width, maxH / brandLogo.height);
+    const dw = brandLogo.width * scale, dh = brandLogo.height * scale;
+    try { ctx.drawImage(brandLogo, M, headerTop + (112 - dh) / 2, dw, dh); } catch (_) {}
+  } else {
+    text("HS", M + 55, headerTop + 76, 46, 800, "center");
+  }
+  const brandX = M + 142;
+  const brandLines = wrap(companyName, 650, 38, 800);
+  brandLines.slice(0, 2).forEach((line, i) => text(line, brandX, headerTop + 48 + i * 46, 38, 800));
+  text("OFFICIAL ORDER INVOICE", brandX, headerTop + 142, 18, 600);
+  text("INVOICE", RIGHT, headerTop + 42, 31, 800, "right");
+  text("#" + orderNo, RIGHT, headerTop + 83, 21, 700, "right");
+  text("Date: " + dateLabel, RIGHT, headerTop + 120, 18, 500, "right");
+  rule(M, headerTop + brandHeaderHeight, RIGHT, headerTop + brandHeaderHeight, 2);
+
+  // Customer information
+  let y = customerTop;
+  text("BILL TO", M, y + 22, 18, 800);
+  let cy = y + 64;
+  cy += drawLines(customerName, M, cy, 510, 28, 800, 36) * 36 + 5;
+  cy += drawLines(phone, M, cy, 510, 20, 500, 29) * 29 + 5;
+  drawLines(address, M, cy, 510, 20, 500, 29);
+  const infoX = 690, infoW = RIGHT - infoX;
+  rule(infoX, y + 5, RIGHT, y + 5, 1.5);
+  text("ORDER INFORMATION", infoX + 18, y + 37, 17, 800);
+  text("Order ID", infoX + 18, y + 83, 18, 600);
+  text("#" + orderNo, RIGHT - 18, y + 83, 19, 700, "right");
+  text("Order date", infoX + 18, y + 126, 18, 600);
+  text(dateLabel, RIGHT - 18, y + 126, 19, 700, "right");
+  rule(infoX, y + 150, RIGHT, y + 150, 1.5);
+
+  // Product table
+  y = tableTop;
+  rule(M, y, RIGHT, y, 2);
+  text("PRODUCT", M + 16, y + 38, 17, 800);
+  text("VARIANT", 650, y + 38, 17, 800);
+  text("QTY", 895, y + 38, 17, 800, "center");
+  text("AMOUNT", RIGHT - 16, y + 38, 17, 800, "right");
+  rule(M, y + tableHeaderHeight, RIGHT, y + tableHeaderHeight, 2);
+  y += tableHeaderHeight;
+  if (!rows.length) {
+    text("No product details available", M + 18, y + 50, 20, 600);
+    y += 82;
+  } else {
+    rows.forEach(row => {
+      const rowY = y, imgX = M + 15, imgY = rowY + (row.height - 108) / 2, imgW = 108, imgH = 108;
+      ctx.strokeStyle = LINE; ctx.lineWidth = 1; ctx.strokeRect(imgX, imgY, imgW, imgH);
+      const img = productImages[row.index];
+      if (img) {
+        try {
+          const scale = Math.min(imgW / img.width, imgH / img.height);
+          const dw = img.width * scale, dh = img.height * scale;
+          ctx.drawImage(img, imgX + (imgW - dw) / 2, imgY + (imgH - dh) / 2, dw, dh);
+        } catch (_) { text("Image unavailable", imgX + 54, imgY + 58, 12, 500, "center"); }
+      } else text("No image", imgX + 54, imgY + 58, 14, 500, "center");
+
+      row.nameLines.forEach((line, i) => text(line, M + 145, rowY + 38 + i * 30, 22, 700));
+      if (row.sku) text("SKU: " + row.sku, M + 145, rowY + 38 + row.nameLines.length * 30 + 3, 16, 500);
+      row.variantLines.forEach((line, i) => text(line, 650, rowY + 40 + i * 27, 18, 500));
+      text(row.qty, 895, rowY + row.height / 2 + 7, 21, 700, "center");
+      text(money(row.amount), RIGHT - 16, rowY + row.height / 2 + 7, 20, 700, "right");
+      y += row.height;
+      rule(M, y, RIGHT, y, 1);
+    });
+  }
+
+  // Totals: all invoice text is black; only thin neutral rules separate sections.
+  y = totalsTop;
+  const labelX = RIGHT - 360;
+  const valueX = RIGHT - 12;
+  rule(labelX - 18, y, RIGHT, y, 1.5);
+  const totalLine = (label, value, bold = false, prefix = "") => {
+    y += 42;
+    text(label, labelX, y, bold ? 20 : 19, bold ? 800 : 600);
+    text(prefix + money(value), valueX, y, bold ? 21 : 19, bold ? 800 : 600, "right");
+  };
+  totalLine("Items subtotal", itemSubtotal);
+  totalLine("Delivery charge", delivery);
+  if (discount) totalLine("Discount", discount, false, "−");
+  totalLine("Advance payment received", advance, false);
+  totalLine("Remaining due", due, true);
+  y += 14; rule(labelX - 18, y, RIGHT, y, 2);
+  totalLine("GRAND TOTAL", total, true);
+
+  if (note) {
+    y += 65;
+    text("ORDER NOTE", M, y, 17, 800);
+    y += 38;
+    y += drawLines(note, M, y, CONTENT, 19, 500, 29) * 29;
+  }
+  y += 62;
+  rule(M, y, RIGHT, y, 1.5);
+  const thankLines = wrap(thankYou, CONTENT - 40, 21, 700);
+  thankLines.forEach((line, index) => text(line, W / 2, y + 54 + index * 31, 21, 700, "center"));
+  text("This is a computer-generated invoice.", W / 2, y + 91 + thankLines.length * 26, 16, 500, "center");
+
+  let jpg;
+  try { jpg = canvas.toDataURL("image/jpeg", 0.95); }
+  catch (error) { throw new Error("The invoice image could not be exported. A product image or logo may block image export; please check that its image host allows cross-origin access."); }
+  const link = document.createElement("a");
+  const safeName = value => String(value || "").replace(/[^a-z0-9_-]/gi, "-").replace(/-+/g, "-").slice(0, 70) || "Invoice";
+  link.download = safeName(companyName) + "-Invoice-" + safeName(orderNo) + ".jpg";
+  link.href = jpg;
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
 }

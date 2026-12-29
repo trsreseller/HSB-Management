@@ -17,7 +17,7 @@ const db = getFirestore(app);
 // HSB Management uses its own Cloudinary account. Add HSB-only values here.
 const CLOUDINARY_CLOUD_NAME = "tjemmmjp";
 const CLOUDINARY_UPLOAD_PRESET = "hsb_product_gallery";
-let existingGalleryImages = [], variantGroups = [], variantCombinationCosts = {}, variantCostGroupIndexes = null, variantDerivedAttributeName = "", variantDerivedValues = {};
+let existingGalleryImages = [], variantGroups = [], variantCombinationCosts = {}, variantCostGroupExcludedIndexes = [], variantDerivedAttributeName = "", variantDerivedValues = {};
 let invoiceBranding = {companyName:"HomeStyle BD",logoUrl:"",thankYouMessage:"Thank you for shopping with HomeStyle BD."};
 const $ = id => document.getElementById(id);
 // Courier save is bound at module startup (capture phase), independently of later page initializers.
@@ -363,7 +363,7 @@ function openProductPage(p){
   savedGroups.flatMap(group=>group.options).forEach(option=>{if(option.imageUrl&&!existingGalleryImages.includes(option.imageUrl))existingGalleryImages.push(option.imageUrl);});
   variantGroups=savedGroups.map(group=>({name:group.name,options:group.options.map(option=>({...option,imageChoice:option.imageUrl&&existingGalleryImages.includes(option.imageUrl)?"saved:"+existingGalleryImages.indexOf(option.imageUrl):""}))}));
   variantCombinationCosts={};
-  variantCostGroupIndexes=Array.isArray(p?.variantCostGroupNames)?savedGroups.map((g,i)=>p.variantCostGroupNames.includes(g.name)?i:-1).filter(i=>i>=0):null;
+  variantCostGroupExcludedIndexes=Array.isArray(p?.variantCostGroupNames)?savedGroups.map((g,i)=>p.variantCostGroupNames.includes(g.name)?-1:i).filter(i=>i>=0):[];
   variantDerivedAttributeName=String(p?.variantDerivedAttributeName||"");
   variantDerivedValues=p?.variantDerivedValues&&typeof p.variantDerivedValues==="object"?{...p.variantDerivedValues}:{};
   if(Array.isArray(p?.variantCombinations))p.variantCombinations.forEach(combo=>{
@@ -408,7 +408,7 @@ $("productGallery")?.addEventListener("change",async event=>{
 
 function variantCombinationKey(selections){return JSON.stringify((selections||[]).map(x=>String(x.optionValue||"")));}
 function activeVariantGroups(){return variantGroups.filter(g=>g&&Array.isArray(g.options)&&g.options.length);}
-function selectedCostGroups(){const groups=activeVariantGroups();if(variantCostGroupIndexes===null)variantCostGroupIndexes=groups.map((g,i)=>String(g.name||"").trim().toLowerCase()==="color"?-1:i).filter(i=>i>=0);return groups.filter((g,i)=>variantCostGroupIndexes.includes(i));}
+function selectedCostGroups(){return activeVariantGroups().filter((g,i)=>!variantCostGroupExcludedIndexes.includes(i));}
 function buildVariantCombinations(sourceGroups=selectedCostGroups()){
  if(!sourceGroups.length)return [];
  const result=[];
@@ -425,7 +425,7 @@ function renderVariantCombinations(){
  const groups=activeVariantGroups();
  if(!groups.length){section.hidden=true;host.innerHTML="";settings.innerHTML="";derivedHost.innerHTML="";return;}
  section.hidden=false;selectedCostGroups();
- settings.innerHTML='<div class="variant-combination-heading"><strong>Cost Price কোন Variant-এর ওপর নির্ভর করবে?</strong><small>যেসব group-এর দাম পরিবর্তন করে শুধু সেগুলো নির্বাচন করুন। Color-এর আলাদা Cost Price না থাকলে Color নির্বাচন করবেন না।</small></div><div class="variant-cost-group-list">'+groups.map((g,i)=>'<label><input type="checkbox" data-cost-group="'+i+'" '+(variantCostGroupIndexes.includes(i)?"checked":"")+'> '+esc(g.name||("Variant "+(i+1)))+'</label>').join("")+'</div><div class="variant-derived-config"><label for="variantDerivedAttributeName">Auto-derived information (ঐচ্ছিক)</label><input id="variantDerivedAttributeName" value="'+esc(variantDerivedAttributeName)+'" placeholder="e.g. Weight"><small>এই তথ্য নির্বাচিত Cost Price group অনুযায়ী automatically দেখাবে; আলাদা Variant হিসেবে যোগ করতে হবে না।</small></div>';
+ settings.innerHTML='<div class="variant-combination-heading"><strong>Cost Price কোন Variant-এর ওপর নির্ভর করবে?</strong><small>যেসব group-এর দাম পরিবর্তন করে শুধু সেগুলো নির্বাচন করুন। Color-এর আলাদা Cost Price না থাকলে Color নির্বাচন করবেন না।</small></div><div class="variant-cost-group-list">'+groups.map((g,i)=>'<label><input type="checkbox" data-cost-group="'+i+'" '+(!variantCostGroupExcludedIndexes.includes(i)?"checked":"")+'> '+esc(g.name||("Variant "+(i+1)))+'</label>').join("")+'</div><div class="variant-derived-config"><label for="variantDerivedAttributeName">Auto-derived information (ঐচ্ছিক)</label><input id="variantDerivedAttributeName" value="'+esc(variantDerivedAttributeName)+'" placeholder="e.g. Weight"><small>এই তথ্য নির্বাচিত Cost Price group অনুযায়ী automatically দেখাবে; আলাদা Variant হিসেবে যোগ করতে হবে না।</small></div>';
  const costGroups=selectedCostGroups(),combinations=buildVariantCombinations(costGroups);
  host.innerHTML=costGroups.length?(combinations.length?'<div class="variant-combination-heading"><strong>Cost Price by valid combination</strong><small>প্রতিটি combination-এর Cost Price একবার লিখুন। Color-এর মতো অন্য group যোগ হলেও একই দাম প্রযোজ্য থাকবে।</small></div><div class="variant-combination-table-wrap"><table class="variant-combination-table"><thead><tr>'+costGroups.map(g=>'<th>'+esc(g.name||"Variant")+'</th>').join("")+'<th>Cost Price (৳) *</th></tr></thead><tbody>'+combinations.map(combo=>{
   const key=variantCombinationKey(combo.selections),value=variantCombinationCosts[key]??"";
@@ -441,18 +441,18 @@ function renderVariantGroups(){
   wrap.innerHTML=variantGroups.map((group,gi)=>'<section class="variant-group-card"><div class="variant-group-top"><div class="variant-group-title"><label>Variant group '+(gi+1)+'</label><input data-vg-field="name" data-gi="'+gi+'" value="'+esc(group.name)+'" placeholder="e.g. Color, Size, Fabric"></div><button type="button" class="variant-remove-btn" data-remove-group="'+gi+'">Remove group</button></div><div class="variant-options">'+group.options.map((option,oi)=>'<div class="variant-option-card"><div class="variant-option-top"><strong>Option '+(oi+1)+'</strong><button type="button" class="variant-remove-btn" data-remove-option="'+gi+':'+oi+'">Remove</button></div><div class="variant-option-fields"><div><label>Option name *</label><input data-vo-field="value" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.value)+'" placeholder="e.g. Black / XL"></div><div><label>Option SKU</label><input data-vo-field="sku" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.sku)+'" placeholder="Optional SKU"></div><div><label>Selling price (৳)</label><input type="number" min="0" step="0.01" data-vo-field="price" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.price)+'" placeholder="Optional"></div><div><label>Stock</label><input type="number" min="0" step="1" data-vo-field="stock" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.stock)+'" placeholder="Optional"></div></div><div class="variant-image-row"><div class="variant-image-preview">'+(option.imageUrl?'<img src="'+esc(option.imageUrl)+'" alt="Variant image">':'<span>No image</span>')+'</div><div class="variant-image-controls"><label>Select image from Product Gallery</label><select data-vo-field="imageChoice" data-gi="'+gi+'" data-oi="'+oi+'"><option value="">No specific image</option>'+gallery.map((url,index)=>'<option value="saved:'+index+'" '+(option.imageChoice==='saved:'+index?'selected':'')+'>Photo '+(index+1)+(index===0?' · Main':'')+'</option>').join('')+'</select><small class="field-hint">Product Gallery-তে আপলোড করা ছবিগুলো থেকেই নির্বাচন করুন।</small></div></div></div>').join('')+'</div><button type="button" class="btn btn-outline btn-small" data-add-option="'+gi+'">＋ Add option</button></section>').join('');
   renderVariantCombinations();
 }
-$("addVariantGroupBtn")?.addEventListener("click",()=>{const index=variantGroups.length;variantGroups.push({name:"",options:[]});if(variantCostGroupIndexes!==null)variantCostGroupIndexes.push(index);renderVariantGroups();});
+$("addVariantGroupBtn")?.addEventListener("click",()=>{const index=variantGroups.length;variantGroups.push({name:"",options:[]});renderVariantGroups();});
 $("variantGroups")?.addEventListener("click",event=>{
-  const group=event.target.closest("[data-remove-group]"); if(group){const removed=Number(group.dataset.removeGroup);variantGroups.splice(removed,1);if(variantCostGroupIndexes!==null)variantCostGroupIndexes=variantCostGroupIndexes.filter(i=>i!==removed).map(i=>i>removed?i-1:i);renderVariantGroups();return;}
+  const group=event.target.closest("[data-remove-group]"); if(group){const removed=Number(group.dataset.removeGroup);variantGroups.splice(removed,1);variantCostGroupExcludedIndexes=variantCostGroupExcludedIndexes.filter(i=>i!==removed).map(i=>i>removed?i-1:i);renderVariantGroups();return;}
   const add=event.target.closest("[data-add-option]"); if(add){variantGroups[Number(add.dataset.addOption)].options.push({value:"",sku:"",price:"",stock:"",imageUrl:"",imageFile:null,imageChoice:""});renderVariantGroups();return;}
   const remove=event.target.closest("[data-remove-option]"); if(remove){const [gi,oi]=remove.dataset.removeOption.split(":").map(Number);variantGroups[gi].options.splice(oi,1);renderVariantGroups();}
 });
 $("variantGroups")?.addEventListener("input",event=>{
   const el=event.target,gi=Number(el.dataset.gi),oi=Number(el.dataset.oi);
-  if(el.dataset.vgField&&variantGroups[gi]){variantGroups[gi][el.dataset.vgField]=el.value;if(el.dataset.vgField==="name"&&variantCostGroupIndexes!==null){if(el.value.trim().toLowerCase()==="color")variantCostGroupIndexes=variantCostGroupIndexes.filter(i=>i!==gi);else if(!variantCostGroupIndexes.includes(gi))variantCostGroupIndexes.push(gi);}renderVariantCombinations();}
+  if(el.dataset.vgField&&variantGroups[gi]){variantGroups[gi][el.dataset.vgField]=el.value;if(el.dataset.vgField==="name"&&el.value.trim().toLowerCase()==="color"&&!variantCostGroupExcludedIndexes.includes(gi))variantCostGroupExcludedIndexes.push(gi);renderVariantCombinations();}
   if(el.dataset.voField&&variantGroups[gi]?.options[oi]){variantGroups[gi].options[oi][el.dataset.voField]=el.value;if(el.dataset.voField==="value")renderVariantCombinations();}
 });
-$("variantCombinationSettings")?.addEventListener("change",event=>{const input=event.target.closest("[data-cost-group]");if(!input)return;const index=Number(input.dataset.costGroup);if(variantCostGroupIndexes===null)variantCostGroupIndexes=[];if(input.checked&&!variantCostGroupIndexes.includes(index))variantCostGroupIndexes.push(index);if(!input.checked)variantCostGroupIndexes=variantCostGroupIndexes.filter(i=>i!==index);renderVariantCombinations();});
+$("variantCombinationSettings")?.addEventListener("change",event=>{const input=event.target.closest("[data-cost-group]");if(!input)return;const index=Number(input.dataset.costGroup);if(input.checked)variantCostGroupExcludedIndexes=variantCostGroupExcludedIndexes.filter(i=>i!==index);else if(!variantCostGroupExcludedIndexes.includes(index))variantCostGroupExcludedIndexes.push(index);renderVariantCombinations();});
 $("variantCombinationSettings")?.addEventListener("input",event=>{if(event.target.id==="variantDerivedAttributeName")variantDerivedAttributeName=event.target.value;});
 $("variantCombinationSettings")?.addEventListener("change",event=>{if(event.target.id==="variantDerivedAttributeName")renderVariantCombinations();});
 $("variantCombinationRows")?.addEventListener("input",event=>{

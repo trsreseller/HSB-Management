@@ -741,9 +741,9 @@ async function factoryImageBase64(url){
   return canvas.toDataURL("image/png").split(",")[1];
  }catch(error){console.warn("Factory sheet image could not be embedded:",url,error);return null;}
 }
-async function downloadFactoryGoogleSheet(){
- const button=$("downloadFactorySheet");
- if(button){button.disabled=true;button.textContent="Preparing Factory Sheet…";}
+async function downloadFactoryGoogleSheet(includeImages=true){
+ const button=$(includeImages?"downloadFactorySheetWithImages":"downloadFactorySheetWithoutImages");
+ if(button){button.disabled=true;button.textContent="Preparing…";}
  try{
   const selected=getFilteredOrders();
   if(!selected.length){toast("There are no matching orders to export.");return;}
@@ -762,8 +762,8 @@ async function downloadFactoryGoogleSheet(){
   const workbook=new ExcelJS.Workbook();workbook.creator="HSB Management";workbook.created=new Date();
   const sheet=workbook.addWorksheet("Factory Orders");
   sheet.views=[{state:"frozen",ySplit:1}];
-  const headers=["PRODUCT IMAGE","PRODUCT NAME / SKU","QTY",...columns,"NOTE","MERCHANT ID","PARCEL ID"];
-  const widths=[18,34,9,...columns.map(()=>18),30,17,19];
+  const headers=[...(includeImages?["PRODUCT IMAGE"]:[]),"PRODUCT NAME / SKU","QTY",...columns,"NOTE","MERCHANT ID","PARCEL ID"];
+  const widths=[...(includeImages?[18]:[]),34,9,...columns.map(()=>18),30,17,19];
   widths.forEach((width,index)=>sheet.getColumn(index+1).width=width);
   let rowNumber=1,imageCount=0;
   const border={top:{style:"thin",color:{argb:"FF555555"}},bottom:{style:"thin",color:{argb:"FF555555"}},left:{style:"thin",color:{argb:"FF555555"}},right:{style:"thin",color:{argb:"FF555555"}}};
@@ -787,10 +787,10 @@ async function downloadFactoryGoogleSheet(){
     if(selections.length)selections.forEach(selection=>{variantMap[String(selection.groupName||"Variant")]=String(selection.optionValue||"");});
     else String(item.variant||"").split(/\s*\/\s*/).filter(Boolean).forEach(part=>{const ix=part.indexOf(":");if(ix>=0)variantMap[part.slice(0,ix).trim()]=part.slice(ix+1).trim();else variantMap.Variant=part.trim();});
     const row=sheet.getRow(rowNumber++);
-    row.values=["",String(item.name||item.productName||"Product")+(item.sku||item.productSku?"\\nSKU: "+(item.sku||item.productSku):""),Number(item.quantity||1),...columns.map(name=>variantMap[name]||"—"),item.note||item.itemNote||item.productNote||order.customerNote||order.customer?.note||order.note||"—",merchantId(order),parcelId(order)];
+    row.values=[...(includeImages?[""]:[]),String(item.name||item.productName||"Product")+(item.sku||item.productSku?"\\nSKU: "+(item.sku||item.productSku):""),Number(item.quantity||1),...columns.map(name=>variantMap[name]||"—"),item.note||item.itemNote||item.productNote||order.customerNote||order.customer?.note||order.note||"—",merchantId(order),parcelId(order)];
     row.height=78;
     row.eachCell(cell=>{cell.font={name:"Arial",size:15,color:{argb:"FF111111"}};cell.alignment={vertical:"middle",horizontal:"center",wrapText:true};cell.border=border;});
-    row.getCell(2).alignment={vertical:"middle",horizontal:"left",wrapText:true};
+    row.getCell(includeImages?2:1).alignment={vertical:"middle",horizontal:"left",wrapText:true};
     const imageUrl=item.imageUrl||item.image||item.variantImageUrl||"";
     const imageData=await factoryImageBase64(imageUrl);
     if(imageData){const imageId=workbook.addImage({base64:imageData,extension:"png"});sheet.addImage(imageId,{tl:{col:0.12,row:rowNumber-1+0.06},br:{col:0.88,row:rowNumber-1+0.94},editAs:"oneCell"});imageCount++;}
@@ -804,13 +804,13 @@ async function downloadFactoryGoogleSheet(){
   const buffer=await workbook.xlsx.writeBuffer();
   const blob=new Blob([buffer],{type:"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"});
   const url=URL.createObjectURL(blob),link=document.createElement("a");
-  link.href=url;link.download="HSB-Factory-Orders-"+new Date().toISOString().slice(0,10)+".xlsx";
+  link.href=url;link.download="HSB-Factory-Orders-"+(includeImages?"With-Pictures-":"Without-Pictures-")+new Date().toISOString().slice(0,10)+".xlsx";
   document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
-  toast("Factory sheet downloaded with "+imageCount+" embedded product image(s).");
+  toast("Factory sheet downloaded "+(includeImages?"with":"without")+" pictures. Embedded images: "+imageCount+". ");
  }catch(error){console.error("Factory Sheet export failed:",error);toast(error.message||"Could not create factory sheet.");}
- finally{if(button){button.disabled=false;button.textContent="⇩ Download Google Sheet";}}
+ finally{if(button){button.disabled=false;button.textContent=includeImages?"⇩ Download Factory Sheet (With Pictures)":"⇩ Download Factory Sheet (Without Pictures)";}}
 }
-$("downloadFactorySheet")?.addEventListener("click",downloadFactoryGoogleSheet);
+$("downloadFactorySheetWithImages")?.addEventListener("click",()=>downloadFactoryGoogleSheet(true));\n$("downloadFactorySheetWithoutImages")?.addEventListener("click",()=>downloadFactoryGoogleSheet(false));
 
 async function printFilteredOrders(includeCustomerDetails){
  const selected=getFilteredOrders();

@@ -350,12 +350,26 @@ function renderEntryVariantFields(){
  const costNames=Array.isArray(p.variantCostGroupNames)?p.variantCostGroupNames:groups.map(g=>g.name);
  const costSelections=groups.map((g,i)=>({groupName:String(g.name||"Variant"),optionValue:String($("entryVariant_"+i)?.selectedOptions?.[0]?.dataset?.optionValue||"")})).filter(x=>costNames.includes(x.groupName)&&x.optionValue);
  const costKey=JSON.stringify(costSelections.map(x=>x.optionValue));
- const combo=(p.variantCombinations||[]).find(c=>String(c.key||"")===costKey||JSON.stringify((c.selections||[]).map(x=>String(x.optionValue||"")) )===costKey);
+ const combo=findEntryCostCombination(p,costSelections);
  wrap.innerHTML=groups.map((g,i)=>{
   const mode=g.mode||(costNames.includes(g.name)?"cost":"independent"),dependent=mode==="dependent";
   const autoValue=combo?.dependentValues?.[g.name]||"";
   return '<div class="staff-field"><label for="entryVariant_'+i+'">'+escapeEntryText(g.name||("Variant "+(i+1)))+(dependent?' · Auto':'')+'</label><select class="entry-variant-select" id="entryVariant_'+i+'" data-variant-group="'+i+'" '+(dependent?'disabled':'')+'><option value="">'+(dependent?"Choose Cost Variants first":"Choose "+escapeEntryText(g.name||"option"))+'</option>'+g.options.map((o,j)=>'<option value="'+j+'" data-option-value="'+escapeEntryText(o.value||"")+'" '+(dependent&&o.value===autoValue?"selected":(!dependent&&String(previous[i]??"")===String(j)?"selected":""))+'>'+escapeEntryText(o.value||("Option "+(j+1)))+(o.sku?" · SKU "+escapeEntryText(o.sku):"")+'</option>').join("")+'</select>'+(dependent?'<small>Automatically selected from the Cost Variant combination.</small>':'')+'</div>';
  }).join("");
+}
+function findEntryCostCombination(p,costSelections){
+ const combinations=Array.isArray(p?.variantCombinations)?p.variantCombinations:[];
+ const target=Array.isArray(costSelections)?costSelections:[];
+ const key=JSON.stringify(target.map(x=>String(x.optionValue??"")));
+ return combinations.find(combo=>{
+  const saved=Array.isArray(combo?.selections)?combo.selections:[];
+  if(saved.length!==target.length)return false;
+  const savedByName=new Map(saved.map(x=>[String(x.groupName||""),String(x.optionValue??"")]));
+  if(target.every(x=>savedByName.has(String(x.groupName||"")))){
+   return target.every(x=>savedByName.get(String(x.groupName||""))===String(x.optionValue??""));
+  }
+  return String(combo?.key||"")===key||JSON.stringify(saved.map(x=>String(x.optionValue??"")) )===key;
+ })||combinations.find(combo=>String(combo?.key||"")===key);
 }
 function getCustomizeEntryCost(p){
  const combinations=Array.isArray(p?.variantCombinations)?p.variantCombinations:[];
@@ -392,7 +406,7 @@ function getSelectedEntryVariant(){
   if(mode==="dependent"){
    const costSelected=groups.map((g,j)=>({groupName:String(g.name||"Variant"),optionValue:String(groups[j].options[Number($("entryVariant_"+j)?.value)]?.value||"")})).filter(x=>costNames.includes(x.groupName));
    const key=JSON.stringify(costSelected.map(x=>x.optionValue));
-   const combo=(p.variantCombinations||[]).find(c=>String(c.key||"")===key||JSON.stringify((c.selections||[]).map(x=>String(x.optionValue||"")) )===key);
+   const combo=findEntryCostCombination(p,costSelected);
    const mapped=String(combo?.dependentValues?.[group.name]||"");
    option=group.options.find(o=>String(o.value)===mapped);
    if(!option)return {error:"No "+group.name+" mapping exists for the selected Cost Variant combination. Ask the Boss to complete the product setup."};
@@ -402,7 +416,7 @@ function getSelectedEntryVariant(){
   parts.push((group.name||"Variant")+": "+(option.value||""));if(option.sku)skus.push(option.sku);if(option.imageUrl)images.push(option.imageUrl);
  }
  const costSelections=selections.filter(x=>costNames.includes(x.groupName)),key=JSON.stringify(costSelections.map(x=>x.optionValue));
- const combination=(Array.isArray(p.variantCombinations)?p.variantCombinations:[]).find(combo=>String(combo.key||"")===key||JSON.stringify((combo.selections||[]).map(x=>String(x.optionValue||"")) )===key);
+ const combination=findEntryCostCombination(p,costSelections);
  const rawCost=combination?.costPrice,costPrice=rawCost!==undefined&&rawCost!==null&&rawCost!==""&&Number.isFinite(Number(rawCost))?Number(rawCost):null;
  if(costPrice===null)return {error:"Boss has not set a valid Cost Price for this exact Cost Variant combination. Please contact the Boss."};
  return {label:parts.join(" / "),sku:skus.join(" / "),imageUrl:images[0]||entryProductImage(p||{}),costPrice,variantSelections:selections};

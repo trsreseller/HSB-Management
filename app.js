@@ -363,7 +363,7 @@ function openProductPage(p){
   savedGroups.flatMap(group=>group.options).forEach(option=>{if(option.imageUrl&&!existingGalleryImages.includes(option.imageUrl))existingGalleryImages.push(option.imageUrl);});
   variantGroups=savedGroups.map(group=>({name:group.name,mode:group.mode||"",dependencies:{...(group.dependencies||{})},options:group.options.map(option=>({...option,imageChoice:option.imageUrl&&existingGalleryImages.includes(option.imageUrl)?"saved:"+existingGalleryImages.indexOf(option.imageUrl):""}))}));
   variantCombinationCosts={};
-  variantCostGroupExcludedIndexes=Array.isArray(p?.variantCostGroupNames)?savedGroups.map((g,i)=>p.variantCostGroupNames.includes(g.name)?-1:i).filter(i=>i>=0):[];savedGroups.forEach((g,i)=>{if(!g.mode)g.mode=variantCostGroupExcludedIndexes.includes(i)?"independent":"cost";});
+  variantCostGroupExcludedIndexes=Array.isArray(p?.variantCostGroupNames)?savedGroups.map((g,i)=>p.variantCostGroupNames.includes(g.name)?-1:i).filter(i=>i>=0):[];savedGroups.forEach((g,i)=>{if(!g.mode)g.mode=variantCostGroupExcludedIndexes.includes(i)?"independent":"cost";if(variantGroups[i]&&!variantGroups[i].mode)variantGroups[i].mode=g.mode;});
   variantDerivedAttributeName=String(p?.variantDerivedAttributeName||"");
   variantDerivedValues=p?.variantDerivedValues&&typeof p.variantDerivedValues==="object"?{...p.variantDerivedValues}:{};
   if(Array.isArray(p?.variantCombinations))p.variantCombinations.forEach(combo=>{

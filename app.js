@@ -403,7 +403,7 @@ $("productGallery")?.addEventListener("change",async event=>{
   $("galleryUploadStatus").textContent=uploaded+" image(s) uploaded"+(failed?", "+failed+" failed":"")+". × চাপলে ছবি মুছে যাবে।";
 });
 
-function variantCombinationKey(selections){return JSON.stringify((selections||[]).map(x=>({groupName:String(x.groupName||""),optionValue:String(x.optionValue||"")})));}
+function variantCombinationKey(selections){return JSON.stringify((selections||[]).map(x=>String(x.optionValue||"")));}
 function buildVariantCombinations(){
  const groups=variantGroups.filter(g=>g&&Array.isArray(g.options)&&g.options.length);
  if(!groups.length)return [];
@@ -437,7 +437,7 @@ function renderVariantGroups(){
 $("addVariantGroupBtn")?.addEventListener("click",()=>{variantGroups.push({name:"",options:[]});renderVariantGroups();});
 $("variantGroups")?.addEventListener("click",event=>{
   const group=event.target.closest("[data-remove-group]"); if(group){variantGroups.splice(Number(group.dataset.removeGroup),1);renderVariantGroups();return;}
-  const add=event.target.closest("[data-add-option]"); if(add){variantGroups[Number(add.dataset.addOption)].options.push({value:"",sku:"",price:"",costPrice:"",stock:"",imageUrl:"",imageFile:null,imageChoice:""});renderVariantGroups();return;}
+  const add=event.target.closest("[data-add-option]"); if(add){variantGroups[Number(add.dataset.addOption)].options.push({value:"",sku:"",price:"",stock:"",imageUrl:"",imageFile:null,imageChoice:""});renderVariantGroups();return;}
   const remove=event.target.closest("[data-remove-option]"); if(remove){const [gi,oi]=remove.dataset.removeOption.split(":").map(Number);variantGroups[gi].options.splice(oi,1);renderVariantGroups();}
 });
 $("variantGroups")?.addEventListener("input",event=>{

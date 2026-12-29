@@ -138,7 +138,7 @@ export async function generateOrderInvoiceJpg(order, branding = {}) {
   const tableHeaderHeight = 58;
   const tableHeight = rows.reduce((sum, row) => sum + row.height, 0) || 82;
   const totalsTop = tableTop + tableHeaderHeight + tableHeight + 38;
-  const totalsRows = 4 + (discount ? 1 : 0);
+  const totalsRows = 5 + (discount ? 1 : 0);
   const totalsHeight = totalsRows * 43 + 44;
   const noteHeight = note ? Math.max(86, wrap(note, CONTENT, 19, 500).length * 29 + 58) : 0;
   const footerHeight = Math.max(150, wrap(thankYou, CONTENT - 40, 21, 700).length * 31 + 100);

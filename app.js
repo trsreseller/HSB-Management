@@ -812,7 +812,8 @@ async function downloadFactoryGoogleSheet(includeImages=true){
  }catch(error){console.error("Factory Sheet export failed:",error);toast(error.message||"Could not create factory sheet.");}
  finally{if(button){button.disabled=false;button.textContent=includeImages?"⇩ Download Factory Sheet (With Pictures)":"⇩ Download Factory Sheet (Without Pictures)";}}
 }
-$("downloadFactorySheetWithImages")?.addEventListener("click",()=>downloadFactoryGoogleSheet(true));\n$("downloadFactorySheetWithoutImages")?.addEventListener("click",()=>downloadFactoryGoogleSheet(false));
+$("downloadFactorySheetWithImages")?.addEventListener("click",()=>downloadFactoryGoogleSheet(true));
+$("downloadFactorySheetWithoutImages")?.addEventListener("click",()=>downloadFactoryGoogleSheet(false));
 
 async function printFilteredOrders(includeCustomerDetails){
  const selected=getFilteredOrders();

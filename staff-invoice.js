@@ -1,5 +1,5 @@
 import {doc,getDoc} from "https://www.gstatic.com/firebasejs/12.16.0/firebase-firestore.js";
-import {generateOrderInvoiceJpg} from "/invoice-generator.js?v=20261229-08";
+import {generateOrderInvoiceJpg} from "/invoice-generator.js?v=20261229-09";
 
 const defaultBranding={companyName:"HomeStyle BD",logoUrl:"",thankYouMessage:"Thank you for shopping with HomeStyle BD.",phone:"",email:"",address:""};
 

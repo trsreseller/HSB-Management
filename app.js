@@ -407,8 +407,9 @@ $("productGallery")?.addEventListener("change",async event=>{
 });
 
 function variantCombinationKey(selections){return JSON.stringify((selections||[]).map(x=>String(x.optionValue||"")));}
-function activeVariantGroups(){return variantGroups.filter(g=>g&&Array.isArray(g.options)&&g.options.length);}
-function selectedCostGroups(){return activeVariantGroups().filter((g,i)=>!variantCostGroupExcludedIndexes.includes(i));}
+function activeVariantGroupEntries(){return variantGroups.map((group,index)=>({group,index})).filter(entry=>entry.group&&Array.isArray(entry.group.options)&&entry.group.options.length);}
+function activeVariantGroups(){return activeVariantGroupEntries().map(entry=>entry.group);}
+function selectedCostGroups(){return activeVariantGroupEntries().filter(entry=>!variantCostGroupExcludedIndexes.includes(entry.index)).map(entry=>entry.group);}
 function buildVariantCombinations(sourceGroups=selectedCostGroups()){
  if(!sourceGroups.length)return [];
  const result=[];
@@ -422,10 +423,10 @@ function buildVariantCombinations(sourceGroups=selectedCostGroups()){
 }
 function renderVariantCombinations(){
  const section=$("variantCombinationSection"),host=$("variantCombinationRows"),settings=$("variantCombinationSettings"),derivedHost=$("variantDerivedRows");if(!section||!host||!settings||!derivedHost)return;
- const groups=activeVariantGroups();
+ const entries=activeVariantGroupEntries(),groups=entries.map(entry=>entry.group);
  if(!groups.length){section.hidden=true;host.innerHTML="";settings.innerHTML="";derivedHost.innerHTML="";return;}
  section.hidden=false;selectedCostGroups();
- settings.innerHTML='<div class="variant-combination-heading"><strong>Cost Price কোন Variant-এর ওপর নির্ভর করবে?</strong><small>যেসব group-এর দাম পরিবর্তন করে শুধু সেগুলো নির্বাচন করুন। Color-এর আলাদা Cost Price না থাকলে Color নির্বাচন করবেন না।</small></div><div class="variant-cost-group-list">'+groups.map((g,i)=>'<label><input type="checkbox" data-cost-group="'+i+'" '+(!variantCostGroupExcludedIndexes.includes(i)?"checked":"")+'> '+esc(g.name||("Variant "+(i+1)))+'</label>').join("")+'</div><div class="variant-derived-config"><label for="variantDerivedAttributeName">Auto-derived information (ঐচ্ছিক)</label><input id="variantDerivedAttributeName" value="'+esc(variantDerivedAttributeName)+'" placeholder="e.g. Weight"><small>এই তথ্য নির্বাচিত Cost Price group অনুযায়ী automatically দেখাবে; আলাদা Variant হিসেবে যোগ করতে হবে না।</small></div>';
+ settings.innerHTML='<div class="variant-combination-heading"><strong>Cost Price কোন Variant-এর ওপর নির্ভর করবে?</strong><small>যেসব group-এর দাম পরিবর্তন করে শুধু সেগুলো নির্বাচন করুন। Color-এর আলাদা Cost Price না থাকলে Color নির্বাচন করবেন না।</small></div><div class="variant-cost-group-list">'+groups.map((g,i)=>'<label><input type="checkbox" data-cost-group="'+entries[i].index+'" '+(!variantCostGroupExcludedIndexes.includes(entries[i].index)?"checked":"")+'> '+esc(g.name||("Variant "+(i+1)))+'</label>').join("")+'</div><div class="variant-derived-config"><label for="variantDerivedAttributeName">Auto-derived information (ঐচ্ছিক)</label><input id="variantDerivedAttributeName" value="'+esc(variantDerivedAttributeName)+'" placeholder="e.g. Weight"><small>এই তথ্য নির্বাচিত Cost Price group অনুযায়ী automatically দেখাবে; আলাদা Variant হিসেবে যোগ করতে হবে না।</small></div>';
  const costGroups=selectedCostGroups(),combinations=buildVariantCombinations(costGroups);
  host.innerHTML=costGroups.length?(combinations.length?'<div class="variant-combination-heading"><strong>Cost Price by valid combination</strong><small>প্রতিটি combination-এর Cost Price একবার লিখুন। Color-এর মতো অন্য group যোগ হলেও একই দাম প্রযোজ্য থাকবে।</small></div><div class="variant-combination-table-wrap"><table class="variant-combination-table"><thead><tr>'+costGroups.map(g=>'<th>'+esc(g.name||"Variant")+'</th>').join("")+'<th>Cost Price (৳) *</th></tr></thead><tbody>'+combinations.map(combo=>{
   const key=variantCombinationKey(combo.selections),value=variantCombinationCosts[key]??"";

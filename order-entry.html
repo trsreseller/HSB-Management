@@ -331,21 +331,22 @@ if(new URLSearchParams(location.search).get("embedded")==="1"){
 
 
 const config={apiKey:"AIzaSyD0uAKrik-YSl6NJW28f186XIDhNExqB9I",authDomain:"hsb-management.firebaseapp.com",projectId:"hsb-management",storageBucket:"hsb-management.firebasestorage.app",messagingSenderId:"43962072905",appId:"1:43962072905:web:66441eab2e4ddd79afe498"};
-const app=initializeApp(config),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);let currentProfile=null,currentUser=null,entryProducts=[],entryItems=[],lastSubmittedOrderId="",lastSubmittedOrderForInvoice=null,assignedSteadfastAccounts=[],entryOrderMode="normal";
+const app=initializeApp(config),auth=getAuth(app),db=getFirestore(app),$=id=>document.getElementById(id);let currentProfile=null,currentUser=null,entryProducts=[],entryItems=[],lastSubmittedOrderId="",lastSubmittedOrderForInvoice=null,assignedSteadfastAccounts=[],entryOrderMode="normal",entryVariantProductId="";
 const COURIER_WORKER_URL="https://hsb-steadfast-api.homestylebd37.workers.dev";
 function entryMoney(v){return "৳"+Number(v||0).toLocaleString("en-BD",{maximumFractionDigits:2});}
 function selectedEntryProduct(){return entryProducts.find(p=>p.id===$("entryProduct").value);}
 function renderEntryVariantFields(){
  const p=selectedEntryProduct(),wrap=$("entryVariantFields");
- if(!p){wrap.innerHTML='<div class="staff-no-access">Select a product to view its available variants.</div>';return;}
+ if(!p){entryVariantProductId="";wrap.innerHTML='<div class="staff-no-access">Select a product to view its available variants.</div>';return;}
+ const sameProduct=entryVariantProductId===p.id;entryVariantProductId=p.id;
  const groups=Array.isArray(p.variants)?p.variants.filter(g=>g&&typeof g==="object"&&Array.isArray(g.options)&&g.options.length):[];
  if(!groups.length){wrap.innerHTML='<div class="staff-no-access">This product has no selectable variants.</div>';return;}
  if(entryOrderMode==="customize"){
-  const previous=Object.fromEntries([...wrap.querySelectorAll(".entry-custom-variant-input")].map(el=>[el.dataset.variantGroup,el.value]));
+  const previous=sameProduct?Object.fromEntries([...wrap.querySelectorAll(".entry-custom-variant-input")].map(el=>[el.dataset.variantGroup,el.value])):{};
   wrap.innerHTML=groups.map((g,i)=>'<div class="staff-field"><label for="entryCustomVariant_'+i+'">'+escapeEntryText(g.name||("Variant "+(i+1)))+' *</label><input class="entry-custom-variant-input" id="entryCustomVariant_'+i+'" data-variant-group="'+i+'" type="text" maxlength="100" autocomplete="off" placeholder="Enter custom '+escapeEntryText(g.name||"variant")+'" value="'+escapeEntryText(previous[i]||"")+'"><small>Enter your own '+escapeEntryText(g.name||"variant")+' name.</small></div>').join("");
   return;
  }
- const previous=Object.fromEntries([...wrap.querySelectorAll(".entry-variant-select")].map((el,i)=>[i,el.value]));
+ const previous=sameProduct?Object.fromEntries([...wrap.querySelectorAll(".entry-variant-select")].map((el,i)=>[i,el.value])):{};
  const costNames=Array.isArray(p.variantCostGroupNames)?p.variantCostGroupNames:groups.map(g=>g.name);
  const costSelections=groups.map((g,i)=>({groupName:String(g.name||"Variant"),optionValue:String($("entryVariant_"+i)?.selectedOptions?.[0]?.dataset?.optionValue||"")})).filter(x=>costNames.includes(x.groupName)&&x.optionValue);
  const costKey=JSON.stringify(costSelections.map(x=>x.optionValue));
@@ -605,7 +606,7 @@ $("staffOrderForm").addEventListener("submit",async e=>{
   const orderNumber="HSB-"+Date.now().toString().slice(-9);
   const savedOrder=await addDoc(collection(db,"orders"),{orderNumber,customerName:$("orderCustomerName").value.trim(),customerPhone:$("orderCustomerPhone").value.trim(),customerAddress:$("orderCustomerAddress").value.trim(),customer:{name:$("orderCustomerName").value.trim(),phone:$("orderCustomerPhone").value.trim(),address:$("orderCustomerAddress").value.trim(),note:$("entryCustomerNote").value.trim()},items:entryItems.map(it=>({...it})),subtotal,deliveryCharge:delivery,total,totalAmount:total,advancePayment,advancePaid:advancePayment,balanceDue,paymentStatus:advancePayment>=total?"paid":advancePayment>0?"partially_paid":"unpaid",status:"pending",moderatorUid:currentUser.uid,moderatorName:currentProfile.name||currentUser.displayName||"Staff",moderatorEmail:currentUser.email||"",staffUid:currentUser.uid,staffName:currentProfile.name||"Staff",createdAt:serverTimestamp()});
   lastSubmittedOrderId=savedOrder.id;lastSubmittedOrderForInvoice={id:savedOrder.id,orderNumber,customerName:$("orderCustomerName").value.trim(),customerPhone:$("orderCustomerPhone").value.trim(),customerAddress:$("orderCustomerAddress").value.trim(),customer:{name:$("orderCustomerName").value.trim(),phone:$("orderCustomerPhone").value.trim(),address:$("orderCustomerAddress").value.trim(),note:$("entryCustomerNote").value.trim()},customerNote:$("entryCustomerNote").value.trim(),items:entryItems.map(it=>({...it})),subtotal,deliveryCharge:delivery,total,totalAmount:total,advancePayment,advancePaid:advancePayment,balanceDue,createdAt:new Date()};
-  $("staffOrderForm").reset();$("entryDeliveryCharge").value="0";$("entryAdvancePayment").value="0";entryItems=[];renderEntryItems();clearEntryDraft();goEntryStep(1,false);$("entryOrderError").textContent="";$("entrySuccessText").textContent="Order number: "+orderNumber;$("entrySuccessNotice").hidden=false;await loadAssignedSteadfastAccounts();await loadEntryProducts();
+  $("staffOrderForm").reset();entryOrderMode="normal";document.querySelectorAll("[data-entry-mode]").forEach(item=>{const active=item.dataset.entryMode==="normal";item.classList.toggle("active",active);item.setAttribute("aria-pressed",String(active));});entryVariantProductId="";$("entryDeliveryCharge").value="0";$("entryAdvancePayment").value="0";entryItems=[];renderEntryItems();clearEntryDraft();goEntryStep(1,false);$("entryOrderError").textContent="";$("entrySuccessText").textContent="Order number: "+orderNumber;$("entrySuccessNotice").hidden=false;await loadAssignedSteadfastAccounts();await loadEntryProducts();
  }catch(err){console.error("Order entry:",err);$("entryOrderError").textContent=err?.message||"Order could not be submitted. Please retry or contact the Boss.";}
  finally{btn.disabled=false;btn.textContent="Submit order";}
 });

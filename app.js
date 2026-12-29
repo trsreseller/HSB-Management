@@ -743,7 +743,7 @@ async function factoryImageBase64(url){
 }
 async function downloadFactoryGoogleSheet(){
  const button=$("downloadFactorySheet");
- if(button){button.disabled=true;button.textContent="Preparing Sheet…";}
+ if(button){button.disabled=true;button.textContent="Preparing Factory Sheet…";}
  try{
   const selected=getFilteredOrders();
   if(!selected.length){toast("There are no matching orders to export.");return;}
@@ -752,47 +752,53 @@ async function downloadFactoryGoogleSheet(){
   selected.forEach(order=>(Array.isArray(order.items)?order.items:[]).forEach(item=>{
    const selections=Array.isArray(item.variantSelections)?item.variantSelections:[];
    if(selections.length)selections.forEach(selection=>{const name=String(selection.groupName||"Variant").trim();if(name&&!variantNames.includes(name))variantNames.push(name);});
-   else String(item.variant||"").split(/\s*\/\s*/).filter(Boolean).forEach(part=>{const name=part.includes(":")?part.split(":")[0].trim():"Variant";if(name&&!variantNames.includes(name))variantNames.push(name);});
+   else String(item.variant||"").split(/\\s*\\/\\s*/).filter(Boolean).forEach(part=>{const name=part.includes(":")?part.split(":")[0].trim():"Variant";if(name&&!variantNames.includes(name))variantNames.push(name);});
   }));
+  const columns=variantNames.length?variantNames:["Variant"];
   const merchantIdsByAccount={};
-  try{const snap=await getDocs(collection(db,"courierIntegrations"));snap.forEach(d=>{merchantIdsByAccount[d.id]=(d.data()||{}).merchantId||"";});}catch(error){console.warn("Could not load merchant IDs for sheet export:",error);}
-  const parcelId=o=>o.courierBooking?.consignmentId||o.courierBooking?.parcelId||o.consignmentId||o.parcelId||o.courierBooking?.trackingCode||o.trackingCode||"";
-  const merchantId=o=>o.courierBooking?.merchantId||o.courierBooking?.merchantID||merchantIdsByAccount[o.courierBooking?.accountId]||"";
-  const workbook=new ExcelJS.Workbook();
-  workbook.creator="HSB Management";workbook.created=new Date();
-  const sheet=workbook.addWorksheet("Factory Orders",{views:[{state:"frozen",ySplit:1}]});
-  const headers=["Order Number","Order Date","Customer Name","Customer Phone","Customer Address","Order Status","Product Image","Product Name","SKU","Quantity",...variantNames,"Product Note","Merchant ID","Parcel ID"];
-  sheet.addRow(headers);
-  const header=sheet.getRow(1);header.height=34;
-  header.eachCell(cell=>{cell.font={bold:true,size:12,color:{argb:"FFFFFFFF"}};cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FF263445"}};cell.alignment={vertical:"middle",horizontal:"center",wrapText:true};cell.border={top:{style:"thin"},bottom:{style:"thin"},left:{style:"thin"},right:{style:"thin"}};});
-  const widths=[18,16,22,18,32,16,17,32,16,10,...variantNames.map(()=>18),28,16,18];
-  widths.forEach((width,index)=>{sheet.getColumn(index+1).width=width;});
-  let rowNumber=2;
-  let imageCount=0;
+  try{const snap=await getDocs(collection(db,"courierIntegrations"));snap.forEach(d=>{merchantIdsByAccount[d.id]=(d.data()||{}).merchantId||"";});}catch(error){console.warn("Could not load merchant IDs for factory sheet:",error);}
+  const parcelId=o=>o.courierBooking?.consignmentId||o.courierBooking?.parcelId||o.consignmentId||o.parcelId||o.courierBooking?.trackingCode||o.trackingCode||"—";
+  const merchantId=o=>o.courierBooking?.merchantId||o.courierBooking?.merchantID||merchantIdsByAccount[o.courierBooking?.accountId]||"—";
+  const workbook=new ExcelJS.Workbook();workbook.creator="HSB Management";workbook.created=new Date();
+  const sheet=workbook.addWorksheet("Factory Orders");
+  sheet.views=[{state:"frozen",ySplit:1}];
+  const headers=["PRODUCT IMAGE","PRODUCT NAME / SKU","QTY",...columns,"NOTE","MERCHANT ID","PARCEL ID"];
+  const widths=[18,34,9,...columns.map(()=>18),30,17,19];
+  widths.forEach((width,index)=>sheet.getColumn(index+1).width=width);
+  let rowNumber=1,imageCount=0;
+  const border={top:{style:"thin",color:{argb:"FF555555"}},bottom:{style:"thin",color:{argb:"FF555555"}},left:{style:"thin",color:{argb:"FF555555"}},right:{style:"thin",color:{argb:"FF555555"}}};
   for(const order of selected){
-   const customer=order.customer||{};
-   const base=[order.orderNumber||order.id,dateText(order.createdAt),order.customerName||customer.name||order.name||"",order.customerPhone||customer.phone||order.phone||"",order.customerAddress||customer.address||order.address||"",order.status||""];
+   const titleRow=sheet.getRow(rowNumber++);
+   titleRow.height=30;
+   sheet.mergeCells(titleRow.number,1,titleRow.number,headers.length);
+   const titleCell=titleRow.getCell(1);
+   titleCell.value="ORDER #"+(order.orderNumber||order.id)+"     "+dateText(order.createdAt)+"     MERCHANT ID: "+merchantId(order)+"     PARCEL ID: "+parcelId(order);
+   titleCell.font={name:"Arial",bold:true,size:16,color:{argb:"FF111111"}};
+   titleCell.alignment={vertical:"middle",horizontal:"left"};
+   titleCell.border=border;
+   const headerRow=sheet.getRow(rowNumber++);
+   headerRow.values=[...headers];
+   headerRow.height=38;
+   headerRow.eachCell(cell=>{cell.font={name:"Arial",bold:true,size:14,color:{argb:"FF111111"}};cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFD9D9D9"}};cell.alignment={vertical:"middle",horizontal:"center",wrapText:true};cell.border=border;});
    const items=Array.isArray(order.items)?order.items:[];
    for(const item of items){
     const variantMap={};
     const selections=Array.isArray(item.variantSelections)?item.variantSelections:[];
     if(selections.length)selections.forEach(selection=>{variantMap[String(selection.groupName||"Variant")]=String(selection.optionValue||"");});
-    else String(item.variant||"").split(/\s*\/\s*/).filter(Boolean).forEach(part=>{const ix=part.indexOf(":");if(ix>=0)variantMap[part.slice(0,ix).trim()]=part.slice(ix+1).trim();else variantMap.Variant=part.trim();});
-    const row=sheet.addRow([...base,"",item.name||item.productName||"Product",item.sku||item.productSku||"",Number(item.quantity||1),...variantNames.map(name=>variantMap[name]||""),item.note||item.itemNote||item.productNote||order.customerNote||customer.note||order.note||"",merchantId(order),parcelId(order)]);
-    row.height=82;
-    row.eachCell(cell=>{cell.font={name:"Arial",size:12,color:{argb:"FF111111"}};cell.alignment={vertical:"middle",horizontal:"center",wrapText:true};cell.border={top:{style:"thin",color:{argb:"FFB8B8B8"}},bottom:{style:"thin",color:{argb:"FFB8B8B8"}},left:{style:"thin",color:{argb:"FFB8B8B8"}},right:{style:"thin",color:{argb:"FFB8B8B8"}}};});
-    row.getCell(8).alignment={vertical:"middle",horizontal:"left",wrapText:true};
+    else String(item.variant||"").split(/\\s*\\/\\s*/).filter(Boolean).forEach(part=>{const ix=part.indexOf(":");if(ix>=0)variantMap[part.slice(0,ix).trim()]=part.slice(ix+1).trim();else variantMap.Variant=part.trim();});
+    const row=sheet.getRow(rowNumber++);
+    row.values=["",String(item.name||item.productName||"Product")+(item.sku||item.productSku?"\\nSKU: "+(item.sku||item.productSku):""),Number(item.quantity||1),...columns.map(name=>variantMap[name]||"—"),item.note||item.itemNote||item.productNote||order.customerNote||order.customer?.note||order.note||"—",merchantId(order),parcelId(order)];
+    row.height=78;
+    row.eachCell(cell=>{cell.font={name:"Arial",size:15,color:{argb:"FF111111"}};cell.alignment={vertical:"middle",horizontal:"center",wrapText:true};cell.border=border;});
+    row.getCell(2).alignment={vertical:"middle",horizontal:"left",wrapText:true};
     const imageUrl=item.imageUrl||item.image||item.variantImageUrl||"";
     const imageData=await factoryImageBase64(imageUrl);
-    if(imageData){
-     const imageId=workbook.addImage({base64:imageData,extension:"png"});
-     sheet.addImage(imageId,{tl:{col:6.12,row:rowNumber-1+0.06},br:{col:6.88,row:rowNumber-1+0.94},editAs:"oneCell"});
-     imageCount++;
-    }else if(imageUrl){row.getCell(7).value="Image unavailable";}
-    rowNumber++;
+    if(imageData){const imageId=workbook.addImage({base64:imageData,extension:"png"});sheet.addImage(imageId,{tl:{col:0.12,row:rowNumber-1+0.06},br:{col:0.88,row:rowNumber-1+0.94},editAs:"oneCell"});imageCount++;}
+    else if(imageUrl)row.getCell(1).value="Image unavailable";
    }
+   rowNumber++;
   }
-  sheet.autoFilter={from:{row:1,column:1},to:{row:1,column:headers.length}};
+  sheet.autoFilter={from:{row:2,column:1},to:{row:2,column:headers.length}};
   sheet.pageSetup={orientation:"landscape",paperSize:9,fitToPage:true,fitToWidth:1,fitToHeight:0};
   sheet.headerFooter.oddFooter="HSB Management Factory Orders";
   const buffer=await workbook.xlsx.writeBuffer();
@@ -800,13 +806,9 @@ async function downloadFactoryGoogleSheet(){
   const url=URL.createObjectURL(blob),link=document.createElement("a");
   link.href=url;link.download="HSB-Factory-Orders-"+new Date().toISOString().slice(0,10)+".xlsx";
   document.body.appendChild(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),3000);
-  toast("Excel sheet downloaded with "+imageCount+" embedded product image(s). Upload the XLSX to Google Sheets to edit and print.");
- }catch(error){
-  console.error("Factory Google Sheet export failed:",error);
-  toast(error.message||"Could not create the factory sheet.");
- }finally{
-  if(button){button.disabled=false;button.textContent="⇩ Download Google Sheet";}
- }
+  toast("Factory sheet downloaded with "+imageCount+" embedded product image(s).");
+ }catch(error){console.error("Factory Sheet export failed:",error);toast(error.message||"Could not create factory sheet.");}
+ finally{if(button){button.disabled=false;button.textContent="⇩ Download Google Sheet";}}
 }
 $("downloadFactorySheet")?.addEventListener("click",downloadFactoryGoogleSheet);
 

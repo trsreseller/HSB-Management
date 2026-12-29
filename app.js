@@ -676,15 +676,14 @@ $("confirmAdminSteadfastBooking")?.addEventListener("click",async()=>{
  }finally{button.disabled=false;button.textContent="Send to Steadfast";}
 });
 
-async function printFilteredOrders(includeCustomerDetails){
+async async function printFilteredOrders(includeCustomerDetails){
  const selected=getFilteredOrders();
  if(!selected.length){toast("There are no matching orders to print.");return;}
  const variantNames=[];
  selected.forEach(order=>(Array.isArray(order.items)?order.items:[]).forEach(item=>{
-  String(item.variant||"").split(/\s*\/\s*/).filter(Boolean).forEach(part=>{
-   const name=part.includes(":")?part.split(":")[0].trim():"Variant";
-   if(name&&!variantNames.includes(name))variantNames.push(name);
-  });
+  const selections=Array.isArray(item.variantSelections)?item.variantSelections:[];
+  if(selections.length)selections.forEach(selection=>{const name=String(selection.groupName||"Variant").trim();if(name&&!variantNames.includes(name))variantNames.push(name);});
+  else String(item.variant||"").split(/\s*\/\s*/).filter(Boolean).forEach(part=>{const name=part.includes(":")?part.split(":")[0].trim():"Variant";if(name&&!variantNames.includes(name))variantNames.push(name);});
  }));
  const columns=variantNames.length?variantNames:["Variant"];
  const parcelId=o=>o.courierBooking?.consignmentId||o.courierBooking?.parcelId||o.consignmentId||o.parcelId||o.courierBooking?.trackingCode||o.trackingCode||"—";
@@ -703,7 +702,9 @@ async function printFilteredOrders(includeCustomerDetails){
   const items=Array.isArray(o.items)?o.items:[];
   const rows=items.map(item=>{
    const variantMap={};
-   String(item.variant||"").split(/\s*\/\s*/).filter(Boolean).forEach(part=>{
+   const savedSelections=Array.isArray(item.variantSelections)?item.variantSelections:[];
+   if(savedSelections.length)savedSelections.forEach(selection=>{variantMap[String(selection.groupName||"Variant")]=String(selection.optionValue||"");});
+   else String(item.variant||"").split(/\s*\/\s*/).filter(Boolean).forEach(part=>{
     const ix=part.indexOf(":");if(ix>=0)variantMap[part.slice(0,ix).trim()]=part.slice(ix+1).trim();
     else variantMap.Variant=part.trim();
    });
@@ -786,32 +787,10 @@ function openOrder(id){
     const subtotal=item.subtotal??(Number(item.price||0)*Number(item.quantity||1));
     return '<div class="detail-item">'+imgHTML+'<div class="detail-item-main"><strong>'+esc(item.name||item.productName||"Product")+'</strong><small>'+esc(item.variant||item.selectedVariant||"No variant")+' · Qty: '+Number(item.quantity||1)+'</small></div><strong>'+money(subtotal)+'</strong></div>';
   }).join(""):'<div class="detail-item">No item breakdown was saved for this order.</div>';
-  $("orderDetails").innerHTML='<div class="detail-grid"><div class="detail-box"><small>CUSTOMER NAME</small><strong>'+esc(name)+'</strong></div><div class="detail-box"><small>PHONE</small><strong>'+esc(phone)+'</strong></div><div class="detail-box"><small>DELIVERY ADDRESS</small><strong>'+esc(address)+'</strong></div><div class="detail-box"><small>MODERATOR</small><strong>'+esc(o.moderatorName||o.staffName||o.moderatorEmail||"—")+'</strong></div></div><h3 style="font:800 13px Manrope;margin:0 0 10px">Ordered products</h3><div class="detail-items">'+itemHTML+'</div><div style="display:flex;justify-content:flex-end;margin:14px 0"><button type="button" class="btn btn-primary" data-download-invoice="'+esc(o.id)+'">Download Invoice (JPG)</button><button type="button" class="btn btn-soft" data-print-factory-sheet="'+esc(o.id)+'">Factory Print Sheet</button></div><div class="detail-total"><span>Order total</span><span>'+money(o.total??o.totalAmount??o.grandTotal??0)+'</span></div>'+(note?'<div class="detail-note"><strong>Customer note</strong><br>'+esc(note)+'</div>':"")+'<div class="order-status-editor"><strong>Order status</strong><div class="order-status-controls"><span class="status-pill confirmed">'+esc(String(o.status||"pending").replace(/[_-]+/g," "))+'</span>'+(o.courierBooking?.consignmentId?'<button class="btn btn-soft" type="button" data-detail-refresh="'+esc(o.id)+'">Refresh Steadfast status</button>':'')+(String(o.status||"").toLowerCase()==="cancelled"||["delivered","returned","partial_delivered"].includes(normalizeOrderStatus(o.status))?'':'<button class="btn btn-soft" type="button" data-detail-cancel="'+esc(o.id)+'">Cancel Order</button>')+'</div><small>Steadfast delivery status is reflected here after refresh. Submitted: '+dateText(o.createdAt)+'</small></div>';
+  $("orderDetails").innerHTML='<div class="detail-grid"><div class="detail-box"><small>CUSTOMER NAME</small><strong>'+esc(name)+'</strong></div><div class="detail-box"><small>PHONE</small><strong>'+esc(phone)+'</strong></div><div class="detail-box"><small>DELIVERY ADDRESS</small><strong>'+esc(address)+'</strong></div><div class="detail-box"><small>MODERATOR</small><strong>'+esc(o.moderatorName||o.staffName||o.moderatorEmail||"—")+'</strong></div></div><h3 style="font:800 13px Manrope;margin:0 0 10px">Ordered products</h3><div class="detail-items">'+itemHTML+'</div><div style="display:flex;justify-content:flex-end;margin:14px 0"><button type="button" class="btn btn-primary" data-download-invoice="'+esc(o.id)+'">Download Invoice (JPG)</button></div><div class="detail-total"><span>Order total</span><span>'+money(o.total??o.totalAmount??o.grandTotal??0)+'</span></div>'+(note?'<div class="detail-note"><strong>Customer note</strong><br>'+esc(note)+'</div>':"")+'<div class="order-status-editor"><strong>Order status</strong><div class="order-status-controls"><span class="status-pill confirmed">'+esc(String(o.status||"pending").replace(/[_-]+/g," "))+'</span>'+(o.courierBooking?.consignmentId?'<button class="btn btn-soft" type="button" data-detail-refresh="'+esc(o.id)+'">Refresh Steadfast status</button>':'')+(String(o.status||"").toLowerCase()==="cancelled"||["delivered","returned","partial_delivered"].includes(normalizeOrderStatus(o.status))?'':'<button class="btn btn-soft" type="button" data-detail-cancel="'+esc(o.id)+'">Cancel Order</button>')+'</div><small>Steadfast delivery status is reflected here after refresh. Submitted: '+dateText(o.createdAt)+'</small></div>';
   showPage("orderDetail");
 }
-function printFactorySheet(orderId){
- const order=orders.find(x=>x.id===orderId);if(!order)return;
- const items=Array.isArray(order.items)?order.items:[];
- const groups=[];
- items.forEach(item=>{
-  const selections=Array.isArray(item.variantSelections)?item.variantSelections:[];
-  selections.forEach(selection=>{const name=String(selection.groupName||"Variant").trim();if(name&&!groups.includes(name))groups.push(name);});
-  if(!selections.length&&item.variant)String(item.variant).split(/\s*\/\s*/).forEach(part=>{const m=part.match(/^([^:]+):\s*(.+)$/);if(m&&!groups.includes(m[1].trim()))groups.push(m[1].trim());});
- });
- const customer=order.customer||{},note=String(order.customerNote||customer.note||order.note||"");
- const booking=order.courierBooking||{},parcel=booking.consignmentId||booking.parcelId||"",merchant=booking.merchantId||booking.merchantID||"";
- const rows=items.map(item=>{
-  const selections=Array.isArray(item.variantSelections)?item.variantSelections:[];
-  const values={};selections.forEach(v=>values[String(v.groupName||"")]=String(v.optionValue||""));
-  if(!selections.length&&item.variant)String(item.variant).split(/\s*\/\s*/).forEach(part=>{const m=part.match(/^([^:]+):\s*(.+)$/);if(m)values[m[1].trim()]=m[2].trim();});
-  const img=item.imageUrl||item.image||"";
-  return '<tr><td class="photo">'+(img?'<img src="'+esc(img)+'" alt="">':'—')+'</td><td><strong>'+esc(item.name||item.productName||"Product")+'</strong><small>'+(item.sku?'SKU: '+esc(item.sku):"")+'</small></td><td class="qty">'+Number(item.quantity||1)+'</td>'+groups.map(g=>'<td>'+esc(values[g]||"—")+'</td>').join("")+'<td>'+esc(item.note||note||"—")+'</td><td>'+esc(parcel||"—")+'</td><td>'+esc(merchant||"—")+'</td></tr>';
- }).join("");
- const w=window.open("","_blank","width=1200,height=850");if(!w){toast("Allow pop-ups to print the factory sheet.");return;}
- w.document.write('<!doctype html><html><head><meta charset="utf-8"><title>Factory Print Sheet</title><style>body{font:14px Arial,sans-serif;color:#111;margin:22px}h1{font-size:22px;margin:0 0 8px}.meta{display:flex;gap:24px;margin-bottom:14px;font-weight:700}table{width:100%;border-collapse:collapse}th,td{border:1px solid #333;padding:9px 7px;text-align:left;vertical-align:middle}th{background:#eee;font-size:12px}.photo{width:82px;text-align:center}.photo img{width:68px;height:68px;object-fit:contain}.qty{text-align:center;font-size:17px;font-weight:700}td small{display:block;margin-top:4px;color:#555}@media print{body{margin:8mm}}</style></head><body><h1>Factory Order Sheet</h1><div class="meta"><span>Order: '+esc(order.orderNumber||order.id)+'</span><span>Customer: '+esc(order.customerName||customer.name||"—")+'</span><span>Phone: '+esc(order.customerPhone||customer.phone||"—")+'</span></div><table><thead><tr><th>Product Image</th><th>Product Name (SKU)</th><th>Quantity</th>'+groups.map(g=>'<th>'+esc(g)+'</th>').join("")+'<th>Note</th><th>Parcel ID</th><th>Merchant ID</th></tr></thead><tbody>'+rows+'</tbody></table><script>window.onload=()=>window.print()<\\/script></body></html>');
- w.document.close();
-}
-document.addEventListener("click",event=>{const cancel=event.target.closest("[data-detail-cancel]"),refresh=event.target.closest("[data-detail-refresh]"),invoice=event.target.closest("[data-download-invoice]");if(cancel)adminOrderAction(cancel.dataset.detailCancel,"cancel");if(refresh)adminOrderAction(refresh.dataset.detailRefresh,"refresh");if(invoice)downloadOrderInvoice(invoice.dataset.downloadInvoice);const factory=event.target.closest("[data-print-factory-sheet]");if(factory)printFactorySheet(factory.dataset.printFactorySheet);});
+document.addEventListener("click",event=>{const cancel=event.target.closest("[data-detail-cancel]"),refresh=event.target.closest("[data-detail-refresh]"),invoice=event.target.closest("[data-download-invoice]");if(cancel)adminOrderAction(cancel.dataset.detailCancel,"cancel");if(refresh)adminOrderAction(refresh.dataset.detailRefresh,"refresh");if(invoice)downloadOrderInvoice(invoice.dataset.downloadInvoice);});
 
 
 

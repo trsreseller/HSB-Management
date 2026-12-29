@@ -363,7 +363,7 @@ function openProductPage(p){
   savedGroups.flatMap(group=>group.options).forEach(option=>{if(option.imageUrl&&!existingGalleryImages.includes(option.imageUrl))existingGalleryImages.push(option.imageUrl);});
   variantGroups=savedGroups.map(group=>({name:group.name,options:group.options.map(option=>({...option,imageChoice:option.imageUrl&&existingGalleryImages.includes(option.imageUrl)?"saved:"+existingGalleryImages.indexOf(option.imageUrl):""}))}));
   variantCombinationCosts={};
-  variantCostGroupExcludedIndexes=Array.isArray(p?.variantCostGroupNames)?savedGroups.map((g,i)=>p.variantCostGroupNames.includes(g.name)?-1:i).filter(i=>i>=0):[];
+  variantCostGroupExcludedIndexes=Array.isArray(p?.variantCostGroupNames)?savedGroups.map((g,i)=>p.variantCostGroupNames.includes(g.name)?-1:i).filter(i=>i>=0):[];savedGroups.forEach((g,i)=>{if(!g.mode)g.mode=variantCostGroupExcludedIndexes.includes(i)?"independent":"cost";});
   variantDerivedAttributeName=String(p?.variantDerivedAttributeName||"");
   variantDerivedValues=p?.variantDerivedValues&&typeof p.variantDerivedValues==="object"?{...p.variantDerivedValues}:{};
   if(Array.isArray(p?.variantCombinations))p.variantCombinations.forEach(combo=>{
@@ -442,7 +442,7 @@ function renderVariantGroups(){
   wrap.innerHTML=variantGroups.map((group,gi)=>'<section class="variant-group-card"><div class="variant-group-top"><div class="variant-group-title"><label>Variant group '+(gi+1)+'</label><input data-vg-field="name" data-gi="'+gi+'" value="'+esc(group.name)+'" placeholder="e.g. Color, Size, Fabric"></div><button type="button" class="variant-remove-btn" data-remove-group="'+gi+'">Remove group</button></div><div class="variant-options">'+group.options.map((option,oi)=>'<div class="variant-option-card"><div class="variant-option-top"><strong>Option '+(oi+1)+'</strong><button type="button" class="variant-remove-btn" data-remove-option="'+gi+':'+oi+'">Remove</button></div><div class="variant-option-fields"><div><label>Option name *</label><input data-vo-field="value" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.value)+'" placeholder="e.g. Black / XL"></div><div><label>Option SKU</label><input data-vo-field="sku" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.sku)+'" placeholder="Optional SKU"></div><div><label>Selling price (৳)</label><input type="number" min="0" step="0.01" data-vo-field="price" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.price)+'" placeholder="Optional"></div><div><label>Stock</label><input type="number" min="0" step="1" data-vo-field="stock" data-gi="'+gi+'" data-oi="'+oi+'" value="'+esc(option.stock)+'" placeholder="Optional"></div></div><div class="variant-image-row"><div class="variant-image-preview">'+(option.imageUrl?'<img src="'+esc(option.imageUrl)+'" alt="Variant image">':'<span>No image</span>')+'</div><div class="variant-image-controls"><label>Select image from Product Gallery</label><select data-vo-field="imageChoice" data-gi="'+gi+'" data-oi="'+oi+'"><option value="">No specific image</option>'+gallery.map((url,index)=>'<option value="saved:'+index+'" '+(option.imageChoice==='saved:'+index?'selected':'')+'>Photo '+(index+1)+(index===0?' · Main':'')+'</option>').join('')+'</select><small class="field-hint">Product Gallery-তে আপলোড করা ছবিগুলো থেকেই নির্বাচন করুন।</small></div></div></div>').join('')+'</div><button type="button" class="btn btn-outline btn-small" data-add-option="'+gi+'">＋ Add option</button></section>').join('');
   renderVariantCombinations();
 }
-$("addVariantGroupBtn")?.addEventListener("click",()=>{const index=variantGroups.length;variantGroups.push({name:"",options:[]});renderVariantGroups();});
+$("addVariantGroupBtn")?.addEventListener("click",()=>{const index=variantGroups.length;variantGroups.push({name:"",mode:"cost",dependencies:{},options:[]});renderVariantGroups();});
 $("variantGroups")?.addEventListener("click",event=>{
   const group=event.target.closest("[data-remove-group]"); if(group){const removed=Number(group.dataset.removeGroup);variantGroups.splice(removed,1);variantCostGroupExcludedIndexes=variantCostGroupExcludedIndexes.filter(i=>i!==removed).map(i=>i>removed?i-1:i);renderVariantGroups();return;}
   const add=event.target.closest("[data-add-option]"); if(add){variantGroups[Number(add.dataset.addOption)].options.push({value:"",sku:"",price:"",stock:"",imageUrl:"",imageFile:null,imageChoice:""});renderVariantGroups();return;}
@@ -450,16 +450,16 @@ $("variantGroups")?.addEventListener("click",event=>{
 });
 $("variantGroups")?.addEventListener("input",event=>{
   const el=event.target,gi=Number(el.dataset.gi),oi=Number(el.dataset.oi);
-  if(el.dataset.vgField&&variantGroups[gi]){variantGroups[gi][el.dataset.vgField]=el.value;if(el.dataset.vgField==="name"&&el.value.trim().toLowerCase()==="color"&&!variantCostGroupExcludedIndexes.includes(gi))variantCostGroupExcludedIndexes.push(gi);renderVariantCombinations();}
+  if(el.dataset.vgField&&variantGroups[gi]){variantGroups[gi][el.dataset.vgField]=el.value;if(el.dataset.vgField==="name"&&el.value.trim().toLowerCase()==="color"&&!variantGroups[gi].mode)variantGroups[gi].mode="independent";renderVariantCombinations();}
   if(el.dataset.voField&&variantGroups[gi]?.options[oi]){variantGroups[gi].options[oi][el.dataset.voField]=el.value;if(el.dataset.voField==="value")renderVariantCombinations();}
 });
-$("variantCombinationSettings")?.addEventListener("change",event=>{const input=event.target.closest("[data-cost-group]");if(!input)return;const index=Number(input.dataset.costGroup);if(input.checked)variantCostGroupExcludedIndexes=variantCostGroupExcludedIndexes.filter(i=>i!==index);else if(!variantCostGroupExcludedIndexes.includes(index))variantCostGroupExcludedIndexes.push(index);renderVariantCombinations();});
+$("variantCombinationSettings")?.addEventListener("change",event=>{const input=event.target.closest("[data-vg-mode]");if(!input)return;const index=Number(input.dataset.vgMode);if(variantGroups[index])variantGroups[index].mode=input.value;renderVariantCombinations();});
 $("variantCombinationSettings")?.addEventListener("input",event=>{if(event.target.id==="variantDerivedAttributeName")variantDerivedAttributeName=event.target.value;});
 $("variantCombinationSettings")?.addEventListener("change",event=>{if(event.target.id==="variantDerivedAttributeName")renderVariantCombinations();});
 $("variantCombinationRows")?.addEventListener("input",event=>{
  const input=event.target.closest("[data-combination-cost]");if(input)variantCombinationCosts[input.dataset.combinationCost]=input.value;
 });
-$("variantDerivedRows")?.addEventListener("input",event=>{const input=event.target.closest("[data-derived-value]");if(input)variantDerivedValues[input.dataset.derivedValue]=input.value;});
+$("variantDerivedRows")?.addEventListener("change",event=>{const input=event.target.closest("[data-dependent-group]");if(!input)return;const index=Number(input.dataset.dependentGroup),group=variantGroups[index];if(group){group.dependencies=group.dependencies||{};group.dependencies[input.dataset.dependentKey]=input.value;}});
 $("variantGroups")?.addEventListener("change",event=>{
   const el=event.target;if(el.dataset.voField!=="imageChoice")return;
   const gi=Number(el.dataset.gi),oi=Number(el.dataset.oi),option=variantGroups[gi]?.options[oi];if(!option)return;
@@ -500,7 +500,7 @@ function prepareVariantData(){
     const name=group.name.trim();if(group.options.length&&!name)throw new Error("Enter a name for every Variant Group.");
     if(name&&names.has(name.toLowerCase()))throw new Error("Variant Group names must be unique.");if(name)names.add(name.toLowerCase());
     const values=new Set();
-    return {name:name||"Variant",options:group.options.map(option=>{
+    return {name:name||"Variant",mode:group.mode||"cost",dependencies:{...(group.dependencies||{})},options:group.options.map(option=>{
       const value=option.value.trim();if(!value)throw new Error("Every variant option must have a name.");
       if(values.has(value.toLowerCase()))throw new Error("Duplicate option '"+value+"' in "+name+".");values.add(value.toLowerCase());
       return {value,sku:option.sku.trim(),price:option.price===""?null:Number(option.price),stock:option.stock===""?null:Number(option.stock),imageUrl:option.imageUrl||""};
@@ -508,14 +508,14 @@ function prepareVariantData(){
   }).filter(group=>group.options.length);
 }
 function prepareVariantCombinations(){
- const costGroups=selectedCostGroups();if(!costGroups.length)throw new Error("Select at least one Variant Group that affects Cost Price.");
+ const costGroups=selectedCostGroups();if(!costGroups.length)throw new Error("Select at least one Cost Variant Group.");
  const combinations=buildVariantCombinations(costGroups);
  return combinations.map(combo=>{
   const key=variantCombinationKey(combo.selections),raw=variantCombinationCosts[key],costPrice=raw===""||raw===undefined||raw===null?NaN:Number(raw);
-  if(!Number.isFinite(costPrice)||costPrice<0)throw new Error("Enter a valid Cost Price for every Cost Price combination.");
-  const derivedValue=variantDerivedAttributeName.trim()?String(variantDerivedValues[key]??"").trim():"";
-  if(variantDerivedAttributeName.trim()&&!derivedValue)throw new Error("Enter "+variantDerivedAttributeName.trim()+" for every valid combination.");
-  return {key,selections:combo.selections,costPrice,derivedValue};
+  if(!Number.isFinite(costPrice)||costPrice<0)throw new Error("Enter a valid Cost Price for every Cost Variant combination.");
+  const dependentValues={};
+  dependentGroups().forEach(({group})=>{const value=String(group.dependencies?.[key]||"").trim();if(!value)throw new Error("Map "+group.name+" for every Cost Variant combination.");if(!group.options.some(o=>o.value===value))throw new Error("Invalid "+group.name+" mapping.");dependentValues[group.name]=value;});
+  return {key,selections:combo.selections,costPrice,dependentValues};
  });
 }
 async function toggleProduct(id){const p=products.find(x=>x.id===id);if(!p)return;try{await updateDoc(doc(db,"products",id),{active:p.active===false,updatedAt:serverTimestamp()});p.active=p.active===false?true:false;renderProducts();toast(p.active?"Product enabled.":"Product disabled.");}catch(error){console.error(error);toast("Could not update product status.");}}
@@ -539,8 +539,8 @@ $("productForm")?.addEventListener("submit",async event=>{
     payload.imageUrl=payload.imageUrls[0]||"";
     payload.variants=prepareVariantData();
     payload.variantCostGroupNames=hasVariants?selectedCostGroups().map(g=>g.name.trim()):[];
-    payload.variantDerivedAttributeName=hasVariants?variantDerivedAttributeName.trim():"";
-    payload.variantDerivedValues=hasVariants?{...variantDerivedValues}:{};
+    payload.variantDerivedAttributeName="";
+    payload.variantDerivedValues={};
     payload.variantCombinations=hasVariants?prepareVariantCombinations():[];
     if(id){await updateDoc(doc(db,"products",id),payload);toast("Product updated successfully.");}
     else{payload.createdAt=serverTimestamp();await addDoc(collection(db,"products"),payload);toast("Product added successfully.");}

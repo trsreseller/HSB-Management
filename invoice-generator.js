@@ -7,6 +7,9 @@ export async function generateOrderInvoiceJpg(order, branding = {}) {
   const orderNo = String(order.orderNumber || order.id || "ORDER").trim() || "ORDER";
   const companyName = String(branding.companyName || "HomeStyle BD").trim() || "HomeStyle BD";
   const thankYou = String(branding.thankYouMessage || "Thank you for shopping with HomeStyle BD.").trim();
+  const companyPhone = String(branding.phone || "").trim();
+  const companyEmail = String(branding.email || "").trim();
+  const companyAddress = String(branding.address || "").trim();
   const customerName = String(order.customerName || customer.name || order.name || "Customer");
   const phone = String(order.customerPhone || customer.phone || order.phone || "—");
   const address = String(order.customerAddress || customer.address || order.address || "—");
@@ -159,7 +162,11 @@ export async function generateOrderInvoiceJpg(order, branding = {}) {
   const brandX = M + 142;
   const brandLines = wrap(companyName, 650, 38, 800);
   brandLines.slice(0, 2).forEach((line, i) => text(line, brandX, headerTop + 48 + i * 46, 38, 800));
-  text("OFFICIAL ORDER INVOICE", brandX, headerTop + 142, 18, 600);
+  let contactY = headerTop + 91;
+  [companyPhone, companyEmail, companyAddress].filter(Boolean).slice(0, 3).forEach(value => {
+    drawLines(value, brandX, contactY, 650, 17, 500, 23);
+    contactY += 25;
+  });
   text("INVOICE", RIGHT, headerTop + 42, 31, 800, "right");
   text("#" + orderNo, RIGHT, headerTop + 83, 21, 700, "right");
   text("Date: " + dateLabel, RIGHT, headerTop + 120, 18, 500, "right");

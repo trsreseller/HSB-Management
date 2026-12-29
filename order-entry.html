@@ -559,6 +559,14 @@ $("entryProductSearch").addEventListener("input",e=>renderEntryProductOptions(e.
 $("entryProductResults").addEventListener("click",e=>{const card=e.target.closest("[data-entry-product]");if(!card)return;$("entryProduct").value=card.dataset.entryProduct;renderEntryProductOptions($("entryProductSearch").value);});
 $("entryProduct").addEventListener("change",updateEntryMinimum);
 $("entryVariantFields").addEventListener("change",e=>{if(e.target.matches(".entry-variant-select"))renderEntryVariantFields();});
+$("entryVariantFields").addEventListener("input",e=>{if(e.target.matches(".entry-custom-variant-input"))saveEntryDraft();});
+document.querySelectorAll("[data-entry-mode]").forEach(button=>button.addEventListener("click",()=>{
+ entryOrderMode=button.dataset.entryMode==="customize"?"customize":"normal";
+ document.querySelectorAll("[data-entry-mode]").forEach(item=>{const active=item===button;item.classList.toggle("active",active);item.setAttribute("aria-pressed",String(active));});
+ renderEntryVariantFields();
+ $("entryVariantHint").textContent=entryOrderMode==="customize"?"Only Variant Group names are shown. Enter a custom name for each group; Admin's highest saved Variant Cost Price will be used.":"Select the Admin-defined variant options for this product.";
+ saveEntryDraft();
+}));
 $("entryDeliveryCharge").addEventListener("input",()=>{renderEntryItems();saveEntryDraft();});$("entryAdvancePayment").addEventListener("input",()=>{renderEntryItems();saveEntryDraft();});
 $("addOrderItem").addEventListener("click",()=>{
  const p=selectedEntryProduct(),qty=Number($("entryQuantity").value),price=Number($("entrySellingPrice").value),minimum=Number(p?.minimumOrderAmount??p?.minimumAmount??0),variant=getSelectedEntryVariant();
@@ -590,13 +598,14 @@ let entryCurrentStep=1,entryDraftKey="";
 const entryStepMeta={1:["Add products","Search and add all products for this customer."],2:["Customer information","Enter the customer's correct contact details."],3:["Delivery and charges","Set delivery charge and review the total."],4:["Review order","Check everything before submitting."]};
 function saveEntryDraft(){
  if(!entryDraftKey||!currentUser)return;
- const draft={name:$("orderCustomerName").value,phone:$("orderCustomerPhone").value,address:$("orderCustomerAddress").value,note:$("entryCustomerNote").value,delivery:$("entryDeliveryCharge").value,advance:$("entryAdvancePayment").value,items:entryItems,step:entryCurrentStep};
+ const draft={name:$("orderCustomerName").value,phone:$("orderCustomerPhone").value,address:$("orderCustomerAddress").value,note:$("entryCustomerNote").value,delivery:$("entryDeliveryCharge").value,advance:$("entryAdvancePayment").value,items:entryItems,step:entryCurrentStep,orderMode:entryOrderMode};
  try{localStorage.setItem(entryDraftKey,JSON.stringify(draft));$("entryDraftStatus").textContent="Draft saved on this device";}catch(e){$("entryDraftStatus").textContent="Draft save unavailable";}
 }
 function clearEntryDraft(){if(entryDraftKey){try{localStorage.removeItem(entryDraftKey);}catch(e){}}$("entryDraftStatus").textContent="Draft cleared";}
 function restoreEntryDraft(){
  if(!entryDraftKey)return;
  try{const raw=localStorage.getItem(entryDraftKey);if(!raw)return;const d=JSON.parse(raw);if(!d||typeof d!=="object")return;
+ if(d.orderMode==="customize"){entryOrderMode="customize";document.querySelectorAll("[data-entry-mode]").forEach(item=>{const active=item.dataset.entryMode==="customize";item.classList.toggle("active",active);item.setAttribute("aria-pressed",String(active));});}
  $("orderCustomerName").value=d.name||"";$("orderCustomerPhone").value=d.phone||"";$("orderCustomerAddress").value=d.address||"";$("entryCustomerNote").value=d.note||"";$("entryDeliveryCharge").value=d.delivery??"0";$("entryAdvancePayment").value=d.advance??"0";
  if(Array.isArray(d.items))entryItems=d.items.filter(it=>it&&typeof it.productId==="string"&&Number.isFinite(Number(it.price))&&Number.isFinite(Number(it.quantity))).map(it=>({...it,quantity:Number(it.quantity),price:Number(it.price),subtotal:Number(it.subtotal)||Number(it.price)*Number(it.quantity)}));
  renderEntryItems();$("entryDraftStatus").textContent="Saved draft restored";

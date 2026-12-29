@@ -449,7 +449,7 @@ $("variantGroups")?.addEventListener("click",event=>{
 });
 $("variantGroups")?.addEventListener("input",event=>{
   const el=event.target,gi=Number(el.dataset.gi),oi=Number(el.dataset.oi);
-  if(el.dataset.vgField&&variantGroups[gi]){variantGroups[gi][el.dataset.vgField]=el.value;if(el.dataset.vgField==="name"&&el.value.trim().toLowerCase()==="color"&&!variantGroups[gi].mode)variantGroups[gi].mode="independent";renderVariantCombinations();}
+  if(el.dataset.vgField&&variantGroups[gi]){variantGroups[gi][el.dataset.vgField]=el.value;if(el.dataset.vgField==="name"&&el.value.trim().toLowerCase()==="color"&&variantGroups[gi].mode==="cost")variantGroups[gi].mode="independent";renderVariantCombinations();}
   if(el.dataset.voField&&variantGroups[gi]?.options[oi]){variantGroups[gi].options[oi][el.dataset.voField]=el.value;if(el.dataset.voField==="value")renderVariantCombinations();}
 });
 $("variantCombinationSettings")?.addEventListener("change",event=>{const input=event.target.closest("[data-vg-mode]");if(!input)return;const index=Number(input.dataset.vgMode);if(variantGroups[index])variantGroups[index].mode=input.value;renderVariantCombinations();});

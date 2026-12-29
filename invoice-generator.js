@@ -133,7 +133,9 @@ export async function generateOrderInvoiceJpg(order, branding = {}) {
   });
 
   const headerTop = 56;
-  const brandHeaderHeight = 188;
+  const companyContactValues = [companyPhone, companyEmail, companyAddress].filter(Boolean).slice(0, 3);
+  const companyContactLineCount = companyContactValues.reduce((sum, value) => sum + wrap(value, 650, 17, 500).length, 0);
+  const brandHeaderHeight = Math.max(188, 48 + Math.min(2, wrap(companyName, 650, 38, 800).length) * 46 + 12 + companyContactLineCount * 23 + 28);
   const customerTop = headerTop + brandHeaderHeight + 30;
   const customerNameLines = wrap(customerName, 510, 28, 800).length;
   const customerPhoneLines = wrap(phone, 510, 20, 500).length;
@@ -162,10 +164,10 @@ export async function generateOrderInvoiceJpg(order, branding = {}) {
   const brandX = M + 142;
   const brandLines = wrap(companyName, 650, 38, 800);
   brandLines.slice(0, 2).forEach((line, i) => text(line, brandX, headerTop + 48 + i * 46, 38, 800));
-  let contactY = headerTop + 91;
-  [companyPhone, companyEmail, companyAddress].filter(Boolean).slice(0, 3).forEach(value => {
-    drawLines(value, brandX, contactY, 650, 17, 500, 23);
-    contactY += 25;
+  let contactY = headerTop + 48 + brandLines.slice(0, 2).length * 46 + 10;
+  companyContactValues.forEach(value => {
+    const lineCount = drawLines(value, brandX, contactY, 650, 17, 500, 23);
+    contactY += lineCount * 23 + 3;
   });
   text("INVOICE", RIGHT, headerTop + 42, 31, 800, "right");
   text("#" + orderNo, RIGHT, headerTop + 83, 21, 700, "right");

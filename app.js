@@ -752,7 +752,7 @@ async function downloadFactoryGoogleSheet(){
   selected.forEach(order=>(Array.isArray(order.items)?order.items:[]).forEach(item=>{
    const selections=Array.isArray(item.variantSelections)?item.variantSelections:[];
    if(selections.length)selections.forEach(selection=>{const name=String(selection.groupName||"Variant").trim();if(name&&!variantNames.includes(name))variantNames.push(name);});
-   else String(item.variant||"").split(/\\s*\\/\\s*/).filter(Boolean).forEach(part=>{const name=part.includes(":")?part.split(":")[0].trim():"Variant";if(name&&!variantNames.includes(name))variantNames.push(name);});
+   else String(item.variant||"").split(/\s*\/\s*/).filter(Boolean).forEach(part=>{const name=part.includes(":")?part.split(":")[0].trim():"Variant";if(name&&!variantNames.includes(name))variantNames.push(name);});
   }));
   const columns=variantNames.length?variantNames:["Variant"];
   const merchantIdsByAccount={};
@@ -785,7 +785,7 @@ async function downloadFactoryGoogleSheet(){
     const variantMap={};
     const selections=Array.isArray(item.variantSelections)?item.variantSelections:[];
     if(selections.length)selections.forEach(selection=>{variantMap[String(selection.groupName||"Variant")]=String(selection.optionValue||"");});
-    else String(item.variant||"").split(/\\s*\\/\\s*/).filter(Boolean).forEach(part=>{const ix=part.indexOf(":");if(ix>=0)variantMap[part.slice(0,ix).trim()]=part.slice(ix+1).trim();else variantMap.Variant=part.trim();});
+    else String(item.variant||"").split(/\s*\/\s*/).filter(Boolean).forEach(part=>{const ix=part.indexOf(":");if(ix>=0)variantMap[part.slice(0,ix).trim()]=part.slice(ix+1).trim();else variantMap.Variant=part.trim();});
     const row=sheet.getRow(rowNumber++);
     row.values=["",String(item.name||item.productName||"Product")+(item.sku||item.productSku?"\\nSKU: "+(item.sku||item.productSku):""),Number(item.quantity||1),...columns.map(name=>variantMap[name]||"—"),item.note||item.itemNote||item.productNote||order.customerNote||order.customer?.note||order.note||"—",merchantId(order),parcelId(order)];
     row.height=78;

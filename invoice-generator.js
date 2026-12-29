@@ -132,8 +132,10 @@ export async function generateOrderInvoiceJpg(order, branding = {}) {
   const headerTop = 56;
   const brandHeaderHeight = 188;
   const customerTop = headerTop + brandHeaderHeight + 30;
-  const customerLines = Math.max(wrap(customerName, 510, 28, 800).length, wrap(phone, 510, 20, 500).length, wrap(address, 510, 20, 500).length);
-  const customerHeight = Math.max(210, 112 + customerLines * 29);
+  const customerNameLines = wrap(customerName, 510, 28, 800).length;
+  const customerPhoneLines = wrap(phone, 510, 20, 500).length;
+  const customerAddressLines = wrap(address, 510, 20, 500).length;
+  const customerHeight = Math.max(210, 112 + customerNameLines * 36 + customerPhoneLines * 29 + customerAddressLines * 29 + 12);
   const tableTop = customerTop + customerHeight + 24;
   const tableHeaderHeight = 58;
   const tableHeight = rows.reduce((sum, row) => sum + row.height, 0) || 82;

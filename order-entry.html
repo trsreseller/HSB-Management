@@ -337,6 +337,7 @@ function renderEntryVariantFields(){
  if(!p){wrap.innerHTML='<div class="staff-no-access">Select a product to view its available variants.</div>';return;}
  const groups=Array.isArray(p.variants)?p.variants.filter(g=>g&&typeof g==="object"&&Array.isArray(g.options)&&g.options.length):[];
  if(!groups.length){wrap.innerHTML='<div class="staff-no-access">This product has no selectable variants.</div>';return;}
+ const previous=Object.fromEntries([...wrap.querySelectorAll(".entry-variant-select")].map((el,i)=>[i,el.value]));
  const costNames=Array.isArray(p.variantCostGroupNames)?p.variantCostGroupNames:groups.map(g=>g.name);
  const costSelections=groups.map((g,i)=>({groupName:String(g.name||"Variant"),optionValue:String($("entryVariant_"+i)?.selectedOptions?.[0]?.dataset?.optionValue||"")})).filter(x=>costNames.includes(x.groupName)&&x.optionValue);
  const costKey=JSON.stringify(costSelections.map(x=>x.optionValue));
@@ -344,7 +345,7 @@ function renderEntryVariantFields(){
  wrap.innerHTML=groups.map((g,i)=>{
   const mode=g.mode||(costNames.includes(g.name)?"cost":"independent"),dependent=mode==="dependent";
   const autoValue=combo?.dependentValues?.[g.name]||"";
-  return '<div class="staff-field"><label for="entryVariant_'+i+'">'+escapeEntryText(g.name||("Variant "+(i+1)))+(dependent?' · Auto':'')+'</label><select class="entry-variant-select" id="entryVariant_'+i+'" data-variant-group="'+i+'" '+(dependent?'disabled':'')+'><option value="">'+(dependent?"Choose Cost Variants first":"Choose "+escapeEntryText(g.name||"option"))+'</option>'+g.options.map((o,j)=>'<option value="'+j+'" data-option-value="'+escapeEntryText(o.value||"")+'" '+(dependent&&o.value===autoValue?"selected":"")+'>'+escapeEntryText(o.value||("Option "+(j+1)))+(o.sku?" · SKU "+escapeEntryText(o.sku):"")+'</option>').join("")+'</select>'+(dependent?'<small>Automatically selected from the Cost Variant combination.</small>':'')+'</div>';
+  return '<div class="staff-field"><label for="entryVariant_'+i+'">'+escapeEntryText(g.name||("Variant "+(i+1)))+(dependent?' · Auto':'')+'</label><select class="entry-variant-select" id="entryVariant_'+i+'" data-variant-group="'+i+'" '+(dependent?'disabled':'')+'><option value="">'+(dependent?"Choose Cost Variants first":"Choose "+escapeEntryText(g.name||"option"))+'</option>'+g.options.map((o,j)=>'<option value="'+j+'" data-option-value="'+escapeEntryText(o.value||"")+'" '+(dependent&&o.value===autoValue?"selected":(!dependent&&String(previous[i]??"")===String(j)?"selected":""))+'>'+escapeEntryText(o.value||("Option "+(j+1)))+(o.sku?" · SKU "+escapeEntryText(o.sku):"")+'</option>').join("")+'</select>'+(dependent?'<small>Automatically selected from the Cost Variant combination.</small>':'')+'</div>';
  }).join("");
 }
 function getSelectedEntryVariant(){

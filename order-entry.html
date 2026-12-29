@@ -349,8 +349,8 @@ function getSelectedEntryVariant(){
   parts.push((groups[i].name||"Variant")+": "+(option.value||""));if(option.sku)skus.push(option.sku);if(option.imageUrl)images.push(option.imageUrl);
  }
  const selections=groups.map((group,index)=>({groupName:String(group.name||"Variant"),optionValue:String(group.options[Number($("entryVariant_"+index).value)]?.value||"")}));
- const key=JSON.stringify(selections.map(x=>({groupName:x.groupName,optionValue:x.optionValue})));
- const combination=(Array.isArray(p.variantCombinations)?p.variantCombinations:[]).find(combo=>String(combo.key||"")===key||JSON.stringify((combo.selections||[]).map(x=>({groupName:String(x.groupName||""),optionValue:String(x.optionValue||"")})))===key);
+ const key=JSON.stringify(selections.map(x=>x.optionValue));
+ const combination=(Array.isArray(p.variantCombinations)?p.variantCombinations:[]).find(combo=>String(combo.key||"")===key||JSON.stringify((combo.selections||[]).map(x=>String(x.optionValue||"")))===key);
  const rawCost=combination?.costPrice,costPrice=rawCost!==undefined&&rawCost!==null&&rawCost!==""&&Number.isFinite(Number(rawCost))?Number(rawCost):null;
  if(costPrice===null)return {error:"Boss has not set a valid Cost Price for this exact Variant Combination. Please contact the Boss."};
  return {label:parts.join(" / "),sku:skus.join(" / "),imageUrl:images[0]||entryProductImage(p||{}),costPrice};
@@ -406,8 +406,8 @@ function entryAiBuildVariant(product,requested=[]){
   if(matches.length!==1)return {complete:false,missing:group.name||"Variant"};
   const option=matches[0].o;selections.push({groupName:String(group.name||"Variant"),optionValue:String(option.value||"")});parts.push((group.name||"Variant")+": "+(option.value||""));if(option.sku)skus.push(option.sku);if(option.imageUrl)images.push(option.imageUrl);
  }
- const key=JSON.stringify(selections.map(x=>({groupName:x.groupName,optionValue:x.optionValue})));
- const combination=(Array.isArray(product.variantCombinations)?product.variantCombinations:[]).find(combo=>String(combo.key||"")===key||JSON.stringify((combo.selections||[]).map(x=>({groupName:String(x.groupName||""),optionValue:String(x.optionValue||"")})))===key);
+ const key=JSON.stringify(selections.map(x=>x.optionValue));
+ const combination=(Array.isArray(product.variantCombinations)?product.variantCombinations:[]).find(combo=>String(combo.key||"")===key||JSON.stringify((combo.selections||[]).map(x=>String(x.optionValue||"")))===key);
  const rawCost=groups.length?combination?.costPrice:product.costPrice;
  const costPrice=rawCost!==undefined&&rawCost!==null&&rawCost!==""&&Number.isFinite(Number(rawCost))?Number(rawCost):null;
  if(costPrice===null)return {complete:false,missing:"Cost Price for selected Variant Combination"};

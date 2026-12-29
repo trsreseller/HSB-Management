@@ -449,6 +449,18 @@ function entryAiMatchProduct(item){
 function entryAiBuildVariant(product,requested=[]){
  const groups=Array.isArray(product.variants)?product.variants.filter(g=>g&&typeof g==="object"&&Array.isArray(g.options)&&g.options.length):[];
  if(!groups.length){const raw=product.costPrice,costPrice=raw!==undefined&&raw!==null&&raw!==""&&Number.isFinite(Number(raw))?Number(raw):null;return {label:"",sku:"",imageUrl:entryProductImage(product),costPrice,complete:costPrice!==null,missing:costPrice===null?"Product Cost Price":""};}
+ if(entryOrderMode==="customize"){
+  const costPrice=getCustomizeEntryCost(product),parts=[],selections=[];
+  for(const group of groups){
+   const req=requested.find(v=>String(v.groupName||"").trim().toLowerCase()===String(group.name||"").trim().toLowerCase());
+   const value=String(req?.value||"").trim();
+   if(!value)return {complete:false,missing:group.name||"custom variant"};
+   selections.push({groupName:String(group.name||"Variant"),optionValue:value,mode:"custom",custom:true});
+   parts.push(String(group.name||"Variant")+": "+value);
+  }
+  if(costPrice===null)return {complete:false,missing:"Admin Cost Price for every Variant Combination"};
+  return {label:parts.join(" / "),sku:String(product.sku||""),imageUrl:entryProductImage(product),costPrice,variantSelections:selections,complete:true};
+ }
  const parts=[],skus=[],images=[],selections=[];
  for(let groupIndex=0;groupIndex<groups.length;groupIndex++){const group=groups[groupIndex];
   const req=requested.find(v=>String(v.groupName||"").trim().toLowerCase()===String(group.name||"").trim().toLowerCase());
@@ -507,6 +519,7 @@ async function runEntryAiAssist(){
     groups.forEach((group,index)=>{
      const req=requested.find(v=>String(v.groupName||"").trim().toLowerCase()===String(group.name||"").trim().toLowerCase());
      if(!req||!String(req.value||"").trim())return;
+     if(entryOrderMode==="customize"){const input=$("entryCustomVariant_"+index);if(input)input.value=String(req.value).trim();return;}
      const optionIndex=group.options.findIndex(o=>String(o.value||"").trim().toLowerCase()===String(req.value).trim().toLowerCase());
      const select=$("entryVariant_"+index);if(select&&optionIndex>=0)select.value=String(optionIndex);
     });

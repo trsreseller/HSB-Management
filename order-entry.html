@@ -340,6 +340,11 @@ function renderEntryVariantFields(){
  if(!p){wrap.innerHTML='<div class="staff-no-access">Select a product to view its available variants.</div>';return;}
  const groups=Array.isArray(p.variants)?p.variants.filter(g=>g&&typeof g==="object"&&Array.isArray(g.options)&&g.options.length):[];
  if(!groups.length){wrap.innerHTML='<div class="staff-no-access">This product has no selectable variants.</div>';return;}
+ if(entryOrderMode==="customize"){
+  const previous=Object.fromEntries([...wrap.querySelectorAll(".entry-custom-variant-input")].map(el=>[el.dataset.variantGroup,el.value]));
+  wrap.innerHTML=groups.map((g,i)=>'<div class="staff-field"><label for="entryCustomVariant_'+i+'">'+escapeEntryText(g.name||("Variant "+(i+1)))+' *</label><input class="entry-custom-variant-input" id="entryCustomVariant_'+i+'" data-variant-group="'+i+'" type="text" maxlength="100" autocomplete="off" placeholder="Enter custom '+escapeEntryText(g.name||"variant")+'" value="'+escapeEntryText(previous[i]||"")+'"><small>Enter your own '+escapeEntryText(g.name||"variant")+' name.</small></div>').join("");
+  return;
+ }
  const previous=Object.fromEntries([...wrap.querySelectorAll(".entry-variant-select")].map((el,i)=>[i,el.value]));
  const costNames=Array.isArray(p.variantCostGroupNames)?p.variantCostGroupNames:groups.map(g=>g.name);
  const costSelections=groups.map((g,i)=>({groupName:String(g.name||"Variant"),optionValue:String($("entryVariant_"+i)?.selectedOptions?.[0]?.dataset?.optionValue||"")})).filter(x=>costNames.includes(x.groupName)&&x.optionValue);
@@ -351,9 +356,27 @@ function renderEntryVariantFields(){
   return '<div class="staff-field"><label for="entryVariant_'+i+'">'+escapeEntryText(g.name||("Variant "+(i+1)))+(dependent?' · Auto':'')+'</label><select class="entry-variant-select" id="entryVariant_'+i+'" data-variant-group="'+i+'" '+(dependent?'disabled':'')+'><option value="">'+(dependent?"Choose Cost Variants first":"Choose "+escapeEntryText(g.name||"option"))+'</option>'+g.options.map((o,j)=>'<option value="'+j+'" data-option-value="'+escapeEntryText(o.value||"")+'" '+(dependent&&o.value===autoValue?"selected":(!dependent&&String(previous[i]??"")===String(j)?"selected":""))+'>'+escapeEntryText(o.value||("Option "+(j+1)))+(o.sku?" · SKU "+escapeEntryText(o.sku):"")+'</option>').join("")+'</select>'+(dependent?'<small>Automatically selected from the Cost Variant combination.</small>':'')+'</div>';
  }).join("");
 }
+function getCustomizeEntryCost(p){
+ const costs=(Array.isArray(p?.variantCombinations)?p.variantCombinations:[]).map(c=>Number(c?.costPrice)).filter(v=>Number.isFinite(v)&&v>=0);
+ if(costs.length)return Math.max(...costs);
+ const raw=p?.costPrice;
+ return raw!==undefined&&raw!==null&&raw!==""&&Number.isFinite(Number(raw))&&Number(raw)>=0?Number(raw):null;
+}
 function getSelectedEntryVariant(){
  const p=selectedEntryProduct(),groups=Array.isArray(p?.variants)?p.variants.filter(g=>g&&typeof g==="object"&&Array.isArray(g.options)&&g.options.length):[];
  if(!groups.length){const raw=p?.costPrice,costPrice=raw!==undefined&&raw!==null&&raw!==""&&Number.isFinite(Number(raw))?Number(raw):null;if(costPrice===null)return {error:"Boss has not set a valid Product Cost Price. Please contact the Boss."};return {label:"",sku:"",imageUrl:entryProductImage(p||{}),costPrice,variantSelections:[]};}
+ if(entryOrderMode==="customize"){
+  const costPrice=getCustomizeEntryCost(p);
+  if(costPrice===null)return {error:"Boss has not set a valid Cost Price for this product's Variant Combinations. Please contact the Boss."};
+  const selections=[],parts=[];
+  for(let i=0;i<groups.length;i++){
+   const group=groups[i],value=String($("entryCustomVariant_"+i)?.value||"").trim();
+   if(!value)return {error:"Enter your custom "+String(group.name||"Variant")+" name before adding this product."};
+   selections.push({groupName:String(group.name||"Variant"),optionValue:value,mode:"custom",custom:true});
+   parts.push(String(group.name||"Variant")+": "+value);
+  }
+  return {label:parts.join(" / "),sku:String(p.sku||""),imageUrl:entryProductImage(p||{}),costPrice,variantSelections:selections,customized:true};
+ }
  const costNames=Array.isArray(p.variantCostGroupNames)?p.variantCostGroupNames:groups.filter(g=>g.mode!=="independent"&&g.mode!=="dependent").map(g=>String(g.name||"Variant"));
  const selections=[],parts=[],skus=[],images=[];
  for(let i=0;i<groups.length;i++){

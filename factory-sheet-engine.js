@@ -109,6 +109,40 @@ function selectHeaderRange(kind,start,end){
  }
  if(first){anchor=first;active=last;active.classList.add("active-cell");var ad=document.getElementById("sheetAddress");if(ad)ad.value=kind==="row"?"A"+(lo+1)+":Z"+(hi+1):letters(lo)+":"+letters(hi);}
 }
+function autoFitColumn(index){
+ if(index<1)return;
+ var max=40;
+ [].slice.call(table.rows).forEach(function(r){
+  var cell=r.cells[index];if(!cell)return;
+  var text=clean(cell);
+  var probe=document.createElement("span");
+  probe.style.cssText="position:absolute;visibility:hidden;white-space:pre;font: "+(getComputedStyle(cell).font||"14px Arial")+";";
+  probe.textContent=text||" ";document.body.appendChild(probe);
+  max=Math.max(max,probe.getBoundingClientRect().width+18);probe.remove();
+ });
+ max=Math.min(600,Math.max(55,Math.ceil(max)));
+ var col=table.querySelector("colgroup")&&table.querySelector("colgroup").children[index];
+ if(col)col.style.width=max+"px";
+ [].slice.call(table.rows).forEach(function(r){if(r.cells[index]){r.cells[index].style.width=max+"px";r.cells[index].style.whiteSpace="nowrap";}});
+ status("Column "+letters(index-1)+" width adjusted to "+max+"px");
+}
+function autoFitRow(index){
+ var row=table.rows[index];if(!row)return;
+ var max=24;
+ [].slice.call(row.cells).forEach(function(cell){
+  cell.style.height="auto";cell.style.whiteSpace="normal";cell.style.overflow="visible";
+  max=Math.max(max,cell.scrollHeight+12);
+ });
+ row.style.height=Math.min(500,max)+"px";
+ [].slice.call(row.cells).forEach(function(cell){cell.style.height="auto";});
+ status("Row "+index+" height adjusted");
+}
+root.addEventListener("dblclick",function(e){
+ var h=e.target.closest("#factoryGrid .sheet-col-head");
+ if(h&&!h.classList.contains("sheet-corner")){e.preventDefault();snapshot();autoFitColumn(h.cellIndex);return;}
+ h=e.target.closest("#factoryGrid .sheet-row-head");
+ if(h){e.preventDefault();snapshot();autoFitRow(h.parentElement.rowIndex);}
+});
 root.addEventListener("mousedown",function(e){
  var h=e.target.closest("#factoryGrid .sheet-row-head");
  if(h){e.preventDefault();headerDrag={kind:"row",start:h.parentElement.rowIndex-1,end:h.parentElement.rowIndex-1};drag=true;selectHeaderRange("row",headerDrag.start,headerDrag.end);return;}

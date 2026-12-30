@@ -1,7 +1,7 @@
 (function(){
 "use strict";
 var root=document.getElementById("editableFactorySheet");if(!root)return;
-var active=null,anchor=null,undo=[],redo=[],drag=false;
+var active=null,anchor=null,undo=[],redo=[],drag=false,suppressClick=false;
 function letters(n){var s="";while(n>=0){s=String.fromCharCode(n%26+65)+s;n=Math.floor(n/26)-1;}return s;}
 function clean(c){return (c.innerText||c.textContent||"").trim();}
 function editable(src,tag){var c=document.createElement(tag||"td");if(src){c.innerHTML=src.innerHTML;c.style.cssText=src.style.cssText||"";}c.contentEditable="true";c.spellcheck=false;return c;}
@@ -84,9 +84,9 @@ function recalc(){table.querySelectorAll("[data-formula]").forEach(c=>c.textCont
 function chosen(){var a=[].slice.call(table.querySelectorAll(".range-selected"));return a.length?a:active?[active]:[];}
 function apply(fn){var a=chosen();if(!a.length)return;snapshot();a.forEach(fn);}
 root.addEventListener("mousedown",e=>{var c=cell(e);if(c){drag=true;select(c,e.shiftKey);}});
-root.addEventListener("mouseover",e=>{if(drag){var c=cell(e);if(c)select(c,true);}});
+root.addEventListener("mouseover",e=>{if(drag){var c=cell(e);if(c&&c!==active){suppressClick=true;select(c,true);}}});
 document.addEventListener("mouseup",()=>drag=false);
-root.addEventListener("click",e=>{var c=cell(e);if(c&&!drag)select(c,e.shiftKey);});
+root.addEventListener("click",e=>{var c=cell(e);if(c&&!drag){if(suppressClick){suppressClick=false;return;}select(c,e.shiftKey);}});
 root.addEventListener("input",e=>{var c=cell(e);if(c){c.classList.remove("sheet-extra-cell");c.parentElement.classList.remove("sheet-empty-row");delete c.dataset.formula;var f=document.getElementById("sheetFormula");if(f&&document.activeElement!==f)f.value=clean(c);}});
 root.addEventListener("focusout",e=>{if(cell(e))recalc();});
 document.getElementById("sheetFormula")?.addEventListener("keydown",e=>{if(e.key==="Enter")window.sheetApplyFormula();});

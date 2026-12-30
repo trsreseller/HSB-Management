@@ -1,7 +1,7 @@
 (function(){
 "use strict";
 var root=document.getElementById("editableFactorySheet");if(!root)return;
-var active=null,anchor=null,undo=[],redo=[],drag=false,suppressClick=false;
+var active=null,anchor=null,undo=[],redo=[],drag=false,suppressClick=false,headerDrag=null,headerWasDragged=false;
 function letters(n){var s="";while(n>=0){s=String.fromCharCode(n%26+65)+s;n=Math.floor(n/26)-1;}return s;}
 function clean(c){return (c.innerText||c.textContent||"").trim();}
 function editable(src,tag){var c=document.createElement(tag||"td");if(src){c.innerHTML=src.innerHTML;c.style.cssText=src.style.cssText||"";}c.contentEditable="true";c.spellcheck=false;return c;}
@@ -90,10 +90,11 @@ root.addEventListener("mouseover",function(e){
  if(!h)return;
  if(headerDrag.kind==="col"&&h.classList.contains("sheet-corner"))return;
  headerDrag.end=headerDrag.kind==="row"?h.parentElement.rowIndex-1:h.cellIndex-1;
+ if(headerDrag.end!==headerDrag.start)headerWasDragged=true;
  selectHeaderRange(headerDrag.kind,headerDrag.start,headerDrag.end);
 });
 root.addEventListener("click",function(e){
- if(headerDrag)return;
+ if(headerDrag||headerWasDragged){headerWasDragged=false;return;}
  var h=e.target.closest("#factoryGrid .sheet-row-head");
  if(h){selectWhole("row",h.parentElement.rowIndex-1);return;}
  h=e.target.closest("#factoryGrid .sheet-col-head");

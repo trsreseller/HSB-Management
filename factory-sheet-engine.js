@@ -43,36 +43,40 @@ document.head.appendChild(css);
 var printSaved=null;
 function prepareSheetPrint(){
  if(printSaved)return;
- var cols=[].slice.call(table.querySelectorAll("colgroup col"));
- var rows=[].slice.call(table.rows);
- var used=[],widths=[];
- for(var i=1;i<cols.length;i++){
-  var has=false;
-  for(var r=1;r<rows.length;r++){
-   var c=rows[r].cells[i];
-   if(c&&!c.classList.contains("sheet-extra-cell")&&clean(c)!==""){has=true;break;}
-  }
-  used[i]=has;
-  var w=parseFloat(cols[i].getBoundingClientRect().width)||parseFloat(getComputedStyle(cols[i]).width)||100;
-  widths[i]=w;
+ var originalGroup=table.querySelector("colgroup");
+ var originalCols=originalGroup?[].slice.call(originalGroup.children):[];
+ var header=table.querySelector('tr[data-kind="head"]');
+ var actualCount=header?([].slice.call(header.cells).filter(function(cell){return !cell.classList.contains("sheet-row-head")&&!cell.classList.contains("sheet-extra-cell")}).length):0;
+ if(!actualCount)return;
+ var widths=[],total=0;
+ for(var i=0;i<actualCount;i++){
+  var col=originalCols[i+1];
+  var width=col?(parseFloat(col.style.width)||parseFloat(getComputedStyle(col).width)||100):100;
+  widths.push(width);total+=width;
  }
- var total=0;for(var i=1;i<cols.length;i++)if(used[i])total+=widths[i];
- if(!total)total=1;
- printSaved={tableWidth:table.style.width,tableLayout:table.style.tableLayout,cols:cols.map(c=>({width:c.style.width,hidden:c.classList.contains("sheet-print-hidden")}))};
- table.style.width="100%";table.style.tableLayout="fixed";
- cols[0].style.width="0px";
- for(var i=1;i<cols.length;i++){
-  cols[i].classList.toggle("sheet-print-hidden",!used[i]);
-  if(used[i])cols[i].style.width=(widths[i]/total*100)+"%";
- }
+ if(!total)total=actualCount;
+ printSaved={tableWidth:table.style.width,tableLayout:table.style.tableLayout,group:originalGroup?originalGroup.cloneNode(true):null};
+ var printGroup=document.createElement("colgroup");
+ var rowCol=document.createElement("col");rowCol.style.width="0px";printGroup.appendChild(rowCol);
+ widths.forEach(function(width){
+  var col=document.createElement("col");
+  col.style.width=(width/total*100)+"%";
+  printGroup.appendChild(col);
+ });
+ if(originalGroup)table.replaceChild(printGroup,originalGroup);else table.insertBefore(printGroup,table.firstChild);
+ table.style.width="100%";
+ table.style.minWidth="0";
+ table.style.maxWidth="none";
+ table.style.tableLayout="fixed";
 }
 function restoreSheetPrint(){
  if(!printSaved)return;
- table.style.width=printSaved.tableWidth;table.style.tableLayout=printSaved.tableLayout;
- [].slice.call(table.querySelectorAll("colgroup col")).forEach(function(c,i){
-  c.style.width=printSaved.cols[i].width;
-  c.classList.toggle("sheet-print-hidden",printSaved.cols[i].hidden);
- });
+ table.style.width=printSaved.tableWidth;
+ table.style.tableLayout=printSaved.tableLayout;
+ table.style.removeProperty("min-width");
+ table.style.removeProperty("max-width");
+ var current=table.querySelector("colgroup");
+ if(current&&printSaved.group)table.replaceChild(printSaved.group,current);
  printSaved=null;
 }
 window.addEventListener("beforeprint",prepareSheetPrint);

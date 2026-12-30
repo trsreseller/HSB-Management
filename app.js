@@ -785,7 +785,7 @@ async function downloadFactoryGoogleSheet(includeImages=true){
    titleRow.height=30;
    sheet.mergeCells(titleRow.number,1,titleRow.number,headers.length);
    const titleCell=titleRow.getCell(1);
-   titleCell.value="DATE: "+dateText(order.createdAt)+"     MERCHANT ID: "+merchantId(order)+"     PARCEL ID: "+parcelId(order);
+   titleCell.value="Date: "+dateText(order.createdAt)+" | Merchant ID: "+merchantId(order)+" | Parcel ID: "+parcelId(order);
    titleCell.font={name:"Arial",bold:true,size:16,color:{argb:"FF111111"}};
    titleCell.alignment={vertical:"middle",horizontal:"left"};
    titleCell.border=border;
@@ -866,7 +866,7 @@ async function printFilteredOrders(includeCustomerDetails,includeImages=true){
    const note=item.note||item.itemNote||item.productNote||o.customerNote||o.customer?.note||o.note||"—";
    return '<tr>'+(includeImages?'<td class="image-cell">'+safeImage+'</td>':"")+'<td class="product-cell"><b>'+esc(item.name||item.productName||"Product")+'</b>'+(sku?'<small>SKU: '+esc(sku)+'</small>':"")+'</td><td class="qty-cell">'+Number(item.quantity||1)+'</td>'+columns.map(name=>'<td class="variant-cell">'+esc(variantMap[name]||"—")+'</td>').join("")+'<td class="note-cell">'+esc(note)+'</td></tr>';
   }).join("");
-  return '<section class="order-print-block"><div class="order-print-heading"><div><h2>Date: '+esc(dateText(o.createdAt))+'</h2></div><strong>Merchant ID: '+esc(merchantId(o))+'<br>Parcel ID: '+esc(parcelId(o))+'</strong></div>'+(includeCustomerDetails?customerDetails(o):"")+'<table>'+colGroup+'<thead><tr>'+(includeImages?'<th>Product image</th>':"")+'<th>Product name / SKU</th><th>Qty</th>'+columns.map(name=>'<th class="variant-cell">'+esc(name)+'</th>').join("")+'<th>Note</th></tr></thead><tbody>'+(rows||'<tr><td colspan="'+(3+columns.length+(includeImages?1:0))+'">No product items found.</td></tr>')+'</tbody></table></section>';
+  return '<section class="order-print-block"><div class="order-print-heading"><strong>Date: '+esc(dateText(o.createdAt))+' | Merchant ID: '+esc(merchantId(o))+' | Parcel ID: '+esc(parcelId(o))+'</strong></div>'+(includeCustomerDetails?customerDetails(o):"")+'<table>'+colGroup+'<thead><tr>'+(includeImages?'<th>Product image</th>':"")+'<th>Product name / SKU</th><th>Qty</th>'+columns.map(name=>'<th class="variant-cell">'+esc(name)+'</th>').join("")+'<th>Note</th></tr></thead><tbody>'+(rows||'<tr><td colspan="'+(3+columns.length+(includeImages?1:0))+'">No product items found.</td></tr>')+'</tbody></table></section>';
  }).join("");
  const printWindow=window.open("","_blank","width=1200,height=800");
  if(!printWindow){toast("Allow pop-ups to print the order sheet.");return;}

@@ -624,6 +624,19 @@ function resetOrderFilters(){
  document.querySelectorAll("[data-filter]").forEach(b=>b.classList.toggle("active",b.dataset.filter==="all"));
  renderOrders();
 }
+function getItemsForCurrentOrderCategory(order){
+ const categoryId=$("orderCategoryFilter")?.value||"";
+ const items=Array.isArray(order.items)?order.items:[];
+ if(!categoryId)return items;
+ const selectedCategory=categories.find(category=>category.id===categoryId);
+ const selectedName=(selectedCategory?.name||"").trim().toLowerCase();
+ return items.filter(item=>{
+  const product=products.find(p=>p.id===(item.productId||item.id));
+  const itemCategoryId=item.categoryId||product?.categoryId||"";
+  const itemCategoryName=(item.categoryName||product?.categoryName||categories.find(category=>category.id===itemCategoryId)?.name||"").trim().toLowerCase();
+  return itemCategoryId===categoryId|| (!!selectedName&&itemCategoryName===selectedName);
+ });
+}
 function getFilteredOrders(){
  const term=($("orderSearch")?.value||"").trim().toLowerCase();
  const staffId=$("orderStaffFilter")?.value||"",categoryId=$("orderCategoryFilter")?.value||"";
@@ -749,7 +762,7 @@ async function downloadFactoryGoogleSheet(includeImages=true){
   if(!selected.length){toast("There are no matching orders to export.");return;}
   const ExcelJS=await loadExcelJS();
   const variantNames=[];
-  selected.forEach(order=>(Array.isArray(order.items)?order.items:[]).forEach(item=>{
+  selected.forEach(order=>getItemsForCurrentOrderCategory(order).forEach(item=>{
    const selections=Array.isArray(item.variantSelections)?item.variantSelections:[];
    if(selections.length)selections.forEach(selection=>{const name=String(selection.groupName||"Variant").trim();if(name&&!variantNames.includes(name))variantNames.push(name);});
    else String(item.variant||"").split(/\s*\/\s*/).filter(Boolean).forEach(part=>{const name=part.includes(":")?part.split(":")[0].trim():"Variant";if(name&&!variantNames.includes(name))variantNames.push(name);});
@@ -780,7 +793,7 @@ async function downloadFactoryGoogleSheet(includeImages=true){
    headerRow.values=[...headers];
    headerRow.height=38;
    headerRow.eachCell(cell=>{cell.font={name:"Arial",bold:true,size:14,color:{argb:"FF111111"}};cell.fill={type:"pattern",pattern:"solid",fgColor:{argb:"FFD9D9D9"}};cell.alignment={vertical:"middle",horizontal:"center",wrapText:true};cell.border=border;});
-   const items=Array.isArray(order.items)?order.items:[];
+   const items=getItemsForCurrentOrderCategory(order);
    for(const item of items){
     const variantMap={};
     const selections=Array.isArray(item.variantSelections)?item.variantSelections:[];
@@ -819,7 +832,7 @@ async function printFilteredOrders(includeCustomerDetails,includeImages=true){
  const selected=getFilteredOrders();
  if(!selected.length){toast("There are no matching orders to print.");return;}
  const variantNames=[];
- selected.forEach(order=>(Array.isArray(order.items)?order.items:[]).forEach(item=>{
+ selected.forEach(order=>getItemsForCurrentOrderCategory(order).forEach(item=>{
   const selections=Array.isArray(item.variantSelections)?item.variantSelections:[];
   if(selections.length)selections.forEach(selection=>{const name=String(selection.groupName||"Variant").trim();if(name&&!variantNames.includes(name))variantNames.push(name);});
   else String(item.variant||"").split(/\s*\/\s*/).filter(Boolean).forEach(part=>{const name=part.includes(":")?part.split(":")[0].trim():"Variant";if(name&&!variantNames.includes(name))variantNames.push(name);});
@@ -838,7 +851,7 @@ async function printFilteredOrders(includeCustomerDetails,includeImages=true){
  const colWidth=(36/columns.length).toFixed(3);
  const colGroup='<colgroup>'+(includeImages?'<col style="width:10%">':'')+'<col style="width:19%"><col style="width:5%">'+columns.map(()=>'<col style="width:'+colWidth+'%">').join("")+'<col style="width:10%"><col style="width:10%"><col style="width:10%"></colgroup>';
  const orderBlocks=selected.map(o=>{
-  const items=Array.isArray(o.items)?o.items:[];
+  const items=getItemsForCurrentOrderCategory(o);
   const rows=items.map(item=>{
    const variantMap={};
    const savedSelections=Array.isArray(item.variantSelections)?item.variantSelections:[];

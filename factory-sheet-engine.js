@@ -18,7 +18,8 @@ function build(){
   });
   rows.push({type:"blank"});
  });
- dataCols=cols;cols=Math.max(cols,26);\n var t=document.createElement("table");t.id="factoryGrid";
+ dataCols=cols;cols=Math.max(cols,26);
+ var t=document.createElement("table");t.id="factoryGrid";
  var cg=document.createElement("colgroup"),rc=document.createElement("col");rc.style.width="46px";cg.appendChild(rc);
  for(var i=0;i<cols;i++){var c=document.createElement("col");c.style.width=(i===0?230:i===1?70:145)+"px";cg.appendChild(c);}t.appendChild(cg);
  var hd=document.createElement("thead"),hr=document.createElement("tr"),corner=document.createElement("th");corner.className="sheet-corner";hr.appendChild(corner);
@@ -30,7 +31,8 @@ function build(){
   else {r.cells.forEach(function(src){tr.appendChild(editable(src,r.type==="head"?"th":"td"));});while(tr.cells.length<cols+1){var extra=editable(null,r.type==="head"?"th":"td");if(tr.cells.length-1>=dataCols)extra.classList.add("sheet-extra-cell");tr.appendChild(extra);}if(r.type==="head")[].slice.call(tr.cells).forEach(function(c){c.style.background="#d9d9d9";c.style.fontWeight="800";c.style.textAlign="center";});}
   tr.dataset.kind=r.type;bd.appendChild(tr);
  });
- while(bd.rows.length<100){var tr=document.createElement("tr"),num=document.createElement("th");num.className="sheet-row-head";num.textContent=bd.rows.length+1;tr.appendChild(num);for(var j=0;j<cols;j++){var x=editable(null);x.classList.add("sheet-extra-cell");x.innerHTML="&nbsp;";tr.appendChild(x);}tr.className="sheet-empty-row";tr.dataset.kind="blank";bd.appendChild(tr);}\n t.appendChild(bd);root.innerHTML="";root.appendChild(t);
+ while(bd.rows.length<100){var tr=document.createElement("tr"),num=document.createElement("th");num.className="sheet-row-head";num.textContent=bd.rows.length+1;tr.appendChild(num);for(var j=0;j<cols;j++){var x=editable(null);x.classList.add("sheet-extra-cell");x.innerHTML="&nbsp;";tr.appendChild(x);}tr.className="sheet-empty-row";tr.dataset.kind="blank";bd.appendChild(tr);}
+ t.appendChild(bd);root.innerHTML="";root.appendChild(t);
 }
 build();
 var table=root.querySelector("#factoryGrid");if(!table)return;

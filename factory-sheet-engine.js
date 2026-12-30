@@ -66,7 +66,34 @@ function selectWhole(kind,index){
  if(fo)fo.value=clean(active);
  status(kind==="row"?"Row "+(index+1):"Column "+letters(index));
 }
+function selectHeaderRange(kind,start,end){
+ table.querySelectorAll(".range-selected,.active-cell,.sheet-head-selected").forEach(function(x){x.classList.remove("range-selected","active-cell","sheet-head-selected");});
+ var lo=Math.min(start,end),hi=Math.max(start,end),first=null,last=null;
+ if(kind==="row"){
+  for(var r=lo;r<=hi;r++){var tr=table.rows[r+1];if(!tr)continue;tr.cells[0].classList.add("sheet-head-selected");for(var j=1;j<tr.cells.length;j++){var x=tr.cells[j];x.classList.add("range-selected");if(!first)first=x;last=x;}}
+  status("Rows "+(lo+1)+":"+(hi+1));
+ }else{
+  for(var j=lo;j<=hi;j++){var h=table.rows[0].cells[j+1];if(h)h.classList.add("sheet-head-selected");for(var r=1;r<table.rows.length;r++){var x=table.rows[r].cells[j+1];if(x){x.classList.add("range-selected");if(!first)first=x;last=x;}}}
+  status("Columns "+letters(lo)+":"+letters(hi));
+ }
+ if(first){anchor=first;active=last;active.classList.add("active-cell");var ad=document.getElementById("sheetAddress");if(ad)ad.value=kind==="row"?"A"+(lo+1)+":Z"+(hi+1):letters(lo)+":"+letters(hi);}
+}
+root.addEventListener("mousedown",function(e){
+ var h=e.target.closest("#factoryGrid .sheet-row-head");
+ if(h){e.preventDefault();headerDrag={kind:"row",start:h.parentElement.rowIndex-1,end:h.parentElement.rowIndex-1};drag=true;selectHeaderRange("row",headerDrag.start,headerDrag.end);return;}
+ h=e.target.closest("#factoryGrid .sheet-col-head");
+ if(h&&!h.classList.contains("sheet-corner")){e.preventDefault();headerDrag={kind:"col",start:h.cellIndex-1,end:h.cellIndex-1};drag=true;selectHeaderRange("col",headerDrag.start,headerDrag.end);}
+});
+root.addEventListener("mouseover",function(e){
+ if(!headerDrag)return;
+ var h=headerDrag.kind==="row"?e.target.closest("#factoryGrid .sheet-row-head"):e.target.closest("#factoryGrid .sheet-col-head");
+ if(!h)return;
+ if(headerDrag.kind==="col"&&h.classList.contains("sheet-corner"))return;
+ headerDrag.end=headerDrag.kind==="row"?h.parentElement.rowIndex-1:h.cellIndex-1;
+ selectHeaderRange(headerDrag.kind,headerDrag.start,headerDrag.end);
+});
 root.addEventListener("click",function(e){
+ if(headerDrag)return;
  var h=e.target.closest("#factoryGrid .sheet-row-head");
  if(h){selectWhole("row",h.parentElement.rowIndex-1);return;}
  h=e.target.closest("#factoryGrid .sheet-col-head");
@@ -85,7 +112,7 @@ function chosen(){var a=[].slice.call(table.querySelectorAll(".range-selected"))
 function apply(fn){var a=chosen();if(!a.length)return;snapshot();a.forEach(fn);}
 root.addEventListener("mousedown",e=>{var c=cell(e);if(c){drag=true;select(c,e.shiftKey);}});
 root.addEventListener("mouseover",e=>{if(drag){var c=cell(e);if(c&&c!==active){suppressClick=true;select(c,true);}}});
-document.addEventListener("mouseup",()=>drag=false);
+document.addEventListener("mouseup",()=>{drag=false;headerDrag=null;});
 root.addEventListener("click",e=>{var c=cell(e);if(c&&!drag){if(suppressClick){suppressClick=false;return;}select(c,e.shiftKey);}});
 root.addEventListener("input",e=>{var c=cell(e);if(c){c.classList.remove("sheet-extra-cell");c.parentElement.classList.remove("sheet-empty-row");delete c.dataset.formula;var f=document.getElementById("sheetFormula");if(f&&document.activeElement!==f)f.value=clean(c);}});
 root.addEventListener("focusout",e=>{if(cell(e))recalc();});

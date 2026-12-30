@@ -828,7 +828,7 @@ async function downloadFactoryGoogleSheet(includeImages=true){
 $("downloadFactorySheetWithImages")?.addEventListener("click",()=>downloadFactoryGoogleSheet(true));
 $("downloadFactorySheetWithoutImages")?.addEventListener("click",()=>downloadFactoryGoogleSheet(false));
 
-async async function printFilteredOrders(includeCustomerDetails,includeImages=true){
+async function printFilteredOrders(includeCustomerDetails,includeImages=true){
  const selected=getFilteredOrders();
  if(!selected.length){toast("There are no matching orders to print.");return;}
  const variantNames=[];

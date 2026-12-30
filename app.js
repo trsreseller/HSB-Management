@@ -775,8 +775,8 @@ async function downloadFactoryGoogleSheet(includeImages=true){
   const workbook=new ExcelJS.Workbook();workbook.creator="HSB Management";workbook.created=new Date();
   const sheet=workbook.addWorksheet("Factory Orders");
   sheet.views=[{state:"frozen",ySplit:1}];
-  const headers=[...(includeImages?["PRODUCT IMAGE"]:[]),"PRODUCT NAME / SKU","QTY",...columns,"NOTE","MERCHANT ID","PARCEL ID"];
-  const widths=[...(includeImages?[18]:[]),34,9,...columns.map(()=>18),30,17,19];
+  const headers=[...(includeImages?["PRODUCT IMAGE"]:[]),"PRODUCT NAME / SKU","QTY",...columns,"NOTE"];
+  const widths=[...(includeImages?[18]:[]),34,9,...columns.map(()=>18),30];
   widths.forEach((width,index)=>sheet.getColumn(index+1).width=width);
   let rowNumber=1,imageCount=0;
   const border={top:{style:"thin",color:{argb:"FF555555"}},bottom:{style:"thin",color:{argb:"FF555555"}},left:{style:"thin",color:{argb:"FF555555"}},right:{style:"thin",color:{argb:"FF555555"}}};
@@ -785,7 +785,7 @@ async function downloadFactoryGoogleSheet(includeImages=true){
    titleRow.height=30;
    sheet.mergeCells(titleRow.number,1,titleRow.number,headers.length);
    const titleCell=titleRow.getCell(1);
-   titleCell.value="ORDER #"+(order.orderNumber||order.id)+"     "+dateText(order.createdAt)+"     MERCHANT ID: "+merchantId(order)+"     PARCEL ID: "+parcelId(order);
+   titleCell.value="DATE: "+dateText(order.createdAt)+"     MERCHANT ID: "+merchantId(order)+"     PARCEL ID: "+parcelId(order);
    titleCell.font={name:"Arial",bold:true,size:16,color:{argb:"FF111111"}};
    titleCell.alignment={vertical:"middle",horizontal:"left"};
    titleCell.border=border;
@@ -800,7 +800,7 @@ async function downloadFactoryGoogleSheet(includeImages=true){
     if(selections.length)selections.forEach(selection=>{variantMap[String(selection.groupName||"Variant")]=String(selection.optionValue||"");});
     else String(item.variant||"").split(/\s*\/\s*/).filter(Boolean).forEach(part=>{const ix=part.indexOf(":");if(ix>=0)variantMap[part.slice(0,ix).trim()]=part.slice(ix+1).trim();else variantMap.Variant=part.trim();});
     const row=sheet.getRow(rowNumber++);
-    row.values=[...(includeImages?[""]:[]),String(item.name||item.productName||"Product")+(item.sku||item.productSku?"\\nSKU: "+(item.sku||item.productSku):""),Number(item.quantity||1),...columns.map(name=>variantMap[name]||"—"),item.note||item.itemNote||item.productNote||order.customerNote||order.customer?.note||order.note||"—",merchantId(order),parcelId(order)];
+    row.values=[...(includeImages?[""]:[]),String(item.name||item.productName||"Product")+(item.sku||item.productSku?"\\nSKU: "+(item.sku||item.productSku):""),Number(item.quantity||1),...columns.map(name=>variantMap[name]||"—"),item.note||item.itemNote||item.productNote||order.customerNote||order.customer?.note||order.note||"—"];
     row.height=78;
     row.eachCell(cell=>{cell.font={name:"Arial",size:15,color:{argb:"FF111111"}};cell.alignment={vertical:"middle",horizontal:"center",wrapText:true};cell.border=border;});
     row.getCell(includeImages?2:1).alignment={vertical:"middle",horizontal:"left",wrapText:true};
@@ -849,7 +849,7 @@ async function printFilteredOrders(includeCustomerDetails,includeImages=true){
  };
  const variantFont=columns.length>4?18:25;
  const colWidth=(36/columns.length).toFixed(3);
- const colGroup='<colgroup>'+(includeImages?'<col style="width:10%">':'')+'<col style="width:19%"><col style="width:5%">'+columns.map(()=>'<col style="width:'+colWidth+'%">').join("")+'<col style="width:10%"><col style="width:10%"><col style="width:10%"></colgroup>';
+ const colGroup='<colgroup>'+(includeImages?'<col style="width:10%">':'')+'<col style="width:19%"><col style="width:5%">'+columns.map(()=>'<col style="width:'+colWidth+'%">').join("")+'<col style="width:30%"></colgroup>';
  const orderBlocks=selected.map(o=>{
   const items=getItemsForCurrentOrderCategory(o);
   const rows=items.map(item=>{
@@ -864,9 +864,9 @@ async function printFilteredOrders(includeCustomerDetails,includeImages=true){
    const safeImage=includeImages?(/^https?:\/\//i.test(image)?'<img class="product-image" src="'+esc(image)+'" alt="">':'<span class="no-image">No image</span>'):"";
    const sku=item.sku||item.productSku||"";
    const note=item.note||item.itemNote||item.productNote||o.customerNote||o.customer?.note||o.note||"—";
-   return '<tr>'+(includeImages?'<td class="image-cell">'+safeImage+'</td>':"")+'<td class="product-cell"><b>'+esc(item.name||item.productName||"Product")+'</b>'+(sku?'<small>SKU: '+esc(sku)+'</small>':"")+'</td><td class="qty-cell">'+Number(item.quantity||1)+'</td>'+columns.map(name=>'<td class="variant-cell">'+esc(variantMap[name]||"—")+'</td>').join("")+'<td class="note-cell">'+esc(note)+'</td><td class="merchant-cell">'+esc(merchantId(o))+'</td><td class="parcel-cell">'+esc(parcelId(o))+'</td></tr>';
+   return '<tr>'+(includeImages?'<td class="image-cell">'+safeImage+'</td>':"")+'<td class="product-cell"><b>'+esc(item.name||item.productName||"Product")+'</b>'+(sku?'<small>SKU: '+esc(sku)+'</small>':"")+'</td><td class="qty-cell">'+Number(item.quantity||1)+'</td>'+columns.map(name=>'<td class="variant-cell">'+esc(variantMap[name]||"—")+'</td>').join("")+'<td class="note-cell">'+esc(note)+'</td></tr>';
   }).join("");
-  return '<section class="order-print-block"><div class="order-print-heading"><div><h2>Order #'+esc(o.orderNumber||o.id)+'</h2><p>'+esc(dateText(o.createdAt))+'</p></div><strong>Merchant ID: '+esc(merchantId(o))+'<br>Parcel ID: '+esc(parcelId(o))+'</strong></div>'+(includeCustomerDetails?customerDetails(o):"")+'<table>'+colGroup+'<thead><tr>'+(includeImages?'<th>Product image</th>':"")+'<th>Product name / SKU</th><th>Qty</th>'+columns.map(name=>'<th class="variant-cell">'+esc(name)+'</th>').join("")+'<th>Note</th><th>Merchant ID</th><th>Parcel ID</th></tr></thead><tbody>'+(rows||'<tr><td colspan="'+(6+columns.length)+'">No product items found.</td></tr>')+'</tbody></table></section>';
+  return '<section class="order-print-block"><div class="order-print-heading"><div><h2>Date: '+esc(dateText(o.createdAt))+'</h2></div><strong>Merchant ID: '+esc(merchantId(o))+'<br>Parcel ID: '+esc(parcelId(o))+'</strong></div>'+(includeCustomerDetails?customerDetails(o):"")+'<table>'+colGroup+'<thead><tr>'+(includeImages?'<th>Product image</th>':"")+'<th>Product name / SKU</th><th>Qty</th>'+columns.map(name=>'<th class="variant-cell">'+esc(name)+'</th>').join("")+'<th>Note</th></tr></thead><tbody>'+(rows||'<tr><td colspan="'+(3+columns.length+(includeImages?1:0))+'">No product items found.</td></tr>')+'</tbody></table></section>';
  }).join("");
  const printWindow=window.open("","_blank","width=1200,height=800");
  if(!printWindow){toast("Allow pop-ups to print the order sheet.");return;}

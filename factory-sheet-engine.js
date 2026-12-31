@@ -113,7 +113,7 @@ window.openFactoryPrintSettings=function(){
  var panel=document.getElementById("factoryPrintSettings"),preview=document.getElementById("fpsPreview");
  if(!panel||!preview)return;
  preview.innerHTML="";
- var clone=table.cloneNode(true);clone.removeAttribute("id");preview.appendChild(clone);
+ var clone=table.cloneNode(true);clone.id="factoryGrid";clone.style.pointerEvents="none";preview.appendChild(clone);
  panel.classList.add("open");panel.setAttribute("aria-hidden","false");updateFactoryPrintPreview();
 };
 window.closeFactoryPrintSettings=function(){var p=document.getElementById("factoryPrintSettings");if(p){p.classList.remove("open");p.setAttribute("aria-hidden","true");}};

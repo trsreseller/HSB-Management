@@ -773,3 +773,11 @@ body[data-admin-page] .modal-card{border:1px solid #e2eaf5;box-shadow:0 28px 90p
 body[data-admin-page] .mobile-menu{background:#eaf2ff;color:#245fbd}
 @media(max-width:900px){body[data-admin-page] .page-content{padding-left:22px;padding-right:22px}body[data-admin-page] .stats-grid{gap:12px}}
 @media(max-width:700px){body[data-admin-page]{background:#f2f5fb}body[data-admin-page] .topbar{height:65px;padding:0 15px 0 55px}body[data-admin-page] .page-content{padding:23px 14px 110px}body[data-admin-page] .page-heading{align-items:flex-start;flex-direction:column;gap:13px;margin-bottom:20px}body[data-admin-page] .page-heading h1{font-size:25px}body[data-admin-page] .dashboard-heading-actions{width:100%;display:flex;flex-wrap:wrap;gap:8px}body[data-admin-page] .stats-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}body[data-admin-page] .stat-card{padding:14px 13px;border-radius:15px}body[data-admin-page] .stat-card>strong{font-size:22px}body[data-admin-page] .stat-top{font-size:10px;gap:5px}body[data-admin-page] .stat-icon{width:32px;height:32px}body[data-admin-page] .dashboard-range-buttons{display:flex;overflow-x:auto;max-width:100%;padding-bottom:3px}body[data-admin-page] .dashboard-filter-panel{padding:15px}body[data-admin-page] .dashboard-main-grid{grid-template-columns:1fr;gap:13px}body[data-admin-page] .panel{padding:16px;border-radius:16px}body[data-admin-page] .table-panel{padding:16px 0 0}body[data-admin-page] .table-toolbar{padding-left:15px;padding-right:15px}body[data-admin-page] .filter-row{padding-left:15px;padding-right:15px}}
+
+/* HSB SILVER WORKSPACE BACKGROUND — keep content cards white */
+:root{--bg:#e5e7eb!important}
+html,body{background:#e5e7eb!important}
+.app-shell,.main-area,.page-content,.page-view{background:transparent!important}
+.stat-card,.panel,.table-panel,.report-card,.dashboard-card,.date-chip,
+.modal-card,.category-modal{background-color:#fff!important}
+@media(max-width:700px){.main-area{background:#e5e7eb!important}}

@@ -71,11 +71,12 @@ function makeFactoryPrintTable(){
  [].slice.call(clone.querySelectorAll("thead")).forEach(function(el){el.remove();});
  [].slice.call(clone.querySelectorAll("tbody tr")).forEach(function(row){
   if(row.classList.contains("sheet-empty-row")||row.dataset.kind==="blank"){row.remove();return;}
-  var sourceRow=table.rows[row.rowIndex];
+  var rowIndex=[].slice.call(clone.tBodies[0].rows).indexOf(row),sourceRow=table.tBodies[0]&&table.tBodies[0].rows[rowIndex];
   if(sourceRow){var rowStyle=getComputedStyle(sourceRow);row.style.height=rowStyle.height;}
-  [].slice.call(row.cells).forEach(function(cell){
+  var sourceCells=sourceRow?[].slice.call(sourceRow.cells):[];
+  [].slice.call(row.cells).forEach(function(cell,cellIndex){
    if(cell.classList.contains("sheet-row-head")||cell.classList.contains("sheet-extra-cell")||cell.classList.contains("sheet-col-head")||cell.classList.contains("sheet-corner")){cell.remove();return;}
-   var sourceCell=sourceRow&&sourceRow.cells[cell.cellIndex];
+   var sourceCell=sourceCells[cellIndex];
    if(sourceCell){
     var cs=getComputedStyle(sourceCell);
     ["fontFamily","fontSize","fontWeight","fontStyle","lineHeight","color","backgroundColor","borderTop","borderRight","borderBottom","borderLeft","paddingTop","paddingRight","paddingBottom","paddingLeft","textAlign","verticalAlign","whiteSpace","overflowWrap","height"].forEach(function(k){cell.style[k]=cs[k];});

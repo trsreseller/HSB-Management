@@ -658,3 +658,34 @@ body:not(.admin-embedded) #appShell>.main-area{margin-left:260px!important;width
 .topbar .top-avatar{width:34px!important;height:34px!important;border-radius:50%!important;background:#eeecff!important;color:#5b50d7!important;border:1px solid #e5e1ff!important;font-size:12px!important}
 .topbar .logout-btn{min-height:35px!important;padding:0 12px!important;border:1px solid #e7ebf2!important;border-radius:9px!important;background:#fff!important;color:#526075!important;font-size:11px!important;font-weight:700!important}.topbar .logout-btn:hover{background:#f7f8fc!important;color:#5144d2!important}
 @media(max-width:700px){.topbar{height:64px!important;min-height:64px!important;padding:0 14px 0 58px!important;gap:8px!important}.topbar .breadcrumb{font-size:11px!important;gap:7px!important}.topbar-right{gap:8px!important}.topbar .live-indicator{padding:6px 8px!important;font-size:9px!important}.topbar .top-avatar{width:30px!important;height:30px!important}.topbar .logout-btn{min-height:32px!important;padding:0 8px!important;font-size:10px!important}}
+
+
+/* HSB ADMIN HEADER — consistent workspace header across every Admin view */
+.topbar{
+  height:70px!important;min-height:70px!important;width:100%!important;
+  padding:0 clamp(18px,3vw,38px)!important;gap:18px!important;
+  background:rgba(255,255,255,.98)!important;border-bottom:1px solid #e8edf4!important;
+  box-shadow:0 2px 12px rgba(24,39,64,.035)!important;
+  position:sticky!important;top:0!important;z-index:60!important;
+}
+.topbar .breadcrumb{min-width:0!important;gap:10px!important;font-size:12px!important;font-weight:600!important;color:#8b96a7!important}
+.topbar .breadcrumb b{color:#d2d8e2!important}
+.topbar .breadcrumb strong{color:#25334a!important;font-weight:800!important}
+.topbar .topbar-right{display:flex!important;align-items:center!important;justify-content:flex-end!important;gap:12px!important}
+.topbar .live-indicator{
+ display:inline-flex!important;align-items:center!important;gap:7px!important;
+ padding:8px 12px!important;border:1px solid #e7f2ed!important;border-radius:22px!important;
+ background:#f7fcf9!important;color:#56806d!important;font-size:10px!important;font-weight:700!important;
+}
+.topbar .live-indicator i{margin:0!important;width:7px!important;height:7px!important}
+.topbar .top-avatar{width:35px!important;height:35px!important;border-radius:50%!important;background:#eeecff!important;color:#5b50d7!important;border:1px solid #e5e1ff!important}
+.topbar .logout-btn{min-height:36px!important;padding:0 13px!important;border:1px solid #e7ebf2!important;border-radius:10px!important;background:#fff!important;color:#526075!important;font-size:11px!important;font-weight:700!important}
+.topbar .logout-btn:hover{background:#f7f8fc!important;color:#5144d2!important}
+@media(max-width:700px){
+ .topbar{height:64px!important;min-height:64px!important;padding:0 13px!important;gap:8px!important}
+ .topbar .breadcrumb{font-size:11px!important;gap:7px!important}
+ .topbar .topbar-right{gap:7px!important}
+ .topbar .live-indicator{padding:6px 8px!important;font-size:9px!important}
+ .topbar .top-avatar{width:30px!important;height:30px!important}
+ .topbar .logout-btn{min-height:32px!important;padding:0 8px!important;font-size:10px!important}
+}

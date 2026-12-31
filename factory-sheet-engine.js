@@ -135,6 +135,7 @@ function updateFactoryPrintPreview(){
  var summary=document.getElementById("fpsPageSummary");
  if(summary)summary.textContent=rows+" used sheet rows · width fitted to selected paper";
 }
+function makeFactoryPrintPreviewTable(){var built=makeFactoryPrintTable();return built&&built.table?built.table:document.createElement("table");}
 window.openFactoryPrintSettings=function(){
  var panel=document.getElementById("factoryPrintSettings"),preview=document.getElementById("fpsPreview");
  if(!panel||!preview)return;

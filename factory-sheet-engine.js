@@ -43,50 +43,49 @@ document.head.appendChild(css);
 var settingsStyle=document.createElement("style");
 settingsStyle.textContent="#factoryPrintSettings{display:none;position:fixed;inset:0;z-index:100000;background:#e5e5e5;color:#202124;font:14px Arial,sans-serif}#factoryPrintSettings.open{display:flex;flex-direction:column}.fps-top{height:58px;flex:0 0 58px;background:#3c4043;color:#fff;display:flex;align-items:center;gap:24px;padding:0 22px}.fps-top b{font-size:18px}.fps-top span{flex:1;color:#ddd}.fps-top button,.fps-options button{border:0;border-radius:4px;padding:10px 16px;background:#fff;color:#333;font-weight:700;cursor:pointer}.fps-top .fps-next{background:#1a73e8;color:#fff}.fps-body{display:flex;min-height:0;flex:1}.fps-preview-wrap{flex:1;overflow:auto;display:flex;justify-content:center;align-items:flex-start;padding:28px;background:#dadce0}.fps-paper{background:#fff;box-shadow:0 2px 8px #0003;width:760px;min-height:520px;padding:26px;overflow:hidden}.fps-paper #fpsPreview{width:100%;transform-origin:top left}.fps-paper #fpsPreview table{width:100%!important;table-layout:fixed!important;border-collapse:collapse!important}.fps-paper #fpsPreview .sheet-row-head,.fps-paper #fpsPreview .sheet-col-head,.fps-paper #fpsPreview .sheet-corner{display:none!important}.fps-paper #fpsPreview .sheet-empty-row,.fps-paper #fpsPreview .sheet-extra-cell{display:none!important}.fps-options{width:320px;flex:0 0 320px;background:#fff;padding:22px 18px;overflow:auto;border-left:1px solid #ccc}.fps-options>label{display:block;margin-bottom:18px;color:#555}.fps-options select,.fps-options input{display:block;width:100%;margin-top:7px;padding:10px;border:1px solid #c5c8cc;border-radius:5px;background:#fff;color:#222;font:14px Arial}.fps-custom{display:none;grid-template-columns:1fr 1fr;gap:10px;margin:-8px 0 18px}.fps-custom.show{display:grid}.fps-custom label{font-size:12px;color:#555}.fps-custom input{width:100%}.fps-breaks{border-top:1px solid #ddd;padding-top:16px;margin-top:8px}.fps-breaks p{color:#666;font-size:12px;line-height:1.4}.fps-breaks button{display:block;width:100%;margin:8px 0;background:#f1f3f4}.fps-breaks button:hover{background:#e8eaed}@media(max-width:800px){.fps-options{width:260px;flex-basis:260px}.fps-preview-wrap{padding:12px}.fps-paper{width:600px}}";
 document.head.appendChild(settingsStyle);
+var printRootStyle=document.createElement("style");
+printRootStyle.textContent="#factoryPrintRoot{display:none}@media print{html,body{height:auto!important;min-height:0!important;overflow:visible!important;margin:0!important;padding:0!important}body>*:not(#factoryPrintRoot){display:none!important}#factoryPrintRoot{display:block!important;width:100%!important;color:#111!important;font-family:Arial,sans-serif!important}.factory-print-order{width:100%!important;table-layout:fixed!important;border-collapse:collapse!important;margin:0 0 5mm!important;break-inside:avoid!important;page-break-inside:avoid!important}.factory-print-order tr{break-inside:avoid!important;page-break-inside:avoid!important}.factory-print-order td,.factory-print-order th{box-sizing:border-box!important;min-width:0!important;white-space:pre-wrap!important;overflow-wrap:anywhere!important;word-break:normal!important;vertical-align:middle!important}.factory-print-order .sheet-order-title{font-size:14pt!important;font-weight:800!important}.factory-print-order .sheet-order-meta{font-size:10pt!important;font-weight:600!important}.factory-print-order [data-kind=head] th{background:#d9d9d9!important;font-weight:800!important;text-align:center!important;-webkit-print-color-adjust:exact;print-color-adjust:exact}.factory-print-order [data-kind=data] td{font-size:10pt!important}}";
+document.head.appendChild(printRootStyle);
 
-var printSaved=null;
-function prepareSheetPrint(){
- if(printSaved)return;
- var originalGroup=table.querySelector("colgroup");
- var originalCols=originalGroup?[].slice.call(originalGroup.children):[];
- var header=table.querySelector('tr[data-kind="head"]');
- var actualCount=header?([].slice.call(header.cells).filter(function(cell){return !cell.classList.contains("sheet-row-head")&&!cell.classList.contains("sheet-extra-cell")}).length):0;
- if(!actualCount)return;
- var widths=[],total=0;
- for(var i=0;i<actualCount;i++){
-  var col=originalCols[i+1];
-  var width=col?(parseFloat(col.style.width)||parseFloat(getComputedStyle(col).width)||100):100;
-  widths.push(width);total+=width;
- }
- if(!total)total=actualCount;
- printSaved={tableWidth:table.style.width,tableLayout:table.style.tableLayout,group:originalGroup?originalGroup.cloneNode(true):null};
- var printGroup=document.createElement("colgroup");
- var rowCol=document.createElement("col");rowCol.style.width="0px";printGroup.appendChild(rowCol);
- var cfg=window.factoryPrintConfig||{scale:"fit-width"};
- widths.forEach(function(width){
-  var col=document.createElement("col");
-  col.style.width=cfg.scale==="normal"?width+"px":(width/total*100)+"%";
-  printGroup.appendChild(col);
+var printSaved=null,printRoot=null;
+function buildFactoryPrintRoot(){
+ if(printRoot)printRoot.remove();
+ printRoot=document.createElement("div");printRoot.id="factoryPrintRoot";
+ var sourceCols=[].slice.call(table.querySelector("colgroup")?table.querySelector("colgroup").children:[]);
+ var head=table.querySelector('tr[data-kind="head"]');
+ var used=head?[].slice.call(head.cells).filter(function(c){return !c.classList.contains("sheet-row-head")&&!c.classList.contains("sheet-extra-cell");}).length:0;
+ if(!used)return;
+ var widths=[],sum=0;
+ for(var i=0;i<used;i++){var col=sourceCols[i+1],w=col?(parseFloat(col.style.width)||parseFloat(getComputedStyle(col).width)||100):100;widths.push(w);sum+=w;}
+ if(!sum)sum=used;
+ var groups=[],current=null;
+ [].slice.call(table.querySelectorAll("tbody tr")).forEach(function(row){
+  if(row.classList.contains("sheet-empty-row")||row.dataset.kind==="blank")return;
+  var kind=row.dataset.kind;
+  if(kind==="title"){current={rows:[]};groups.push(current);}
+  if(!current){current={rows:[]};groups.push(current);}
+  if(kind==="title"||kind==="meta"||kind==="head"||kind==="data")current.rows.push(row);
  });
- if(originalGroup)table.replaceChild(printGroup,originalGroup);else table.insertBefore(printGroup,table.firstChild);
- table.style.width=cfg.scale==="normal"?total+"px":"100%";
- table.style.minWidth="0";
- table.style.maxWidth="none";
- table.style.tableLayout="fixed";
- table.style.zoom=cfg.scale==="fit-page"?"0.72":"1";
+ groups.forEach(function(group){
+  var out=document.createElement("table");out.className="factory-print-order";
+  var cg=document.createElement("colgroup");
+  widths.forEach(function(w){var col=document.createElement("col");col.style.width=(w/sum*100)+"%";cg.appendChild(col);});
+  out.appendChild(cg);var body=document.createElement("tbody");
+  group.rows.forEach(function(source){
+   var tr=document.createElement("tr");tr.dataset.kind=source.dataset.kind;
+   [].slice.call(source.cells).forEach(function(cell){
+    if(cell.classList.contains("sheet-row-head")||cell.classList.contains("sheet-extra-cell"))return;
+    var clone=cell.cloneNode(true);clone.removeAttribute("contenteditable");clone.removeAttribute("spellcheck");
+    clone.classList.remove("active-cell","range-selected","sheet-head-selected");tr.appendChild(clone);
+   });
+   if(tr.cells.length)body.appendChild(tr);
+  });
+  out.appendChild(body);printRoot.appendChild(out);
+ });
+ document.body.appendChild(printRoot);
 }
-function restoreSheetPrint(){
- if(!printSaved)return;
- table.style.width=printSaved.tableWidth;
- table.style.tableLayout=printSaved.tableLayout;
- table.style.removeProperty("min-width");
- table.style.removeProperty("max-width");
- var current=table.querySelector("colgroup");
- if(current&&printSaved.group)table.replaceChild(printSaved.group,current);
- printSaved=null;
-}
-window.addEventListener("beforeprint",prepareSheetPrint);
-window.addEventListener("afterprint",restoreSheetPrint);
+function prepareSheetPrint(){buildFactoryPrintRoot();}
+function restoreSheetPrint(){if(printRoot){printRoot.remove();printRoot=null;}}window.addEventListener("afterprint",restoreSheetPrint);
 window.factoryPrintConfig={paper:"A4",orientation:"landscape",scale:"fit-width",margin:"normal",customWidth:210,customHeight:297};
 function factoryPageDimensions(){
  var p=document.getElementById("fpsPaperSize")?.value||"A4";
@@ -171,7 +170,7 @@ window.runFactoryPrint=function(){
  var rule="@page{size:"+paper+" "+orientation+";margin:"+top+"mm "+right+"mm "+bottom+"mm "+left+"mm}";
  var dynamic=document.getElementById("factoryPrintDynamic");if(!dynamic){dynamic=document.createElement("style");dynamic.id="factoryPrintDynamic";document.head.appendChild(dynamic);}dynamic.textContent=rule;
  window.factoryPrintConfig={paper:size,orientation:orientation,scale:scale,margin:margin};
- closeFactoryPrintSettings();window.print();
+ closeFactoryPrintSettings();prepareSheetPrint();window.print();
 };
 ["fpsPaperSize","fpsOrientation","fpsScale","fpsMargins","fpsCustomWidth","fpsCustomHeight","fpsMarginTop","fpsMarginRight","fpsMarginBottom","fpsMarginLeft"].forEach(function(id){document.getElementById(id)?.addEventListener("change",updateFactoryPrintPreview);});
 

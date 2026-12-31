@@ -163,7 +163,19 @@ window.runFactoryPrint=function(){
 ["fpsPaperSize","fpsOrientation","fpsScale","fpsMargins","fpsCustomWidth","fpsCustomHeight","fpsMarginTop","fpsMarginRight","fpsMarginBottom","fpsMarginLeft"].forEach(function(id){document.getElementById(id)?.addEventListener("change",updateFactoryPrintPreview);});
 
 var toolbar=document.querySelector(".editor-toolbar");
-if(toolbar){var group=document.createElement("div");group.className="group";group.innerHTML='<button type="button" data-f="merge">Merge</button><button type="button" data-f="unmerge">Unmerge</button><button type="button" data-f="border">Border</button><button type="button" data-f="wrap">Wrap</button><label>Row height <input id="sheetRowHeight" type="number" min="20" max="300" value="38" style="width:55px"></label><label>Column width <input id="sheetColWidth" type="number" min="40" max="600" value="145" style="width:60px"></label>';toolbar.insertBefore(group,document.getElementById("sheetStatus"));}
+if(toolbar){var group=document.createElement("div");group.className="group";group.innerHTML='<button type="button" data-f="merge">Merge</button><button type="button" data-f="unmerge">Unmerge</button><button type="button" data-f="border">Border</button><button type="button" data-f="wrap">Wrap</button><label>Row height <input id="sheetRowHeight" type="number" min="20" max="300" value="38" style="width:55px"></label><label>Column width <input id="sheetColWidth" type="number" min="40" max="600" value="145" style="width:60px"></label>';toolbar.insertBefore(group,document.getElementById("sheetStatus"));
+var pageTools=document.createElement("div");pageTools.className="group factory-page-tools";
+pageTools.innerHTML='<label>Paper <select id="sheetPageSize"><option>A4</option><option>A3</option><option>Letter</option><option>Legal</option><option>Tabloid</option><option>Custom</option></select></label><label>Orientation <select id="sheetPageOrientation"><option value="landscape">Landscape</option><option value="portrait">Portrait</option></select></label><label>Margins <select id="sheetPageMargins"><option value="normal">Normal</option><option value="narrow">Narrow</option><option value="wide">Wide</option></select></label><button type="button" id="sheetMorePrintSettings">More print settings</button>';
+toolbar.insertBefore(pageTools,document.getElementById("sheetStatus"));
+var pageCss=document.createElement("style");pageCss.textContent=".factory-page-tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.factory-page-tools label{display:flex;align-items:center;gap:5px;font-size:12px;color:#344054}.factory-page-tools select{height:30px;max-width:100px;border:1px solid #cbd5e1;border-radius:5px;background:#fff;padding:3px 6px;color:#172033}.factory-page-tools button{height:30px;border:1px solid #cbd5e1;border-radius:5px;background:#f8fafc;padding:0 9px;cursor:pointer}@media(max-width:700px){.factory-page-tools{width:100%}}";document.head.appendChild(pageCss);
+function syncSheetPageSettings(){
+ var pairs=[["sheetPageSize","fpsPaperSize"],["sheetPageOrientation","fpsOrientation"],["sheetPageMargins","fpsMargins"]];
+ pairs.forEach(function(pair){var a=document.getElementById(pair[0]),b=document.getElementById(pair[1]);if(a&&b)b.value=a.value;});
+ if(typeof updateFactoryPrintPreview==="function")updateFactoryPrintPreview();
+}
+["sheetPageSize","sheetPageOrientation","sheetPageMargins"].forEach(function(id){document.getElementById(id).addEventListener("change",syncSheetPageSettings);});
+document.getElementById("sheetMorePrintSettings").addEventListener("click",function(){syncSheetPageSettings();window.openFactoryPrintSettings();});
+}
 function status(s){var e=document.getElementById("sheetStatus");if(e)e.textContent=s;}
 var contextMenu=document.createElement("div");contextMenu.id="sheetContextMenu";contextMenu.innerHTML='<button type="button" data-sheet-delete="row">Delete selected row(s)</button><button type="button" data-sheet-delete="col">Delete selected column(s)</button>';document.body.appendChild(contextMenu);
 function hideSheetMenu(){contextMenu.style.display="none";}

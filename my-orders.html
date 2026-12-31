@@ -114,6 +114,31 @@ async function refreshCourierStatus(orderId){
  try{const token=await currentUser.getIdToken(),r=await fetch(COURIER_WORKER_URL+"/status?orderId="+encodeURIComponent(orderId),{headers:{Authorization:"Bearer "+token}}),d=await r.json();if(!r.ok)throw new Error(d.error||"Could not refresh delivery status");const order=allOrders.find(o=>o.id===orderId);if(order){order.courierBooking=d.booking||order.courierBooking;if(!order.manualCancelled)order.status=order.courierBooking.courierStatus||order.status;}renderOrders();}
  catch(e){alert(e.message||"Could not refresh delivery status.");}
 }
+let autoCourierSyncBusy=false,lastAutoCourierSyncAt=0;
+async function autoSyncCourierStatuses(){
+ if(autoCourierSyncBusy||!currentUser||document.visibilityState==="hidden")return;
+ const now=Date.now();if(now-lastAutoCourierSyncAt<45000)return;
+ const pending=allOrders.filter(o=>o.courierBooking?.consignmentId&&!o.manualCancelled&&String(o.status||"").toLowerCase()!=="cancelled");
+ if(!pending.length)return;
+ autoCourierSyncBusy=true;lastAutoCourierSyncAt=now;
+ try{
+  const token=await currentUser.getIdToken();
+  for(let i=0;i<pending.length;i+=3){
+   const batch=pending.slice(i,i+3);
+   const results=await Promise.allSettled(batch.map(async order=>{
+    const response=await fetch(COURIER_WORKER_URL+"/status?orderId="+encodeURIComponent(order.id),{headers:{Authorization:"Bearer "+token,Accept:"application/json"},cache:"no-store"});
+    let data={};try{data=await response.json();}catch{}
+    if(!response.ok)throw new Error(data.error||"Steadfast status sync failed");
+    const previous=String(order.courierBooking?.courierStatus||order.status||"").toLowerCase();
+    order.courierBooking=data.booking||order.courierBooking;
+    if(!order.manualCancelled)order.status=order.courierBooking?.courierStatus||order.status;
+    return previous!==String(order.courierBooking?.courierStatus||order.status||"").toLowerCase();
+   }));
+   if(results.some(x=>x.status==="fulfilled"&&x.value))renderOrders();
+  }
+ }catch(error){console.warn("Automatic Steadfast status sync:",error);}
+ finally{autoCourierSyncBusy=false;}
+}
 async function loadOrders(){
  $("ordersList").innerHTML='<div class="mo-empty">Loading your orders…</div>';
  $("ordersSummary").textContent="Connecting to your order history…";
@@ -128,6 +153,7 @@ async function loadOrders(){
   for(const result of results)if(result.status==="fulfilled")for(const d of result.value.docs)byId.set(d.id,{id:d.id,...d.data()});
   allOrders=[...byId.values()].sort((a,b)=>(orderDate(b)?.getTime()||0)-(orderDate(a)?.getTime()||0));
   renderOrders();
+  void autoSyncCourierStatuses();
  }catch(e){
   console.error("My Orders load:",e);
   $("ordersSummary").textContent="Unable to load orders";
@@ -142,7 +168,7 @@ $("exportOrdersBtn").addEventListener("click",()=>{const rows=[["Order ID","Date
 $("printOrdersBtn").addEventListener("click",()=>window.print());
 $("ordersList").addEventListener("click",e=>{const view=e.target.closest("[data-view-order]"),invoice=e.target.closest("[data-download-invoice]"),book=e.target.closest("[data-book-order]"),refresh=e.target.closest("[data-refresh-status]"),cancel=e.target.closest("[data-cancel-order]");if(cancel){const id=cancel.dataset.cancelOrder;if(confirm("Cancel this order? It will show Cancelled in every HSB panel."))cancelStaffOrder(id,cancel);return;}if(invoice){const order=allOrders.find(o=>o.id===invoice.dataset.downloadInvoice);if(order)downloadStaffOrderInvoice(order,db).catch(error=>{console.error(error);alert("Invoice could not be generated. Please try again.");});return;}if(view){location.href="/order-view/?order="+encodeURIComponent(view.dataset.viewOrder)+"&embedded=1";return;}if(book){const id=book.dataset.bookOrder,select=document.querySelector('[data-courier-account="'+id+'"]');if(!select||!select.value){alert("Select a Steadfast merchant account first.");return;}if(confirm("Send this order to Steadfast?"))bookOrderToCourier(id,select.value);return;}if(refresh)refreshCourierStatus(refresh.dataset.refreshStatus);});
 $("logoutBtn").addEventListener("click",()=>signOut(auth).then(()=>location.replace("/login/")));
-onAuthStateChanged(auth,async user=>{if(!user){location.replace("/login/");return;}currentUser=user;try{const p=await getDoc(doc(db,"users",user.uid));if(!p.exists()||p.data().active!==true||p.data().role==="boss"||!["orders.create","orders.view","orders.update"].some(x=>(p.data().permissions||[]).includes(x))){await signOut(auth);location.replace("/login/?error=no-access");return;}canCancelOrders=(p.data().permissions||[]).includes("orders.update");await loadCourierAccounts();await loadOrders();}catch(e){console.error(e);$("ordersList").innerHTML='<div class="mo-empty mo-error">Could not verify your staff profile.</div>'; }});
+onAuthStateChanged(auth,async user=>{if(!user){location.replace("/login/");return;}currentUser=user;try{const p=await getDoc(doc(db,"users",user.uid));if(!p.exists()||p.data().active!==true||p.data().role==="boss"||!["orders.create","orders.view","orders.update"].some(x=>(p.data().permissions||[]).includes(x))){await signOut(auth);location.replace("/login/?error=no-access");return;}canCancelOrders=(p.data().permissions||[]).includes("orders.update");await loadCourierAccounts();await loadOrders();setInterval(()=>{void autoSyncCourierStatuses();},90000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)void autoSyncCourierStatuses();});}catch(e){console.error(e);$("ordersList").innerHTML='<div class="mo-empty mo-error">Could not verify your staff profile.</div>'; }});
 
 </script>
 <script type="module" src="staff-sidebar.js?v=20261229-04"></script>

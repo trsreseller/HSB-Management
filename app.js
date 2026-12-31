@@ -190,6 +190,7 @@ onAuthStateChanged(auth,async user=>{
 });
 
 async function loadWorkspace(){await Promise.all([loadProducts(),loadOrders(),loadCategories()]);updateDashboard();}
+setInterval(()=>{void autoSyncSteadfastStatuses();},90000);document.addEventListener("visibilitychange",()=>{if(!document.hidden)void autoSyncSteadfastStatuses();});
 async function loadProducts(){
   try{
     const snap=await getDocs(collection(db,"products"));
@@ -209,6 +210,7 @@ async function loadOrders(){
     if(Array.isArray(data.staff))staffMembers=data.staff;
     if(Array.isArray(data.courierAccounts))courierAccounts=data.courierAccounts;
     renderOrderFilterOptions();renderOrders();updateDashboard();
+    void autoSyncSteadfastStatuses();
   }catch(error){
     console.error("Orders workspace:",error);
     const message=error.message||"Unknown error";
@@ -692,6 +694,33 @@ function openAdminSteadfastBooking(orderId){
  $("adminSteadfastBookingModal").style.display="flex";
 }
 function closeAdminSteadfastBooking(){$("adminSteadfastBookingModal").hidden=true;$("adminSteadfastBookingModal").style.display="none";adminBookingOrderId="";}
+let autoCourierSyncBusy=false,lastAutoCourierSyncAt=0;
+async function autoSyncSteadfastStatuses(){
+ if(autoCourierSyncBusy||!auth.currentUser||document.visibilityState==="hidden")return;
+ const now=Date.now();if(now-lastAutoCourierSyncAt<45000)return;
+ const pending=orders.filter(o=>o.courierBooking?.consignmentId&&!o.manualCancelled&&String(o.status||"").toLowerCase()!=="cancelled");
+ if(!pending.length)return;
+ autoCourierSyncBusy=true;lastAutoCourierSyncAt=now;
+ let changed=false;
+ try{
+  const token=await auth.currentUser.getIdToken();
+  for(let i=0;i<pending.length;i+=3){
+   const batch=pending.slice(i,i+3);
+   const results=await Promise.allSettled(batch.map(async order=>{
+    const response=await fetch("https://hsb-steadfast-api.homestylebd37.workers.dev/admin/status?orderId="+encodeURIComponent(order.id),{headers:{Authorization:"Bearer "+token,Accept:"application/json"},cache:"no-store"});
+    let data={};try{data=await response.json();}catch{}
+    if(!response.ok)throw new Error(data.error||"Steadfast status sync failed");
+    const previous=String(order.courierBooking?.courierStatus||order.status||"").toLowerCase();
+    order.courierBooking=data.booking||order.courierBooking;
+    if(!order.manualCancelled)order.status=order.courierBooking?.courierStatus||order.status;
+    return previous!==String(order.courierBooking?.courierStatus||order.status||"").toLowerCase();
+   }));
+   if(results.some(x=>x.status==="fulfilled"&&x.value))changed=true;
+  }
+  if(changed){renderOrders();updateDashboard();if(currentAdminFile()==="/order-details/"&&activeOrderId)openOrder(activeOrderId);}
+ }catch(error){console.warn("Automatic Steadfast status sync:",error);}
+ finally{autoCourierSyncBusy=false;}
+}
 async function adminOrderAction(orderId,action){
  const order=orders.find(x=>x.id===orderId);if(!order)return;
  if(action==="cancel"&&!confirm("Cancel this order? It will show Cancelled in every HSB panel."))return;
